@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Lightbulb, Moon, Sun } from "lucide-react";
 import { dateOf, hits } from "@stack/core";
-import { useDay, useOverview } from "./api.js";
+import { useDay, useIdeas, useOverview } from "./api.js";
 import { Calendar } from "./components/Calendar.js";
 import { DayPanel } from "./components/DayPanel.js";
+import { IdeasPage, type IdeasHandle } from "./components/Ideas.js";
 import { Peek, type PeekTarget } from "./components/Peek.js";
 import { RecordRow } from "./components/RecordRow.js";
 import { YearStrip } from "./components/YearStrip.js";
@@ -47,6 +48,36 @@ const Brand = () => (
   </div>
 );
 
+type Page = "record" | "ideas";
+const pageFromHash = (): Page => (location.hash === "#ideas" ? "ideas" : "record");
+
+/** Which page is open, kept in the URL hash so a refresh stays put. */
+function usePage() {
+  const [page, setPageState] = useState<Page>(pageFromHash);
+  useEffect(() => {
+    const on = () => setPageState(pageFromHash());
+    addEventListener("hashchange", on);
+    return () => removeEventListener("hashchange", on);
+  }, []);
+  const setPage = (p: Page) => {
+    setPageState(p);
+    history.replaceState(null, "", p === "ideas" ? "#ideas" : location.pathname);
+  };
+  return { page, setPage };
+}
+
+/** A short confirmation at the bottom of the screen. */
+function useToast() {
+  // keep the last text so it fades out instead of blinking empty
+  const [msg, setMsg] = useState<{ text: string; n: number; on: boolean }>({ text: "", n: 0, on: false });
+  useEffect(() => {
+    if (!msg.on) return;
+    const t = setTimeout(() => setMsg((m) => ({ ...m, on: false })), 1800);
+    return () => clearTimeout(t);
+  }, [msg.on, msg.n]);
+  return { ...msg, show: (text: string) => setMsg((m) => ({ text, n: m.n + 1, on: true })) };
+}
+
 export function App() {
   const { theme, toggle } = useTheme();
   const { data: o, error } = useOverview();
@@ -55,6 +86,35 @@ export function App() {
   const [pickedMonth, setMonth] = useState<Date | null>(null);
   const [peek, setPeek] = useState<PeekTarget | null>(null);
   const [popped, setPopped] = useState<string | null>(null);
+  const { page, setPage } = usePage();
+  const toast = useToast();
+  const ideasRef = useRef<IdeasHandle>(null);
+  const { data: ideas } = useIdeas();
+  const openIdeas = ideas?.filter((i) => !i.used).length;
+  // i: capture an idea, /: search ideas (not while typing)
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) ||
+        el.isContentEditable
+      )
+        return;
+      if (e.key !== "i" && e.key !== "/") return;
+      e.preventDefault();
+      setPage("ideas");
+      // the page may need a frame to mount
+      requestAnimationFrame(() =>
+        e.key === "i" ? ideasRef.current?.focusCapture() : ideasRef.current?.focusSearch(),
+      );
+    };
+    addEventListener("keydown", on);
+    return () => removeEventListener("keydown", on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const today = o?.today;
   const { data: todayDay } = useDay(today ?? "");
   useEffect(() => {
@@ -79,6 +139,7 @@ export function App() {
   const n = [h.ex, h.work, h.grat].filter(Boolean).length;
   const r = todayDay?.result;
   const goToday = () => {
+    setPage("record");
     setSelected(null);
     setMonth(null);
   };
@@ -88,6 +149,23 @@ export function App() {
       <div className="wrap">
         <header className="top">
           <Brand />
+          <nav className="nav" aria-label="Pages">
+            <button
+              className={page === "record" ? "on" : ""}
+              aria-current={page === "record" ? "page" : undefined}
+              onClick={() => setPage("record")}
+            >
+              Record
+            </button>
+            <button
+              className={page === "ideas" ? "on" : ""}
+              aria-current={page === "ideas" ? "page" : undefined}
+              onClick={() => setPage("ideas")}
+            >
+              Ideas
+              {openIdeas ? <span className="c">{openIdeas}</span> : null}
+            </button>
+          </nav>
           <div className="tools">
             <button className={`today-chip${r === "won" ? " won" : ""}`} onClick={goToday}>
               <span className="pips" aria-hidden>
@@ -108,27 +186,43 @@ export function App() {
             </button>
           </div>
         </header>
-        <RecordRow s={o.stats} />
-        <main className="main">
-          <div>
-            <Calendar
-              month={month}
-              today={today}
-              start={o.start}
-              selected={selected}
-              popped={popped}
-              onMonth={setMonth}
-              onSelect={setSelected}
-              onPeek={setPeek}
-            />
-            <YearStrip today={today} onPeek={setPeek} />
-          </div>
-          <aside className="panel" aria-live="polite">
-            <DayPanel key={selected} date={selected} today={today} onWon={setPopped} />
-          </aside>
-        </main>
+        {page === "ideas" ? (
+          <IdeasPage ref={ideasRef} today={today} onSaved={toast.show} />
+        ) : (
+          <>
+            <RecordRow s={o.stats} />
+            <main className="main">
+              <div>
+                <Calendar
+                  month={month}
+                  today={today}
+                  start={o.start}
+                  selected={selected}
+                  popped={popped}
+                  onMonth={setMonth}
+                  onSelect={setSelected}
+                  onPeek={setPeek}
+                />
+                <YearStrip today={today} onPeek={setPeek} />
+              </div>
+              <aside className="panel" aria-live="polite">
+                <DayPanel
+                  key={selected}
+                  date={selected}
+                  today={today}
+                  onWon={setPopped}
+                  onSaved={toast.show}
+                />
+              </aside>
+            </main>
+          </>
+        )}
       </div>
       <Peek target={peek} />
+      <div className={`toast${toast.on ? " show" : ""}`} role="status">
+        <Lightbulb className="i s" strokeWidth={1.75} aria-hidden />
+        {toast.text}
+      </div>
     </>
   );
 }

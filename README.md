@@ -18,6 +18,13 @@ Miss one and the day is **lost**. A past day with nothing logged is a loss too.
   The summary is words only. Wins and losses are always computed in code (`packages/core`).
 - The database is backed up every night to `data/backups` (last 30 kept).
 
+## Ideas
+
+- Save any idea (Content, Build, Business, Life, Random) to the day you had it. As many as you like a day.
+- Add one from the Ideas page (saves to today) or from any day's panel. Press `i` anywhere to capture, `/` to search.
+- The Ideas page has search, tag filters, Hide used, pinned ideas on top, and "Out of ideas?" to pull a random one.
+- Ideas are words only. They never change a day's result, the record or a streak.
+
 ## Layout
 
 | Path            | What it is                                                             |

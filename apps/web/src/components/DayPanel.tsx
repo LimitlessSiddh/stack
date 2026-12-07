@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Activity, Briefcase, Check, Heart, Minus, PenLine, Plus, X, type LucideIcon } from "lucide-react";
 import {
   RULES,
@@ -12,6 +12,7 @@ import {
 } from "@stack/core";
 import { ApiError, clearRest, saveDay, setRest, useDay, useRefresh, type DayOut } from "../api.js";
 import { fmtHours, fmtMinutes, list, longDate } from "../format.js";
+import { DayIdeas } from "./Ideas.js";
 
 const ICON: Record<Pillar, LucideIcon> = { ex: Activity, work: Briefcase, grat: Heart };
 const NAME: Record<Pillar, string> = { ex: "Exercise", work: "Work", grat: "Gratitude" };
@@ -69,10 +70,13 @@ export function DayPanel({
   date,
   today,
   onWon,
+  onSaved,
 }: {
   date: string;
   today: string;
   onWon: (d: string) => void;
+  /** a short confirmation, shown as a toast */
+  onSaved: (msg: string) => void;
 }) {
   const { data, error } = useDay(date);
   const [editing, setEditing] = useState(false);
@@ -93,9 +97,16 @@ export function DayPanel({
         isToday={date === today}
         onDone={() => setEditing(false)}
         onWon={onWon}
+        ideas={<DayIdeas date={date} ideas={data.ideas} onSaved={onSaved} />}
       />
     );
-  return <View day={data} onEdit={() => setEditing(true)} />;
+  return (
+    <View
+      day={data}
+      onEdit={() => setEditing(true)}
+      ideas={<DayIdeas date={date} ideas={data.ideas} onSaved={onSaved} />}
+    />
+  );
 }
 
 function Row({ p, title, detail, ok }: { p: Pillar; title: string; detail: string; ok: boolean }) {
@@ -113,7 +124,7 @@ function Row({ p, title, detail, ok }: { p: Pillar; title: string; detail: strin
   );
 }
 
-function View({ day, onEdit }: { day: DayOut; onEdit: () => void }) {
+function View({ day, onEdit, ideas }: { day: DayOut; onEdit: () => void; ideas: ReactNode }) {
   const log = day.log;
   const h = hits(log?.entries ?? []);
   const t = totals(log?.entries ?? []);
@@ -172,6 +183,7 @@ function View({ day, onEdit }: { day: DayOut; onEdit: () => void }) {
           <p>{log.diary}</p>
         </div>
       )}
+      {ideas}
       <div className="actions">
         <button className="btn" onClick={onEdit}>
           <Ico I={PenLine} cls="i s" />
@@ -193,12 +205,14 @@ function Editor({
   isToday,
   onDone,
   onWon,
+  ideas,
 }: {
   day: DayOut & { restLeft: number };
   restLeft: number;
   isToday: boolean;
   onDone: () => void;
   onWon: (d: string) => void;
+  ideas: ReactNode;
 }) {
   const refresh = useRefresh();
   const [draft, setDraft] = useState<Pick<DayLog, "entries" | "diary">>({
@@ -324,6 +338,7 @@ function Editor({
           )}
         </div>
         {err && <p className="err">{err}</p>}
+        {ideas}
       </div>
     );
 
@@ -430,6 +445,7 @@ function Editor({
           onChange={(e) => update({ ...draft, diary: e.target.value }, 800)}
         />
       </div>
+      {ideas}
       <div className={`status${won ? " won" : ""}`}>
         {won ? (
           <b>Day won. Keep the snowball rolling.</b>

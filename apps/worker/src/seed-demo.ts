@@ -2,8 +2,8 @@
  * Fills a separate demo database with three months of made-up days, for screenshots and trying things out.
  * Never touches your real data: run with DATABASE_PATH=data/demo.db (the "seed:demo" script does).
  */
-import { addDays, logicalToday, type Entry } from "@stack/core";
-import { dbPath, openDb, saveDay, saveSummary, setRest, setSetting } from "@stack/db";
+import { addDays, logicalToday, type Entry, type IdeaTag } from "@stack/core";
+import { addIdea, dbPath, openDb, saveDay, saveSummary, setRest, setSetting, updateIdea } from "@stack/db";
 import { factBullets, contentHash } from "@stack/core";
 
 if (!/demo/.test(dbPath())) {
@@ -90,4 +90,27 @@ saveDay(
   },
   { edited: false },
 );
+const IDEAS: [number, IdeaTag, string, ("pin" | "used")?][] = [
+  [92, "content", "Clip series: one bad beat a week, explain what the model saw", "used"],
+  [85, "build", "Flow should show the line move since the morning scan"],
+  [77, "content", '"I paper bet for 30 days" video once the record hits 100 days', "pin"],
+  [70, "life", "Call grandma every Sunday, put it in the calendar", "used"],
+  [64, "money", "Sell a cheap weekly props sheet once the model proves out"],
+  [58, "random", "Name the loss streaks after storms so they feel less personal"],
+  [44, "content", "Thread: the three bets I did not make this week and why"],
+  [37, "money", "Tutoring: group session on Saturdays instead of four one-on-ones", "used"],
+  [30, "build", "Flow: let me log a pick straight from the hover card"],
+  [22, "content", "Series: grade my own picks on camera, wins and losses, no edits"],
+  [18, "random", 'A "cold take" feed: picks the model hates most that day', "pin"],
+  [11, "content", "Compare Betway prices to the market and show where I lose value"],
+  [5, "build", "Flow: streak badges on players who hit four straight"],
+  [2, "life", "Phone in the other room until noon, every day"],
+  [1, "content", "Explain the overall-rating rule in 45 seconds"],
+  [0, "build", "Ideas page: let me shuffle when my head is empty"],
+];
+for (const [ago, tag, text, flag] of IDEAS) {
+  const i = addIdea(db, addDays(today, -ago), text, tag);
+  if (flag === "pin") updateIdea(db, i.id, { pinned: true });
+  if (flag === "used") updateIdea(db, i.id, { used: true });
+}
 console.log(`Seeded ${dbPath()} from ${start} to ${today}.`);

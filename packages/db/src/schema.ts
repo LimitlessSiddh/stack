@@ -49,3 +49,24 @@ export const jobRuns = sqliteTable("job_runs", {
   ok: integer("ok", { mode: "boolean" }),
   note: text("note"),
 });
+
+/**
+ * Ideas, saved to the day you had them. Kept apart from `days` on purpose: an idea never creates a
+ * day row, so saving one can't turn an empty day into a "lost" one.
+ */
+export const ideas = sqliteTable(
+  "ideas",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    date: text("date").notNull(),
+    text: text("text").notNull(),
+    tag: text("tag", { enum: ["content", "build", "money", "life", "random"] })
+      .notNull()
+      .default("random"),
+    pinned: integer("pinned", { mode: "boolean" }).notNull().default(false),
+    used: integer("used", { mode: "boolean" }).notNull().default(false),
+    usedAt: text("used_at"),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("ideas_date").on(t.date)],
+);
