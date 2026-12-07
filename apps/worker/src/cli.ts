@@ -1,0 +1,119 @@
+import { spawnSync } from "node:child_process";
+import { join } from "node:path";
+import { isDateKey, logicalToday } from "@stack/core";
+import { eq, jobRuns, lastRun, openDb, schema } from "@stack/db";
+import { backup } from "./backup.js";
+import { defaultPaths, install, notify, remove, restartApp, status, trimLog } from "./schedule.js";
+import { writeSummaries } from "./summary.js";
+
+const [cmd, ...rest] = process.argv.slice(2);
+const scheduled = rest.includes("--scheduled");
+const stamp = () => new Date().toLocaleString();
+
+async function nightly() {
+  const db = openDb();
+  const started = new Date().toISOString();
+  const id = db
+    .insert(jobRuns)
+    .values({ job: "nightly", startedAt: started })
+    .returning({ id: jobRuns.id })
+    .get().id;
+  let ok = true;
+  const notes: string[] = [];
+  try {
+    const run = await writeSummaries(db);
+    notes.push(
+      `${run.written.length} summaries (${run.written.filter((w) => w.source === "claude").length} by Claude)`,
+    );
+    if (run.problem) {
+      ok = false;
+      notes.push(run.problem);
+      if (scheduled) notify("Stack", `Summary used plain bullets: ${run.problem}`);
+    }
+  } catch (e) {
+    ok = false;
+    notes.push(`summaries failed: ${(e as Error).message}`);
+  }
+  try {
+    notes.push(`backup ${await backup(db)}`);
+  } catch (e) {
+    ok = false;
+    notes.push(`backup failed: ${(e as Error).message}`);
+  }
+  db.update(schema.jobRuns)
+    .set({ finishedAt: new Date().toISOString(), ok, note: notes.join("; ") })
+    .where(eq(schema.jobRuns.id, id))
+    .run();
+  console.log(`[${stamp()}] nightly: ${notes.join("; ")}`);
+  if (scheduled) trimLog(join(defaultPaths().logDir, "nightly.log"));
+}
+
+async function main() {
+  switch (cmd) {
+    case "nightly":
+      return nightly();
+    case "summary": {
+      const db = openDb();
+      const date = rest.find(isDateKey);
+      const run = await writeSummaries(db, {
+        dates: date ? [date] : undefined,
+        force: rest.includes("--force"),
+      });
+      console.log(
+        run.written.length
+          ? run.written.map((w) => `${w.date}: ${w.source}`).join("\n")
+          : "Nothing to write.",
+      );
+      if (run.problem) console.log(`Problem: ${run.problem}`);
+      return;
+    }
+    case "backup":
+      return console.log(`Saved ${await backup(openDb())}`);
+    case "schedule": {
+      const sub = rest[0] ?? "status";
+      if (sub === "install") return console.log(install().join("\n"));
+      if (sub === "remove") return console.log(remove().join("\n"));
+      if (sub === "restart") return restartApp();
+      return console.log(
+        status()
+          .map(
+            (s) =>
+              `${s.label}: ${s.loaded ? "running" : s.installed ? "installed, not loaded" : "not installed"}${s.staleNode ? " (node moved, reinstall)" : ""}`,
+          )
+          .join("\n"),
+      );
+    }
+    case "health": {
+      const db = openDb();
+      const lines = [`Today (4 AM cutoff): ${logicalToday(new Date())}`];
+      for (const s of process.platform === "darwin" ? status() : [])
+        lines.push(
+          `${s.label}: ${s.loaded ? "ok" : "NOT RUNNING"}${s.staleNode ? " (reinstall: node moved)" : ""}`,
+        );
+      const r = lastRun(db, "nightly");
+      lines.push(
+        r
+          ? `Last nightly: ${r.startedAt} ${r.ok ? "ok" : "PROBLEM"}: ${r.note ?? ""}`
+          : "Last nightly: never",
+      );
+      const c = spawnSync("claude", ["--version"], { encoding: "utf8" });
+      lines.push(c.status === 0 ? `Claude Code: ${c.stdout.trim()}` : "Claude Code: not found");
+      try {
+        const res = await fetch(`http://127.0.0.1:${process.env.API_PORT ?? 8788}/api/health`);
+        lines.push(`App: ${res.ok ? "running on http://localhost:8788" : `error ${res.status}`}`);
+      } catch {
+        lines.push("App: not running");
+      }
+      return console.log(lines.join("\n"));
+    }
+    default:
+      console.log(
+        "Commands: nightly | summary [YYYY-MM-DD] [--force] | backup | schedule [install|remove|restart|status] | health",
+      );
+  }
+}
+
+main().catch((e) => {
+  console.error(`[${stamp()}] ${cmd} failed: ${(e as Error).message}`);
+  process.exit(1);
+});
