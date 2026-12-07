@@ -1,0 +1,27 @@
+{
+  "name": "@stack/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Stack's frontend: the record, the calendar and the day panel, built with React and Vite.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.2.0",
+    "@stack/core": "workspace:*",
+    "@tanstack/react-query": "^5.108.4",
+    "lucide-react": "^1.81.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "vite": "^8.4.0"
+  }
+}

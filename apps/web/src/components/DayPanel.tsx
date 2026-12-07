@@ -1,0 +1,476 @@
+import { useEffect, useRef, useState } from "react";
+import { Activity, Briefcase, Check, Heart, Minus, PenLine, Plus, X, type LucideIcon } from "lucide-react";
+import {
+  RULES,
+  factBullets,
+  hits,
+  totals,
+  type DayLog,
+  type DayResult,
+  type Entry,
+  type Pillar,
+} from "@stack/core";
+import { ApiError, clearRest, saveDay, setRest, useDay, useRefresh, type DayOut } from "../api.js";
+import { fmtHours, fmtMinutes, list, longDate } from "../format.js";
+
+const ICON: Record<Pillar, LucideIcon> = { ex: Activity, work: Briefcase, grat: Heart };
+const NAME: Record<Pillar, string> = { ex: "Exercise", work: "Work", grat: "Gratitude" };
+const QUICK: Record<Pillar, [string, number][]> = {
+  ex: [
+    ["Walk", 30],
+    ["Gym", 60],
+    ["Run", 30],
+    ["Sport", 60],
+  ],
+  work: [
+    ["Tutoring", 1],
+    ["Flow", 1],
+    ["Betting content", 1],
+    ["Learning", 1],
+  ],
+  grat: [
+    ["Morning prayer", 0],
+    ["Family time", 0],
+    ["Helped someone", 0],
+  ],
+};
+const Ico = ({ I, cls = "i" }: { I: LucideIcon; cls?: string }) => (
+  <I className={cls} strokeWidth={1.75} aria-hidden />
+);
+
+function Head({ date, result, sub }: { date: string; result: DayResult; sub: string }) {
+  const lab = {
+    won: "Won",
+    lost: "Lost",
+    nolog: "Lost",
+    live: "In progress",
+    rest: "Rest day",
+    before: "",
+    future: "",
+  }[result];
+  const cls = result === "nolog" ? "lost" : result;
+  return (
+    <div className="ph">
+      <div>
+        <h2>{longDate(date)}</h2>
+        <div className="d2">{sub}</div>
+      </div>
+      {lab && (
+        <span className={`res ${cls}`}>
+          {result === "won" && <Ico I={Check} cls="i s" />}
+          {lab}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function DayPanel({
+  date,
+  today,
+  onWon,
+}: {
+  date: string;
+  today: string;
+  onWon: (d: string) => void;
+}) {
+  const { data, error } = useDay(date);
+  const [editing, setEditing] = useState(false);
+  if (error) return <p className="err">{(error as Error).message}</p>;
+  if (!data || data.date !== date)
+    return (
+      <div aria-busy>
+        <div className="skeleton" style={{ height: 56, marginBottom: 20 }} />
+        <div className="skeleton" style={{ height: 320 }} />
+      </div>
+    );
+  if (date === today || editing)
+    return (
+      <Editor
+        key={date}
+        day={data}
+        restLeft={data.restLeft}
+        isToday={date === today}
+        onDone={() => setEditing(false)}
+        onWon={onWon}
+      />
+    );
+  return <View day={data} onEdit={() => setEditing(true)} />;
+}
+
+function Row({ p, title, detail, ok }: { p: Pillar; title: string; detail: string; ok: boolean }) {
+  return (
+    <div className="pl">
+      <div className="pi">
+        <Ico I={ICON[p]} />
+      </div>
+      <div>
+        <div className="t">{title}</div>
+        <div className="s">{detail || "Nothing logged"}</div>
+      </div>
+      {ok ? <Ico I={Check} cls="i ok" /> : <Ico I={X} cls="i no" />}
+    </div>
+  );
+}
+
+function View({ day, onEdit }: { day: DayOut; onEdit: () => void }) {
+  const log = day.log;
+  const h = hits(log?.entries ?? []);
+  const t = totals(log?.entries ?? []);
+  const bullets =
+    log?.summary ?? (log ? factBullets(log) : ["Nothing was logged, so this day counts as a loss."]);
+  const by = (p: Pillar) => (log?.entries ?? []).filter((e) => e.pillar === p);
+  return (
+    <>
+      <Head
+        date={day.date}
+        result={day.result}
+        sub={log?.editedAt ? "Locked · edited later" : "Locked at 4 AM the next day"}
+      />
+      <h3 className="sec">
+        <span>Summary</span>
+        <span>{log?.summary ? "by Claude" : "Claude writes this at 11:30 PM"}</span>
+      </h3>
+      <ul className="summary">
+        {bullets.map((b, i) => (
+          <li key={i}>{b}</li>
+        ))}
+      </ul>
+      {log && !log.rest && day.result !== "nolog" && (
+        <>
+          <Row
+            p="ex"
+            title={`Exercise · ${fmtMinutes(t.exMinutes)}`}
+            detail={by("ex")
+              .map((e) => `${e.label} ${fmtMinutes(e.amount)}`)
+              .join(" · ")}
+            ok={h.ex}
+          />
+          <Row
+            p="work"
+            title={`Work · ${fmtHours(t.workHours)}`}
+            detail={by("work")
+              .map((e) => `${e.label} ${fmtHours(e.amount)}`)
+              .join(" · ")}
+            ok={h.work}
+          />
+          <Row
+            p="grat"
+            title={`Gratitude · ${t.gratCount}`}
+            detail={by("grat")
+              .map((e) => e.label)
+              .join(" · ")}
+            ok={h.grat}
+          />
+        </>
+      )}
+      {log?.diary && (
+        <div className="diary">
+          <h3 className="sec">
+            <span>Diary</span>
+          </h3>
+          <p>{log.diary}</p>
+        </div>
+      )}
+      <div className="actions">
+        <button className="btn" onClick={onEdit}>
+          <Ico I={PenLine} cls="i s" />
+          {day.result === "nolog" ? "Log this day" : "Fix this day"}
+        </button>
+      </div>
+    </>
+  );
+}
+
+const clampWork = (entries: Entry[], i: number, v: number) => {
+  const others = entries.reduce((s, e, j) => (e.pillar === "work" && j !== i ? s + e.amount : s), 0);
+  return Math.max(0.5, Math.min(RULES.maxWorkHoursPerEntry, RULES.maxWorkHoursPerDay - others, v));
+};
+
+function Editor({
+  day,
+  restLeft,
+  isToday,
+  onDone,
+  onWon,
+}: {
+  day: DayOut & { restLeft: number };
+  restLeft: number;
+  isToday: boolean;
+  onDone: () => void;
+  onWon: (d: string) => void;
+}) {
+  const refresh = useRefresh();
+  const [draft, setDraft] = useState<Pick<DayLog, "entries" | "diary">>({
+    entries: day.log?.entries ?? [],
+    diary: day.log?.diary ?? "",
+  });
+  const [rest, setRestState] = useState(day.log?.rest ?? null);
+  const [err, setErr] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [pickRest, setPickRest] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pending = useRef<typeof draft | null>(null);
+  const focusLast = useRef<Pillar | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const wasWon = useRef(day.result === "won");
+
+  const flush = async () => {
+    const body = pending.current;
+    if (!body) return;
+    pending.current = null;
+    setSaving(true);
+    try {
+      const r = await saveDay(day.date, body);
+      setErr(null);
+      if (r.result === "won" && !wasWon.current) onWon(day.date);
+      wasWon.current = r.result === "won";
+      refresh();
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : "Couldn't save. Is the app running?");
+    } finally {
+      setSaving(false);
+    }
+  };
+  const update = (next: typeof draft, delay = 400) => {
+    setDraft(next);
+    pending.current = { ...next, entries: next.entries.filter((e) => e.pillar !== "grat" || e.label.trim()) };
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(flush, delay);
+  };
+  // save anything still waiting when the panel closes
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      void flush();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  useEffect(() => {
+    if (!focusLast.current) return;
+    const ins = panel.current?.querySelectorAll<HTMLInputElement>(`input[data-p="${focusLast.current}"]`);
+    ins?.[ins.length - 1]?.focus();
+    focusLast.current = null;
+  });
+
+  const entries = draft.entries;
+  const h = hits(entries);
+  const t = totals(entries);
+  const won = h.ex && h.work && h.grat;
+  const result: DayResult = rest ? "rest" : won ? "won" : isToday ? "live" : "lost";
+
+  const add = (p: Pillar, label: string, amount: number) => {
+    // Tapping a chip that is already logged adds to that row instead of a duplicate.
+    const same = label ? entries.findIndex((e) => e.pillar === p && e.label.trim() === label) : -1;
+    if (same >= 0) return p === "grat" ? undefined : step(same, p === "work" ? 0.5 : 15);
+    if (entries.filter((e) => e.pillar === p).length >= RULES.maxEntriesPerPillar)
+      return setErr(`Up to ${RULES.maxEntriesPerPillar} per section.`);
+    if (!label) focusLast.current = p;
+    if (p === "work") amount = clampWork([...entries, { pillar: p, label, amount }], entries.length, amount);
+    update(
+      { ...draft, entries: [...entries, { pillar: p, label, amount: p === "grat" ? 0 : amount }] },
+      label ? 0 : 400,
+    );
+  };
+  const step = (i: number, by: number) => {
+    const e = entries[i]!;
+    const v =
+      e.pillar === "work"
+        ? clampWork(entries, i, e.amount + by)
+        : Math.max(RULES.minExerciseMinutes, Math.min(RULES.maxExerciseMinutesPerEntry, e.amount + by));
+    update({ ...draft, entries: entries.map((x, j) => (j === i ? { ...x, amount: v } : x)) }, 300);
+  };
+  const rename = (i: number, label: string) =>
+    update(
+      {
+        ...draft,
+        entries: entries.map((x, j) => (j === i ? { ...x, label: label.slice(0, RULES.maxLabelLength) } : x)),
+      },
+      600,
+    );
+  const del = (i: number) => update({ ...draft, entries: entries.filter((_, j) => j !== i) }, 0);
+
+  const doRest = async (reason: string | null) => {
+    try {
+      if (reason) await setRest(day.date, reason);
+      else await clearRest(day.date);
+      setRestState(reason);
+      setPickRest(false);
+      setErr(null);
+      refresh();
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : "Couldn't save.");
+    }
+  };
+
+  const sub = isToday ? "Open until 4 AM tomorrow" : "Fixing a locked day";
+  if (rest)
+    return (
+      <div ref={panel}>
+        <Head date={day.date} result="rest" sub={sub} />
+        <p className="banner">
+          {rest}. Rest days don't count as a win or a loss, and they don't break your streak. {restLeft} left
+          this month.
+        </p>
+        <div className="actions">
+          <button className="btn" onClick={() => doRest(null)}>
+            Undo rest day
+          </button>
+          {!isToday && (
+            <button className="btn primary" onClick={onDone}>
+              Done
+            </button>
+          )}
+        </div>
+        {err && <p className="err">{err}</p>}
+      </div>
+    );
+
+  const prog: Record<Pillar, string> = {
+    ex: h.ex ? fmtMinutes(t.exMinutes) : `${fmtMinutes(t.exMinutes)} of ${RULES.exerciseMinutes} min`,
+    work: h.work ? fmtHours(t.workHours) : `${fmtHours(t.workHours)} of ${RULES.workHours} h`,
+    grat: t.gratCount ? `${t.gratCount} logged` : "None yet",
+  };
+  const pct: Record<Pillar, number> = {
+    ex: t.exMinutes / RULES.exerciseMinutes,
+    work: t.workHours / RULES.workHours,
+    grat: 0,
+  };
+  const miss = [
+    !h.ex && `${Math.max(0, RULES.exerciseMinutes - t.exMinutes)} more min of exercise`,
+    !h.work && `${fmtHours(Math.max(0, RULES.workHours - t.workHours))} more work`,
+    !h.grat && "gratitude",
+  ].filter((x): x is string => !!x);
+
+  return (
+    <div ref={panel}>
+      <Head date={day.date} result={result} sub={sub} />
+      {!isToday && (
+        <p className="banner">
+          You're fixing a locked day. Your record updates now, the day shows "edited", and Claude rewrites its
+          summary tonight.
+        </p>
+      )}
+      {(["ex", "work", "grat"] as const).map((p) => (
+        <div className="blk" key={p}>
+          <div className="blk-h">
+            <div className="pi">
+              <Ico I={ICON[p]} />
+            </div>
+            <span className="t">{NAME[p]}</span>
+            <span className={`prog${h[p] ? " hit" : ""}`}>
+              {h[p] && <Ico I={Check} cls="i s" />}
+              {prog[p]}
+            </span>
+          </div>
+          {p !== "grat" && (
+            <div className={`goalbar${h[p] ? " hit" : ""}`}>
+              <i style={{ width: `${Math.min(100, pct[p] * 100)}%` }} />
+            </div>
+          )}
+          {entries.some((e) => e.pillar === p) ? (
+            <div className="entries">
+              {entries.map((e, i) =>
+                e.pillar !== p ? null : (
+                  <div className={`entry${p === "grat" ? " nostep" : ""}`} key={i}>
+                    <input
+                      value={e.label}
+                      data-p={p}
+                      aria-label={`${NAME[p]} name`}
+                      placeholder={p === "grat" ? "What are you grateful for?" : "What was it?"}
+                      onChange={(ev) => rename(i, ev.target.value)}
+                    />
+                    {p !== "grat" && (
+                      <div className="stepper">
+                        <button aria-label="Less" onClick={() => step(i, p === "ex" ? -15 : -0.5)}>
+                          <Ico I={Minus} cls="i s" />
+                        </button>
+                        <span>{p === "ex" ? fmtMinutes(e.amount) : fmtHours(e.amount)}</span>
+                        <button aria-label="More" onClick={() => step(i, p === "ex" ? 15 : 0.5)}>
+                          <Ico I={Plus} cls="i s" />
+                        </button>
+                      </div>
+                    )}
+                    <button className="del" aria-label="Remove" onClick={() => del(i)}>
+                      <Ico I={X} cls="i s" />
+                    </button>
+                  </div>
+                ),
+              )}
+            </div>
+          ) : (
+            <p className="empty">Nothing yet. Tap below to add.</p>
+          )}
+          <div className="adds">
+            {QUICK[p].map(([label, amount]) => (
+              <button className="chip" key={label} onClick={() => add(p, label, amount)}>
+                {label}
+              </button>
+            ))}
+            <button
+              className="chip own"
+              aria-label={`Add your own ${NAME[p].toLowerCase()}`}
+              onClick={() => add(p, "", p === "ex" ? 30 : 1)}
+            >
+              <Ico I={Plus} cls="i s" />
+            </button>
+          </div>
+        </div>
+      ))}
+      <div className="blk">
+        <h3 className="sec">
+          <span>Diary</span>
+          <span>{saving ? "Saving…" : "Claude turns this into the summary"}</span>
+        </h3>
+        <textarea
+          value={draft.diary}
+          maxLength={RULES.maxDiaryLength}
+          placeholder="What happened today? Anything goes."
+          onChange={(e) => update({ ...draft, diary: e.target.value }, 800)}
+        />
+      </div>
+      <div className={`status${won ? " won" : ""}`}>
+        {won ? (
+          <b>Day won. Keep the snowball rolling.</b>
+        ) : (
+          <span>
+            <b>{miss.length} to go:</b> {list(miss)}
+          </span>
+        )}
+        {!isToday && (
+          <button className="btn primary" onClick={onDone}>
+            Done
+          </button>
+        )}
+      </div>
+      {err && (
+        <p className="err" role="alert">
+          {err}
+        </p>
+      )}
+      {restLeft > 0 ? (
+        pickRest ? (
+          <div className="rest-pick">
+            <span>Why?</span>
+            {["Sick", "Travel", "Family"].map((r) => (
+              <button className="chip" key={r} onClick={() => doRest(r)}>
+                {r}
+              </button>
+            ))}
+            <button className="chip" onClick={() => setPickRest(false)}>
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button className="link" onClick={() => setPickRest(true)}>
+            Sick or travelling? Make it a rest day ({restLeft} left this month)
+          </button>
+        )
+      ) : (
+        <p className="fine">No rest days left this month.</p>
+      )}
+      <p className="fine">Saves as you type. Logging after midnight counts for the day before, until 4 AM.</p>
+    </div>
+  );
+}

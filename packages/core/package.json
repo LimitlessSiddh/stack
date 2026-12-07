@@ -1,0 +1,13 @@
+{
+  "name": "@stack/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The rules of the game: what wins a day, streaks and the record. Pure functions, no I/O.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
