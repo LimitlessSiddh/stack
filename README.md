@@ -1,0 +1,44 @@
+# Stack
+
+Win the day. A day is **won** only when all three are done:
+
+- **Exercise**: 20+ minutes of any movement, across one or more sessions.
+- **Work**: 4+ hours of any work (tutoring, Flow, content, learning), summed across sessions.
+- **Gratitude**: at least one (prayer, time with loved ones, helping someone).
+
+Miss one and the day is **lost**. A past day with nothing logged is a loss too.
+
+## How it works
+
+- Log each day with quick chips, steppers and a diary. It saves as you type.
+- Logging after midnight counts for the day before, until 4 AM. Then the day locks.
+- Locked days can still be fixed with "Fix this day". They are marked as edited.
+- 2 rest days a month (sick, travel, family). They count as neither a win nor a loss and keep the streak safe.
+- Every night a short bullet summary of each day is written from your log and diary.
+  The summary is words only. Wins and losses are always computed in code (`packages/core`).
+- The database is backed up every night to `data/backups` (last 30 kept).
+
+## Layout
+
+| Path            | What it is                                                             |
+| --------------- | ---------------------------------------------------------------------- |
+| `packages/core` | The rules: days, wins, streaks, rest days, edge cases. Pure and tested |
+| `packages/db`   | SQLite (Drizzle + better-sqlite3) at `data/stack.db`                   |
+| `apps/api`      | Fastify server on port 8788. Also serves the built web app             |
+| `apps/web`      | React + Vite UI                                                        |
+| `apps/worker`   | Nightly summaries, backups, launchd schedule, health check             |
+
+## Commands
+
+```sh
+pnpm install
+pnpm check            # typecheck, lint, tests
+pnpm start            # build the UI and run the app at http://localhost:8788
+pnpm dev              # API + Vite dev server (http://localhost:5174)
+pnpm schedule install # run the app and nightly jobs with launchd (macOS)
+pnpm health           # check jobs, last nightly run, summaries and the app
+pnpm summary [date] [--force]
+pnpm backup
+```
+
+Schema changes: edit `packages/db/src/schema.ts`, then `pnpm --filter @stack/db generate`. Never edit generated SQL.
