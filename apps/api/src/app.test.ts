@@ -116,3 +116,67 @@ describe("api", () => {
     expect((await app.inject("/api/days?from=bad&to=2026-12-12")).statusCode).toBe(400);
   });
 });
+
+describe("ideas api", () => {
+  const post = (app: ReturnType<typeof setup>["app"], date: string, payload: object) =>
+    app.inject({ method: "POST", url: `/api/days/${date}/ideas`, payload });
+
+  it("saves several ideas to a day without touching the result", async () => {
+    const { app } = setup();
+    const a = await post(app, "2026-12-06", { text: "  Clip series:  bad beats ", tag: "content" });
+    const b = await post(app, "2026-12-06", { text: "Flow line moves" });
+    expect(a.statusCode).toBe(201);
+    expect(a.json()).toMatchObject({ date: "2026-12-06", text: "Clip series: bad beats", tag: "content" });
+    expect(b.json().tag).toBe("random");
+    const day = (await app.inject("/api/days/2026-12-06")).json();
+    expect(day.ideas).toHaveLength(2);
+    expect(day.result).toBe("live");
+    expect(day.log).toBeNull();
+  });
+
+  it("keeps an empty past day a no-log, even with ideas, and doesn't mark it edited", async () => {
+    const { app } = setup();
+    await post(app, "2026-12-03", { text: "Sunday recap" });
+    const day = (await app.inject("/api/days/2026-12-03")).json();
+    expect(day.result).toBe("nolog");
+    const o = (await app.inject("/api/overview")).json();
+    expect(o.stats).toMatchObject({ wins: 0, losses: 5 });
+  });
+
+  it("refuses empty, too long, future and over-the-limit ideas", async () => {
+    const { app } = setup();
+    expect((await post(app, "2026-12-06", { text: "   " })).statusCode).toBe(400);
+    const long = await post(app, "2026-12-06", { text: "x".repeat(281) });
+    expect(long.json().error).toMatch(/280/);
+    expect((await post(app, "2026-12-07", { text: "tomorrow" })).statusCode).toBe(400);
+    expect((await post(app, "2026-12-06", { text: "x", tag: "nope" })).statusCode).toBe(400);
+    for (let i = 0; i < 50; i++) await post(app, "2026-12-05", { text: `idea ${i}` });
+    const over = await post(app, "2026-12-05", { text: "one more" });
+    expect(over.json().error).toMatch(/50 ideas a day/);
+  });
+
+  it("lists, searches, pins, marks used and deletes", async () => {
+    const { app } = setup();
+    const old = (await post(app, "2026-12-02", { text: "Rating rule explainer", tag: "content" })).json();
+    const mid = (await post(app, "2026-12-04", { text: "Group tutoring", tag: "money" })).json();
+    await post(app, "2026-12-06", { text: "Streak badges", tag: "build" });
+
+    await app.inject({ method: "PATCH", url: `/api/ideas/${old.id}`, payload: { pinned: true } });
+    const all = (await app.inject("/api/ideas")).json() as { text: string }[];
+    expect(all.map((i) => i.text)).toEqual(["Rating rule explainer", "Streak badges", "Group tutoring"]);
+
+    expect((await app.inject("/api/ideas?q=tutor")).json()).toHaveLength(1);
+    expect((await app.inject("/api/ideas?tag=build")).json()).toHaveLength(1);
+    expect((await app.inject("/api/ideas?tag=nope")).statusCode).toBe(400);
+
+    const used = await app.inject({ method: "PATCH", url: `/api/ideas/${mid.id}`, payload: { used: true } });
+    expect(used.json()).toMatchObject({ used: true });
+    const blank = await app.inject({ method: "PATCH", url: `/api/ideas/${mid.id}`, payload: { text: " " } });
+    expect(blank.statusCode).toBe(400);
+
+    expect((await app.inject({ method: "DELETE", url: `/api/ideas/${mid.id}` })).statusCode).toBe(200);
+    expect((await app.inject({ method: "DELETE", url: `/api/ideas/${mid.id}` })).statusCode).toBe(404);
+    expect((await app.inject({ method: "PATCH", url: "/api/ideas/999", payload: {} })).statusCode).toBe(404);
+    expect((await app.inject("/api/ideas")).json()).toHaveLength(2);
+  });
+});

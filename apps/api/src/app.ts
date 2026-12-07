@@ -15,10 +15,30 @@ import {
   logicalToday,
   monthOf,
   restDaysUsed,
+  IDEA_RULES,
+  IDEA_TAGS,
+  cleanIdeaText,
+  ideaProblem,
+  matchIdea,
+  sortIdeas,
   validateDay,
   type DayLog,
 } from "@stack/core";
-import { REPO_ROOT, loadDay, loadDays, saveDay, setRest, startDate, type Db } from "@stack/db";
+import {
+  REPO_ROOT,
+  addIdea,
+  countIdeasOn,
+  deleteIdea,
+  getIdea,
+  listIdeas,
+  loadDay,
+  loadDays,
+  saveDay,
+  setRest,
+  startDate,
+  updateIdea,
+  type Db,
+} from "@stack/db";
 
 export interface AppOptions {
   db: Db;
@@ -40,6 +60,16 @@ const DaySchema = z.object({
 });
 const RestSchema = z.object({ reason: z.string().trim().min(1).max(RULES.maxRestReasonLength) });
 const RangeSchema = z.object({ from: z.string(), to: z.string() });
+// a little room over the limit so the limit's own message is the one people see
+const IdeaText = z.string().max(IDEA_RULES.maxLength * 4);
+const NewIdeaSchema = z.object({ text: IdeaText, tag: z.enum(IDEA_TAGS).default("random") });
+const IdeaPatchSchema = z
+  .object({ text: IdeaText, tag: z.enum(IDEA_TAGS), pinned: z.boolean(), used: z.boolean() })
+  .partial();
+const IdeaQuerySchema = z.object({
+  q: z.string().max(200).optional(),
+  tag: z.enum([...IDEA_TAGS, "all"]).optional(),
+});
 
 const empty = (date: string): DayLog => ({
   date,
@@ -114,6 +144,7 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     return {
       ...dayOut(req.params.date, log, start, today),
       restLeft: RULES.restDaysPerMonth - restDaysUsed(logs.values(), req.params.date),
+      ideas: listIdeas(db, req.params.date),
     };
   });
 
@@ -161,6 +192,50 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     if (bad) return reply.code(400).send({ error: bad });
     if (loadDay(db, date)) setRest(db, date, null, { edited: isLocked(date, today) });
     return dayOut(date, loadDay(db, date) ?? empty(date), start, today);
+  });
+
+  /* ---------- ideas: words only, they never change a day's result ---------- */
+
+  /** All ideas, pinned first then newest. Optional ?q= search and ?tag= filter. */
+  app.get("/api/ideas", async (req, reply) => {
+    const q = IdeaQuerySchema.safeParse(req.query);
+    if (!q.success) return reply.code(400).send({ error: "That filter doesn't look right." });
+    return sortIdeas(listIdeas(db).filter((i) => matchIdea(i, { text: q.data.q, tag: q.data.tag })));
+  });
+
+  /** Save an idea to a day. Any day up to today, locked or not; the day isn't marked edited. */
+  app.post<{ Params: { date: string } }>("/api/days/:date/ideas", async (req, reply) => {
+    const { today } = ctx();
+    const date = req.params.date;
+    const bad = checkDate(date, today);
+    if (bad) return reply.code(400).send({ error: bad });
+    const body = NewIdeaSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "That idea doesn't look right." });
+    const problem = ideaProblem(body.data.text, countIdeasOn(db, date));
+    if (problem) return reply.code(400).send({ error: problem });
+    return reply.code(201).send(addIdea(db, date, cleanIdeaText(body.data.text), body.data.tag));
+  });
+
+  app.patch<{ Params: { id: string } }>("/api/ideas/:id", async (req, reply) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || !getIdea(db, id))
+      return reply.code(404).send({ error: "That idea is gone." });
+    const body = IdeaPatchSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "That change doesn't look right." });
+    const patch = { ...body.data };
+    if (patch.text !== undefined) {
+      const problem = ideaProblem(patch.text);
+      if (problem) return reply.code(400).send({ error: problem });
+      patch.text = cleanIdeaText(patch.text);
+    }
+    return updateIdea(db, id, patch);
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/ideas/:id", async (req, reply) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || !deleteIdea(db, id))
+      return reply.code(404).send({ error: "That idea is gone." });
+    return { ok: true };
   });
 
   const dist = resolve(REPO_ROOT, "apps/web/dist");

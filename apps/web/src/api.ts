@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { DayLog, DayResult, Entry, RULES, Stats } from "@stack/core";
+import type { DayLog, DayResult, Entry, Idea, IdeaTag, RULES, Stats } from "@stack/core";
 
 export interface DayOut {
   date: string;
@@ -45,7 +45,7 @@ export const useDays = (from: string, to: string) =>
 export const useDay = (date: string) =>
   useQuery({
     queryKey: ["day", date],
-    queryFn: () => call<DayOut & { restLeft: number }>(`/api/days/${date}`),
+    queryFn: () => call<DayOut & { restLeft: number; ideas: Idea[] }>(`/api/days/${date}`),
     enabled: !!date,
   });
 
@@ -61,6 +61,25 @@ export function useRefresh() {
   return () => {
     void qc.invalidateQueries({ queryKey: ["overview"] });
     void qc.invalidateQueries({ queryKey: ["days"] });
+    void qc.invalidateQueries({ queryKey: ["day"] });
+  };
+}
+
+/* ---------- ideas ---------- */
+
+export const useIdeas = () => useQuery({ queryKey: ["ideas"], queryFn: () => call<Idea[]>("/api/ideas") });
+
+export const postIdea = (date: string, text: string, tag: IdeaTag) =>
+  call<Idea>(`/api/days/${date}/ideas`, { method: "POST", body: JSON.stringify({ text, tag }) });
+export const patchIdea = (id: number, patch: Partial<Pick<Idea, "text" | "tag" | "pinned" | "used">>) =>
+  call<Idea>(`/api/ideas/${id}`, { method: "PATCH", body: JSON.stringify(patch) });
+export const dropIdea = (id: number) => call<{ ok: true }>(`/api/ideas/${id}`, { method: "DELETE" });
+
+/** After an idea changes: refresh the Ideas page and the open day. The record never changes. */
+export function useRefreshIdeas() {
+  const qc = useQueryClient();
+  return () => {
+    void qc.invalidateQueries({ queryKey: ["ideas"] });
     void qc.invalidateQueries({ queryKey: ["day"] });
   };
 }

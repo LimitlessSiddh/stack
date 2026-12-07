@@ -1,11 +1,11 @@
 import Database from "better-sqlite3";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, lte } from "drizzle-orm";
 import { mkdirSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { DayLog, Entry } from "@stack/core";
+import type { DayLog, Entry, Idea, IdeaTag } from "@stack/core";
 import * as schema from "./schema.js";
 
 export * from "./schema.js";
@@ -156,4 +156,56 @@ export function lastRun(db: Db, job: string) {
     .where(eq(schema.jobRuns.job, job))
     .orderBy(desc(schema.jobRuns.id))
     .get();
+}
+
+/* ---------- ideas ---------- */
+
+const toIdea = (r: typeof schema.ideas.$inferSelect): Idea => ({
+  id: r.id,
+  date: r.date,
+  text: r.text,
+  tag: r.tag,
+  pinned: r.pinned,
+  used: r.used,
+  createdAt: r.createdAt,
+});
+
+/** Every idea, or one day's, newest first. */
+export function listIdeas(db: Db, date?: string): Idea[] {
+  return db
+    .select()
+    .from(schema.ideas)
+    .where(date ? eq(schema.ideas.date, date) : undefined)
+    .orderBy(desc(schema.ideas.date), desc(schema.ideas.id))
+    .all()
+    .map(toIdea);
+}
+
+export function getIdea(db: Db, id: number): Idea | undefined {
+  const r = db.select().from(schema.ideas).where(eq(schema.ideas.id, id)).get();
+  return r ? toIdea(r) : undefined;
+}
+
+export function countIdeasOn(db: Db, date: string): number {
+  return db.select({ n: count() }).from(schema.ideas).where(eq(schema.ideas.date, date)).get()?.n ?? 0;
+}
+
+export function addIdea(db: Db, date: string, text: string, tag: IdeaTag): Idea {
+  const r = db.insert(schema.ideas).values({ date, text, tag, createdAt: nowIso() }).returning().get();
+  return toIdea(r);
+}
+
+export function updateIdea(
+  db: Db,
+  id: number,
+  patch: Partial<Pick<Idea, "text" | "tag" | "pinned" | "used">>,
+): Idea | undefined {
+  const set: Partial<typeof schema.ideas.$inferInsert> = { ...patch };
+  if (patch.used !== undefined) set.usedAt = patch.used ? nowIso() : null;
+  if (Object.keys(set).length) db.update(schema.ideas).set(set).where(eq(schema.ideas.id, id)).run();
+  return getIdea(db, id);
+}
+
+export function deleteIdea(db: Db, id: number): boolean {
+  return db.delete(schema.ideas).where(eq(schema.ideas.id, id)).run().changes > 0;
 }
