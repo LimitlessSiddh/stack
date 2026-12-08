@@ -25,6 +25,14 @@ Miss one and the day is **lost**. A past day with nothing logged is a loss too.
 - The Ideas page has search, tag filters, Hide used, pinned ideas on top, and "Out of ideas?" to pull a random one.
 - Ideas are words only. They never change a day's result, the record or a streak.
 
+## Content
+
+- A whiteboard of sticky notes for every idea tagged Content. Each note shows the date, title and the start of its description. Click one to open it in full.
+- Stages: Idea (red), Making (blue), Posted (green). Posted is the same as "used" on the Ideas page.
+- Notes stay where you drop them. Drag the board to look around, ctrl/⌘ + scroll to zoom, Fit to see everything, Tidy to line them up newest first.
+- Press `n` on the Content page for a new note. A new note saves once it has a title.
+- Tag colours mean something: Content purple, Build blue, Business green, Life amber, Random grey.
+
 ## Layout
 
 | Path            | What it is                                                             |

@@ -4,6 +4,7 @@ import { dateOf, hits } from "@stack/core";
 import { useDay, useIdeas, useOverview } from "./api.js";
 import { Calendar } from "./components/Calendar.js";
 import { DayPanel } from "./components/DayPanel.js";
+import { ContentPage, type ContentHandle } from "./components/Content.js";
 import { IdeasPage, type IdeasHandle } from "./components/Ideas.js";
 import { Peek, type PeekTarget } from "./components/Peek.js";
 import { RecordRow } from "./components/RecordRow.js";
@@ -48,8 +49,9 @@ const Brand = () => (
   </div>
 );
 
-type Page = "record" | "ideas";
-const pageFromHash = (): Page => (location.hash === "#ideas" ? "ideas" : "record");
+type Page = "record" | "ideas" | "content";
+const pageFromHash = (): Page =>
+  location.hash === "#ideas" ? "ideas" : location.hash === "#content" ? "content" : "record";
 
 /** Which page is open, kept in the URL hash so a refresh stays put. */
 function usePage() {
@@ -61,7 +63,7 @@ function usePage() {
   }, []);
   const setPage = (p: Page) => {
     setPageState(p);
-    history.replaceState(null, "", p === "ideas" ? "#ideas" : location.pathname);
+    history.replaceState(null, "", p === "record" ? location.pathname : `#${p}`);
   };
   return { page, setPage };
 }
@@ -89,9 +91,15 @@ export function App() {
   const { page, setPage } = usePage();
   const toast = useToast();
   const ideasRef = useRef<IdeasHandle>(null);
+  const contentRef = useRef<ContentHandle>(null);
+  const pageRef = useRef(page);
+  useEffect(() => {
+    pageRef.current = page;
+  }, [page]);
   const { data: ideas } = useIdeas();
   const openIdeas = ideas?.filter((i) => !i.used).length;
-  // i: capture an idea, /: search ideas (not while typing)
+  const openContent = ideas?.filter((i) => i.tag === "content" && i.stage !== "posted").length;
+  // i: capture an idea, /: search ideas, n: new content idea on Content (not while typing)
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
@@ -103,6 +111,11 @@ export function App() {
         el.isContentEditable
       )
         return;
+      if (e.key === "n" && pageRef.current === "content" && !document.querySelector(".sheet")) {
+        e.preventDefault();
+        contentRef.current?.newNote();
+        return;
+      }
       if (e.key !== "i" && e.key !== "/") return;
       e.preventDefault();
       setPage("ideas");
@@ -165,6 +178,14 @@ export function App() {
               Ideas
               {openIdeas ? <span className="c">{openIdeas}</span> : null}
             </button>
+            <button
+              className={page === "content" ? "on" : ""}
+              aria-current={page === "content" ? "page" : undefined}
+              onClick={() => setPage("content")}
+            >
+              Content
+              {openContent ? <span className="c">{openContent}</span> : null}
+            </button>
           </nav>
           <div className="tools">
             <button className={`today-chip${r === "won" ? " won" : ""}`} onClick={goToday}>
@@ -188,6 +209,8 @@ export function App() {
         </header>
         {page === "ideas" ? (
           <IdeasPage ref={ideasRef} today={today} onSaved={toast.show} />
+        ) : page === "content" ? (
+          <ContentPage ref={contentRef} today={today} onSaved={toast.show} />
         ) : (
           <>
             <RecordRow s={o.stats} />

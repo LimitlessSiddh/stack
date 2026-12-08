@@ -2,11 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   IDEA_RULES,
   cleanIdeaText,
+  boardCell,
+  freeBoardSpot,
   ideaCounts,
   ideaProblem,
   matchIdea,
   pickIdea,
+  placeNew,
   sortIdeas,
+  syncStage,
+  tidyBoard,
   type Idea,
 } from "./ideas.js";
 
@@ -17,6 +22,10 @@ const idea = (id: number, date: string, over: Partial<Idea> = {}): Idea => ({
   tag: "random",
   pinned: false,
   used: false,
+  details: "",
+  stage: "idea",
+  boardX: null,
+  boardY: null,
   createdAt: "",
   ...over,
 });
@@ -62,5 +71,45 @@ describe("ideas", () => {
     expect(pickIdea(list, 3, () => 0.99)!.id).toBe(1);
     expect(pickIdea([idea(1, "d")], 1)!.id).toBe(1);
     expect(pickIdea([idea(1, "d", { used: true })], null)).toBeNull();
+  });
+
+  it("searches the description and filters by stage", () => {
+    const a = idea(1, "d", { text: "Parlay math", details: "Show the real odds on screen", stage: "making" });
+    expect(matchIdea(a, { text: "real odds" })).toBe(true);
+    expect(matchIdea(a, { stage: "making" })).toBe(true);
+    expect(matchIdea(a, { stage: "posted" })).toBe(false);
+  });
+
+  it("keeps posted and used in step", () => {
+    expect(syncStage({ stage: "posted" }, { stage: "idea" })).toEqual({ stage: "posted", used: true });
+    expect(syncStage({ stage: "making" }, { stage: "posted" })).toEqual({ stage: "making", used: false });
+    expect(syncStage({ used: true }, { stage: "making" })).toEqual({ used: true, stage: "posted" });
+    expect(syncStage({ used: false }, { stage: "posted" })).toEqual({ used: false, stage: "idea" });
+    expect(syncStage({ used: false }, { stage: "making" })).toEqual({ used: false });
+    expect(syncStage({ pinned: true }, { stage: "idea" })).toEqual({ pinned: true });
+  });
+
+  it("finds open spots on the board and tidies newest first", () => {
+    expect(freeBoardSpot([])).toEqual({ x: 0, y: 0 });
+    expect(freeBoardSpot([boardCell(0), boardCell(1)])).toEqual(boardCell(2));
+    // a note nudged a little still holds its spot
+    expect(freeBoardSpot([{ x: 20, y: -15 }])).toEqual(boardCell(1));
+    expect(freeBoardSpot([0, 1, 2, 3, 4].map(boardCell))).toEqual({ x: 0, y: 186 });
+    const list = [idea(1, "2026-12-01"), idea(2, "2026-12-05"), idea(3, "2026-12-03")];
+    expect([...tidyBoard(list).entries()]).toEqual([
+      [2, { x: 0, y: 0 }],
+      [3, { x: 232, y: 0 }],
+      [1, { x: 464, y: 0 }],
+    ]);
+    // only unplaced notes move, and they skip spots already taken
+    const mixed = [
+      idea(1, "2026-12-01", { boardX: 0, boardY: 0 }),
+      idea(2, "2026-12-05"),
+      idea(3, "2026-12-03"),
+    ];
+    expect([...placeNew(mixed).entries()]).toEqual([
+      [2, { x: 232, y: 0 }],
+      [3, { x: 464, y: 0 }],
+    ]);
   });
 });

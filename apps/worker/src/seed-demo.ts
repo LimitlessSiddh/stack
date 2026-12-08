@@ -108,8 +108,30 @@ const IDEAS: [number, IdeaTag, string, ("pin" | "used")?][] = [
   [1, "content", "Explain the overall-rating rule in 45 seconds"],
   [0, "build", "Ideas page: let me shuffle when my head is empty"],
 ];
+/** Content ideas get a description, and two are being made, so the Content board has something to show. */
+const DETAILS: Record<string, [string, "making"?]> = {
+  "Clip series": [
+    "Every Monday, take the worst beat of the week and walk through what the model saw. 60 seconds.",
+  ],
+  '"I paper bet': [
+    "Once Stack hits 100 days, film the whole 30-day paper-bet run: the record, best and worst days.",
+  ],
+  "Thread: the three": [
+    "Every Sunday: three bets I almost made and why I passed. Shows the discipline side.",
+  ],
+  "Series: grade my": ["Weekly video grading every pick on camera. Wins and losses, no edits.", "making"],
+  "Compare Betway": [
+    "Side-by-side of Betway prices vs the market for one slate. Where am I losing value?",
+    "making",
+  ],
+  "Explain the overall": [
+    "45-second explainer: no Overs on sub-80 players, no Unders on 80+, then the streak twist.",
+  ],
+};
 for (const [ago, tag, text, flag] of IDEAS) {
-  const i = addIdea(db, addDays(today, -ago), text, tag);
+  const extra = Object.entries(DETAILS).find(([k]) => text.startsWith(k))?.[1];
+  const i = addIdea(db, addDays(today, -ago), text, tag, { details: extra?.[0] ?? "" });
+  if (extra?.[1]) updateIdea(db, i.id, { stage: extra[1] });
   if (flag === "pin") updateIdea(db, i.id, { pinned: true });
   if (flag === "used") updateIdea(db, i.id, { used: true });
 }

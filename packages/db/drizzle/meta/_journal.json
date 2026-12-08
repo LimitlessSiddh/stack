@@ -15,6 +15,13 @@
       "when": 1796629839914,
       "tag": "0001_brown_terror",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796702407675,
+      "tag": "0002_heavy_young_avengers",
+      "breakpoints": true
     }
   ]
 }

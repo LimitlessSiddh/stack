@@ -5,7 +5,7 @@ import { and, asc, count, desc, eq, gte, lte } from "drizzle-orm";
 import { mkdirSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { DayLog, Entry, Idea, IdeaTag } from "@stack/core";
+import { syncStage, type DayLog, type Entry, type Idea, type IdeaPatch, type IdeaTag } from "@stack/core";
 import * as schema from "./schema.js";
 
 export * from "./schema.js";
@@ -33,6 +33,8 @@ export function openDb(path?: string): Db {
   sqlite.pragma("busy_timeout = 10000");
   const db = drizzle(sqlite, { schema }) as Db;
   migrate(db, { migrationsFolder: MIGRATIONS });
+  // ideas marked used before stages existed are posted (idempotent, cheap)
+  sqlite.prepare("UPDATE ideas SET stage = 'posted' WHERE used = 1 AND stage <> 'posted'").run();
   return db;
 }
 
@@ -167,6 +169,10 @@ const toIdea = (r: typeof schema.ideas.$inferSelect): Idea => ({
   tag: r.tag,
   pinned: r.pinned,
   used: r.used,
+  details: r.details,
+  stage: r.stage,
+  boardX: r.boardX,
+  boardY: r.boardY,
   createdAt: r.createdAt,
 });
 
@@ -190,18 +196,26 @@ export function countIdeasOn(db: Db, date: string): number {
   return db.select({ n: count() }).from(schema.ideas).where(eq(schema.ideas.date, date)).get()?.n ?? 0;
 }
 
-export function addIdea(db: Db, date: string, text: string, tag: IdeaTag): Idea {
-  const r = db.insert(schema.ideas).values({ date, text, tag, createdAt: nowIso() }).returning().get();
+export function addIdea(
+  db: Db,
+  date: string,
+  text: string,
+  tag: IdeaTag,
+  extra: { details?: string; boardX?: number | null; boardY?: number | null } = {},
+): Idea {
+  const r = db
+    .insert(schema.ideas)
+    .values({ date, text, tag, ...extra, createdAt: nowIso() })
+    .returning()
+    .get();
   return toIdea(r);
 }
 
-export function updateIdea(
-  db: Db,
-  id: number,
-  patch: Partial<Pick<Idea, "text" | "tag" | "pinned" | "used">>,
-): Idea | undefined {
-  const set: Partial<typeof schema.ideas.$inferInsert> = { ...patch };
-  if (patch.used !== undefined) set.usedAt = patch.used ? nowIso() : null;
+export function updateIdea(db: Db, id: number, patch: IdeaPatch): Idea | undefined {
+  const cur = getIdea(db, id);
+  if (!cur) return undefined;
+  const set: Partial<typeof schema.ideas.$inferInsert> = syncStage(patch, cur);
+  if (set.used !== undefined && set.used !== cur.used) set.usedAt = set.used ? nowIso() : null;
   if (Object.keys(set).length) db.update(schema.ideas).set(set).where(eq(schema.ideas.id, id)).run();
   return getIdea(db, id);
 }
