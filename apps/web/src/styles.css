@@ -1536,3 +1536,61 @@ textarea::placeholder {
     display: none;
   }
 }
+
+/* Idea tag colours. One hue per tag; green and red stay reserved for won/lost. */
+[data-tag="content"] {
+  --tc: light-dark(#0066cc, #0a84ff);
+  --tcbg: light-dark(#e6f0fb, #0a1a2e);
+}
+[data-tag="build"] {
+  --tc: light-dark(#c2570c, #ff9f0a);
+  --tcbg: light-dark(#fdf0e3, #2b1a05);
+}
+[data-tag="money"] {
+  --tc: light-dark(#8a6d00, #ffd60a);
+  --tcbg: light-dark(#fbf5dc, #262007);
+}
+[data-tag="life"] {
+  --tc: light-dark(#c2188b, #ff6ad5);
+  --tcbg: light-dark(#fbe6f4, #2a0c22);
+}
+[data-tag="random"] {
+  --tc: light-dark(#8944ab, #bf5af2);
+  --tcbg: light-dark(#f3e9fa, #1f0f2a);
+}
+.chip[data-tag]::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tc);
+  margin-right: 3px;
+}
+.chip[data-tag].on,
+.chip[data-tag].on:hover {
+  background: var(--tcbg);
+  color: var(--tc);
+  box-shadow: inset 0 0 0 1px var(--tc);
+}
+.idea .tagl[data-tag] {
+  color: var(--tc);
+  background: var(--tcbg);
+  box-shadow: none;
+}
+.drow .tagl[data-tag] {
+  color: var(--tc);
+}
+/* The spotlight card is drawn in the opposite scheme, so show the tag as a dot, not coloured text. */
+.tagt[data-tag]::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--tc);
+  margin-right: 5px;
+  vertical-align: 1px;
+}
+.trow[data-tag] .meter i {
+  background: var(--tc);
+}

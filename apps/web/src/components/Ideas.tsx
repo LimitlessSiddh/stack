@@ -108,7 +108,9 @@ export const IdeasPage = forwardRef<IdeasHandle, { today: string; onSaved: (msg:
           <Ico I={Star} cls="i s" />
         </button>
         <span className="txt">{i.text}</span>
-        <span className="tagl">{IDEA_TAG_NAMES[i.tag]}</span>
+        <span className="tagl" data-tag={i.tag}>
+          {IDEA_TAG_NAMES[i.tag]}
+        </span>
         <span className="when">{ideaDate(i.date, today)}</span>
         <span className="iacts">
           <button
@@ -159,6 +161,7 @@ export const IdeasPage = forwardRef<IdeasHandle, { today: string; onSaved: (msg:
                 <button
                   key={t}
                   className={`chip${capTag === t ? " on" : ""}`}
+                  data-tag={t}
                   aria-pressed={capTag === t}
                   onClick={() => {
                     setCapTag(t);
@@ -206,6 +209,7 @@ export const IdeasPage = forwardRef<IdeasHandle, { today: string; onSaved: (msg:
                 <button
                   key={t}
                   className={`chip${filter === t ? " on" : ""}`}
+                  data-tag={t}
                   aria-pressed={filter === t}
                   onClick={() => setFilter(t)}
                 >
@@ -254,7 +258,10 @@ export const IdeasPage = forwardRef<IdeasHandle, { today: string; onSaved: (msg:
               <>
                 <p className="q">{spot.text}</p>
                 <div className="m">
-                  {IDEA_TAG_NAMES[spot.tag]} · saved {ideaDate(spot.date, today)}
+                  <span className="tagt" data-tag={spot.tag}>
+                    {IDEA_TAG_NAMES[spot.tag]}
+                  </span>{" "}
+                  · saved {ideaDate(spot.date, today)}
                 </div>
                 <div className="b">
                   <button onClick={() => setSpotId(pickIdea(ideas, spot.id)?.id ?? null)}>
@@ -278,7 +285,7 @@ export const IdeasPage = forwardRef<IdeasHandle, { today: string; onSaved: (msg:
           <div className="card">
             <h3>Where your ideas come from</h3>
             {IDEA_TAGS.map((t) => (
-              <div className="trow" key={t}>
+              <div className="trow" key={t} data-tag={t}>
                 <span>{IDEA_TAG_NAMES[t]}</span>
                 <div className="meter">
                   <i style={{ width: `${Math.round((counts[t] / Math.max(1, ideas.length)) * 100)}%` }} />
@@ -333,7 +340,9 @@ export function DayIdeas({
                 <Ico I={i.pinned ? Star : Lightbulb} cls="i s" />
               </span>
               <span className="t">{i.text}</span>
-              <span className="tagl">{IDEA_TAG_NAMES[i.tag]}</span>
+              <span className="tagl" data-tag={i.tag}>
+                {IDEA_TAG_NAMES[i.tag]}
+              </span>
             </div>
           ))}
         </div>
