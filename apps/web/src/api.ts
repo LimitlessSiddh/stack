@@ -1,5 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { DayLog, DayResult, Entry, Idea, IdeaPatch, IdeaTag, RULES, Stats } from "@stack/core";
+import type {
+  DayLog,
+  DayResult,
+  Entry,
+  FitnessProfile,
+  FitnessStats,
+  Idea,
+  IdeaPatch,
+  IdeaTag,
+  RULES,
+  Stats,
+  WeighIn,
+  Workout,
+} from "@stack/core";
 
 export interface DayOut {
   date: string;
@@ -85,5 +98,41 @@ export function useRefreshIdeas() {
   return () => {
     void qc.invalidateQueries({ queryKey: ["ideas"] });
     void qc.invalidateQueries({ queryKey: ["day"] });
+  };
+}
+
+/* ---------- health ---------- */
+
+export interface FitnessOut {
+  today: string;
+  profile: FitnessProfile;
+  workouts: (Workout & { recordedAt: string | null })[];
+  weighIns: WeighIn[];
+  stats: FitnessStats;
+}
+export type WorkoutBody = Omit<Workout, "id"> & { addToRecord: boolean };
+
+export const useFitness = () =>
+  useQuery({ queryKey: ["fitness"], queryFn: () => call<FitnessOut>("/api/fitness") });
+
+export const saveWorkoutApi = (body: WorkoutBody, id?: number) =>
+  call<FitnessOut & { id: number; recorded: boolean }>(
+    id == null ? "/api/fitness/workouts" : `/api/fitness/workouts/${id}`,
+    { method: id == null ? "POST" : "PUT", body: JSON.stringify(body) },
+  );
+export const deleteWorkoutApi = (id: number) =>
+  call<FitnessOut>(`/api/fitness/workouts/${id}`, { method: "DELETE" });
+export const saveWeighInApi = (date: string, weight: number) =>
+  call<FitnessOut>(`/api/fitness/weigh-ins/${date}`, { method: "PUT", body: JSON.stringify({ weight }) });
+export const saveProfileApi = (p: Partial<FitnessProfile>) =>
+  call<FitnessOut>("/api/fitness/profile", { method: "PUT", body: JSON.stringify(p) });
+
+/** After a Health change: put the fresh answer in place; the Record may have gained an entry too. */
+export function useFitnessSaved() {
+  const qc = useQueryClient();
+  const refresh = useRefresh();
+  return (out: FitnessOut, recordChanged = false) => {
+    qc.setQueryData(["fitness"], out);
+    if (recordChanged) refresh();
   };
 }

@@ -5,7 +5,20 @@ import { and, asc, count, desc, eq, gte, lte } from "drizzle-orm";
 import { mkdirSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { syncStage, type DayLog, type Entry, type Idea, type IdeaPatch, type IdeaTag } from "@stack/core";
+import {
+  DEFAULT_PROFILE,
+  syncStage,
+  type DayLog,
+  type Entry,
+  type FitnessProfile,
+  type Idea,
+  type IdeaPatch,
+  type IdeaTag,
+  type Muscle,
+  type WeighIn,
+  type Workout,
+  type WorkoutExercise,
+} from "@stack/core";
 import * as schema from "./schema.js";
 
 export * from "./schema.js";
@@ -222,4 +235,146 @@ export function updateIdea(db: Db, id: number, patch: IdeaPatch): Idea | undefin
 
 export function deleteIdea(db: Db, id: number): boolean {
   return db.delete(schema.ideas).where(eq(schema.ideas.id, id)).run().changes > 0;
+}
+
+/* ---------- health ---------- */
+
+const PROFILE_KEY = "fitness_profile";
+
+export function getProfile(db: Db): FitnessProfile {
+  const raw = getSetting(db, PROFILE_KEY);
+  if (!raw) return { ...DEFAULT_PROFILE };
+  try {
+    return { ...DEFAULT_PROFILE, ...(JSON.parse(raw) as Partial<FitnessProfile>) };
+  } catch {
+    return { ...DEFAULT_PROFILE };
+  }
+}
+export function saveProfile(db: Db, p: FitnessProfile): FitnessProfile {
+  setSetting(db, PROFILE_KEY, JSON.stringify(p));
+  return p;
+}
+
+/** Every workout with its exercises and sets, oldest first. */
+export function listWorkouts(db: Db, id?: number): (Workout & { recordedAt: string | null })[] {
+  const ws = db
+    .select()
+    .from(schema.workouts)
+    .where(id != null ? eq(schema.workouts.id, id) : undefined)
+    .orderBy(asc(schema.workouts.date), asc(schema.workouts.id))
+    .all();
+  const sets = db
+    .select()
+    .from(schema.workoutSets)
+    .where(id != null ? eq(schema.workoutSets.workoutId, id) : undefined)
+    .orderBy(
+      asc(schema.workoutSets.workoutId),
+      asc(schema.workoutSets.position),
+      asc(schema.workoutSets.setNo),
+    )
+    .all();
+  const byWorkout = new Map<number, WorkoutExercise[]>();
+  const lastPos = new Map<number, number>();
+  for (const s of sets) {
+    const list = byWorkout.get(s.workoutId) ?? [];
+    if (lastPos.get(s.workoutId) !== s.position || !list.length) {
+      list.push({
+        exercise: s.exercise,
+        ...(s.muscle ? { muscle: s.muscle as Muscle } : {}),
+        sets: [],
+      });
+      lastPos.set(s.workoutId, s.position);
+    }
+    list[list.length - 1]!.sets.push({ weight: s.weight, reps: s.reps });
+    byWorkout.set(s.workoutId, list);
+  }
+  return ws.map((w) => ({
+    id: w.id,
+    date: w.date,
+    name: w.name,
+    minutes: w.minutes,
+    notes: w.notes,
+    recordedAt: w.recordedAt,
+    exercises: byWorkout.get(w.id) ?? [],
+  }));
+}
+
+export type WorkoutInput = Omit<Workout, "id">;
+
+/** Insert (no id) or replace a workout and its sets. Returns the id, or undefined when the id doesn't exist. */
+export function saveWorkout(db: Db, input: WorkoutInput, id?: number): number | undefined {
+  return db.transaction((tx) => {
+    const now = nowIso();
+    let wid = id;
+    if (wid == null) {
+      wid = tx
+        .insert(schema.workouts)
+        .values({
+          date: input.date,
+          name: input.name,
+          minutes: input.minutes,
+          notes: input.notes,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .returning({ id: schema.workouts.id })
+        .get().id;
+    } else {
+      const r = tx
+        .update(schema.workouts)
+        .set({
+          date: input.date,
+          name: input.name,
+          minutes: input.minutes,
+          notes: input.notes,
+          updatedAt: now,
+        })
+        .where(eq(schema.workouts.id, wid))
+        .run();
+      if (!r.changes) return undefined;
+      tx.delete(schema.workoutSets).where(eq(schema.workoutSets.workoutId, wid)).run();
+    }
+    input.exercises.forEach((e, position) =>
+      e.sets.forEach((s, setNo) =>
+        tx
+          .insert(schema.workoutSets)
+          .values({
+            workoutId: wid,
+            exercise: e.exercise,
+            muscle: e.exercise.startsWith("c:") ? (e.muscle ?? "core") : null,
+            position,
+            setNo,
+            weight: s.weight,
+            reps: s.reps,
+          })
+          .run(),
+      ),
+    );
+    return wid;
+  });
+}
+
+export function markWorkoutRecorded(db: Db, id: number): void {
+  db.update(schema.workouts).set({ recordedAt: nowIso() }).where(eq(schema.workouts.id, id)).run();
+}
+
+export function deleteWorkout(db: Db, id: number): boolean {
+  return db.delete(schema.workouts).where(eq(schema.workouts.id, id)).run().changes > 0;
+}
+
+export function listWeighIns(db: Db): WeighIn[] {
+  return db
+    .select({ date: schema.weighIns.date, weight: schema.weighIns.weight })
+    .from(schema.weighIns)
+    .orderBy(asc(schema.weighIns.date))
+    .all();
+}
+export function saveWeighIn(db: Db, date: string, weight: number): void {
+  db.insert(schema.weighIns)
+    .values({ date, weight, createdAt: nowIso() })
+    .onConflictDoUpdate({ target: schema.weighIns.date, set: { weight } })
+    .run();
+}
+export function deleteWeighIn(db: Db, date: string): boolean {
+  return db.delete(schema.weighIns).where(eq(schema.weighIns.date, date)).run().changes > 0;
 }

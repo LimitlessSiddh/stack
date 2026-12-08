@@ -24,6 +24,13 @@ import {
   matchIdea,
   sortIdeas,
   validateDay,
+  FITNESS_RULES,
+  MUSCLES,
+  autoName,
+  bodyweightProblem,
+  customId,
+  fitnessStats,
+  workoutProblem,
   type DayLog,
 } from "@stack/core";
 import {
@@ -39,6 +46,15 @@ import {
   setRest,
   startDate,
   updateIdea,
+  deleteWeighIn,
+  deleteWorkout,
+  getProfile,
+  listWeighIns,
+  listWorkouts,
+  markWorkoutRecorded,
+  saveProfile,
+  saveWeighIn,
+  saveWorkout,
   type Db,
 } from "@stack/db";
 
@@ -94,6 +110,42 @@ const IdeaQuerySchema = z.object({
   q: z.string().max(200).optional(),
   tag: z.enum([...IDEA_TAGS, "all"]).optional(),
 });
+
+const SetSchema = z.object({
+  weight: z.number().finite(),
+  reps: z.number().int(),
+});
+const WorkoutSchema = z.object({
+  date: z.string(),
+  name: z
+    .string()
+    .max(FITNESS_RULES.maxName * 2)
+    .default(""),
+  minutes: z.number().int().default(0),
+  notes: z
+    .string()
+    .max(FITNESS_RULES.maxNotes * 2)
+    .default(""),
+  exercises: z
+    .array(
+      z.object({
+        exercise: z.string().min(1).max(60),
+        muscle: z.enum(MUSCLES).optional(),
+        sets: z.array(SetSchema).max(FITNESS_RULES.maxSetsPerExercise * 2),
+      }),
+    )
+    .max(FITNESS_RULES.maxExercises * 2),
+  addToRecord: z.boolean().default(false),
+});
+const ProfileSchema = z
+  .object({
+    height: z.number().min(48).max(96).nullable(),
+    frame: z.enum(["m", "f"]),
+    unit: z.enum(["lb", "kg"]),
+    goalWeight: z.number().min(FITNESS_RULES.minBodyweight).max(FITNESS_RULES.maxBodyweight).nullable(),
+    weeklyTarget: z.number().int().min(1).max(7),
+  })
+  .partial();
 
 const empty = (date: string): DayLog => ({
   date,
@@ -263,6 +315,100 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     if (!Number.isInteger(id) || !deleteIdea(db, id))
       return reply.code(404).send({ error: "That idea is gone." });
     return { ok: true };
+  });
+
+  /* ---------- health (workouts, lifts, bodyweight) ---------- */
+
+  const fitnessOut = () => {
+    const { today } = ctx();
+    const profile = getProfile(db);
+    const workouts = listWorkouts(db);
+    const weighIns = listWeighIns(db);
+    return { today, profile, workouts, weighIns, stats: fitnessStats(workouts, weighIns, profile, today) };
+  };
+
+  /** Everything the Health page shows. */
+  app.get("/api/fitness", async () => fitnessOut());
+
+  app.put("/api/fitness/profile", async (req, reply) => {
+    const body = ProfileSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "Those body details don't look right." });
+    saveProfile(db, { ...getProfile(db), ...body.data });
+    return fitnessOut();
+  });
+
+  const readWorkout = (raw: unknown, today: string) => {
+    const body = WorkoutSchema.safeParse(raw);
+    if (!body.success) return { error: "That workout doesn't look right." } as const;
+    const w = {
+      ...body.data,
+      name: body.data.name.trim() || autoName(body.data.exercises),
+      notes: body.data.notes.trim(),
+      exercises: body.data.exercises.map((e) => ({
+        exercise: e.exercise.startsWith("c:") ? customId(e.exercise.slice(2)) : e.exercise,
+        ...(e.exercise.startsWith("c:") ? { muscle: e.muscle ?? "core" } : {}),
+        sets: e.sets,
+      })),
+    };
+    const bad = checkDate(w.date, today) ?? workoutProblem(w);
+    return bad ? ({ error: bad } as const) : ({ w } as const);
+  };
+
+  /** Add the workout to its day on the Record as one Exercise entry (once, open days only). */
+  const addToRecord = (id: number, w: { date: string; name: string; minutes: number }, today: string) => {
+    if (w.minutes < 1 || isLocked(w.date, today)) return false;
+    const log = loadDay(db, w.date) ?? empty(w.date);
+    const entries = [...log.entries, { pillar: "ex" as const, label: w.name, amount: w.minutes }];
+    if (validateDay({ entries, diary: log.diary }).length) return false;
+    saveDay(db, w.date, { entries, diary: log.diary }, { edited: false });
+    markWorkoutRecorded(db, id);
+    return true;
+  };
+
+  app.post("/api/fitness/workouts", async (req, reply) => {
+    const { today } = ctx();
+    const r = readWorkout(req.body, today);
+    if ("error" in r) return reply.code(400).send({ error: r.error });
+    const { addToRecord: add, ...w } = r.w;
+    const id = saveWorkout(db, w)!;
+    const recorded = add ? addToRecord(id, w, today) : false;
+    return { id, recorded, ...fitnessOut() };
+  });
+
+  app.put<{ Params: { id: string } }>("/api/fitness/workouts/:id", async (req, reply) => {
+    const { today } = ctx();
+    const id = Number(req.params.id);
+    const r = readWorkout(req.body, today);
+    if ("error" in r) return reply.code(400).send({ error: r.error });
+    const { addToRecord: add, ...w } = r.w;
+    if (!Number.isInteger(id) || saveWorkout(db, w, id) == null)
+      return reply.code(404).send({ error: "That workout is gone." });
+    const already = listWorkouts(db, id)[0]?.recordedAt;
+    const recorded = add && !already ? addToRecord(id, w, today) : false;
+    return { id, recorded, ...fitnessOut() };
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/fitness/workouts/:id", async (req, reply) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || !deleteWorkout(db, id))
+      return reply.code(404).send({ error: "That workout is gone." });
+    return fitnessOut();
+  });
+
+  app.put<{ Params: { date: string } }>("/api/fitness/weigh-ins/:date", async (req, reply) => {
+    const { today } = ctx();
+    const bad = checkDate(req.params.date, today);
+    if (bad) return reply.code(400).send({ error: bad });
+    const body = z.object({ weight: z.number() }).safeParse(req.body);
+    const problem = body.success ? bodyweightProblem(body.data.weight) : "That bodyweight looks off.";
+    if (problem || !body.success) return reply.code(400).send({ error: problem });
+    saveWeighIn(db, req.params.date, Math.round(body.data.weight * 10) / 10);
+    return fitnessOut();
+  });
+
+  app.delete<{ Params: { date: string } }>("/api/fitness/weigh-ins/:date", async (req, reply) => {
+    if (!deleteWeighIn(db, req.params.date)) return reply.code(404).send({ error: "No weigh-in that day." });
+    return fitnessOut();
   });
 
   const dist = resolve(REPO_ROOT, "apps/web/dist");

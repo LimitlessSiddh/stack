@@ -79,3 +79,48 @@ export const ideas = sqliteTable(
   },
   (t) => [index("ideas_date").on(t.date)],
 );
+
+/** Workouts on the Health page. Kept apart from `days`: a workout never changes a day's result by itself. */
+export const workouts = sqliteTable(
+  "workouts",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    date: text("date").notNull(),
+    name: text("name").notNull().default(""),
+    minutes: integer("minutes").notNull().default(0),
+    notes: text("notes").notNull().default(""),
+    /** when it was added to the Record as an Exercise entry (once only) */
+    recordedAt: text("recorded_at"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [index("workouts_date").on(t.date)],
+);
+
+/** One row per set. `position` orders exercises in the workout, `setNo` orders sets in an exercise. */
+export const workoutSets = sqliteTable(
+  "workout_sets",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    workoutId: integer("workout_id")
+      .notNull()
+      .references(() => workouts.id, { onDelete: "cascade" }),
+    /** catalogue id (packages/core EXERCISES) or "c:<name>" */
+    exercise: text("exercise").notNull(),
+    /** muscle for typed-in exercises */
+    muscle: text("muscle"),
+    position: integer("position").notNull(),
+    setNo: integer("set_no").notNull(),
+    /** pounds (added weight for bodyweight moves) */
+    weight: real("weight").notNull().default(0),
+    reps: integer("reps").notNull(),
+  },
+  (t) => [index("workout_sets_workout").on(t.workoutId), index("workout_sets_exercise").on(t.exercise)],
+);
+
+/** Bodyweight, one per day (pounds). */
+export const weighIns = sqliteTable("weigh_ins", {
+  date: text("date").primaryKey(),
+  weight: real("weight").notNull(),
+  createdAt: text("created_at").notNull(),
+});

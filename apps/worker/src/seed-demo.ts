@@ -3,7 +3,20 @@
  * Never touches your real data: run with DATABASE_PATH=data/demo.db (the "seed:demo" script does).
  */
 import { addDays, logicalToday, type Entry, type IdeaTag } from "@stack/core";
-import { addIdea, dbPath, openDb, saveDay, saveSummary, setRest, setSetting, updateIdea } from "@stack/db";
+import {
+  addIdea,
+  dbPath,
+  openDb,
+  saveDay,
+  saveProfile,
+  saveSummary,
+  saveWeighIn,
+  saveWorkout,
+  setRest,
+  setSetting,
+  updateIdea,
+} from "@stack/db";
+import { demoFitness } from "./fitness-demo.js";
 import { factBullets, contentHash } from "@stack/core";
 
 if (!/demo/.test(dbPath())) {
@@ -135,4 +148,9 @@ for (const [ago, tag, text, flag] of IDEAS) {
   if (flag === "pin") updateIdea(db, i.id, { pinned: true });
   if (flag === "used") updateIdea(db, i.id, { used: true });
 }
+// health: four months of training and weigh-ins
+const fit = demoFitness(today);
+saveProfile(db, fit.profile);
+for (const w of fit.weighIns) saveWeighIn(db, w.date, w.weight);
+for (const { id: _id, ...w } of fit.workouts) saveWorkout(db, w);
 console.log(`Seeded ${dbPath()} from ${start} to ${today}.`);

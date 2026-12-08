@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Lightbulb, Moon, Sun } from "lucide-react";
+import { Check, Lightbulb, Moon, Sun } from "lucide-react";
 import { dateOf, hits } from "@stack/core";
 import { useDay, useIdeas, useOverview } from "./api.js";
 import { Calendar } from "./components/Calendar.js";
 import { DayPanel } from "./components/DayPanel.js";
 import { ContentPage, type ContentHandle } from "./components/Content.js";
+import { HealthPage } from "./components/Health.js";
 import { IdeasPage, type IdeasHandle } from "./components/Ideas.js";
 import { Peek, type PeekTarget } from "./components/Peek.js";
 import { RecordRow } from "./components/RecordRow.js";
@@ -49,9 +50,15 @@ const Brand = () => (
   </div>
 );
 
-type Page = "record" | "ideas" | "content";
+type Page = "record" | "ideas" | "content" | "health";
 const pageFromHash = (): Page =>
-  location.hash === "#ideas" ? "ideas" : location.hash === "#content" ? "content" : "record";
+  location.hash === "#ideas"
+    ? "ideas"
+    : location.hash === "#content"
+      ? "content"
+      : location.hash === "#health"
+        ? "health"
+        : "record";
 
 /** Which page is open, kept in the URL hash so a refresh stays put. */
 function usePage() {
@@ -186,6 +193,13 @@ export function App() {
               Content
               {openContent ? <span className="c">{openContent}</span> : null}
             </button>
+            <button
+              className={page === "health" ? "on" : ""}
+              aria-current={page === "health" ? "page" : undefined}
+              onClick={() => setPage("health")}
+            >
+              Health
+            </button>
           </nav>
           <div className="tools">
             <button className={`today-chip${r === "won" ? " won" : ""}`} onClick={goToday}>
@@ -211,6 +225,8 @@ export function App() {
           <IdeasPage ref={ideasRef} today={today} onSaved={toast.show} />
         ) : page === "content" ? (
           <ContentPage ref={contentRef} today={today} onSaved={toast.show} />
+        ) : page === "health" ? (
+          <HealthPage onSaved={toast.show} />
         ) : (
           <>
             <RecordRow s={o.stats} />
@@ -243,7 +259,11 @@ export function App() {
       </div>
       <Peek target={peek} />
       <div className={`toast${toast.on ? " show" : ""}`} role="status">
-        <Lightbulb className="i s" strokeWidth={1.75} aria-hidden />
+        {page === "health" ? (
+          <Check className="i s" strokeWidth={1.75} aria-hidden />
+        ) : (
+          <Lightbulb className="i s" strokeWidth={1.75} aria-hidden />
+        )}
         {toast.text}
       </div>
     </>
