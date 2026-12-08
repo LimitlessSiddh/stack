@@ -12,6 +12,7 @@ import type {
   Stats,
   WeighIn,
   Workout,
+  WorkoutReport,
 } from "@stack/core";
 
 export interface DayOut {
@@ -58,7 +59,8 @@ export const useDays = (from: string, to: string) =>
 export const useDay = (date: string) =>
   useQuery({
     queryKey: ["day", date],
-    queryFn: () => call<DayOut & { restLeft: number; ideas: Idea[] }>(`/api/days/${date}`),
+    queryFn: () =>
+      call<DayOut & { restLeft: number; ideas: Idea[]; reports: WorkoutReport[] }>(`/api/days/${date}`),
     enabled: !!date,
   });
 

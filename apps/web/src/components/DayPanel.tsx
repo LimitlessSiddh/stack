@@ -9,10 +9,12 @@ import {
   type DayResult,
   type Entry,
   type Pillar,
+  type WorkoutReport as WorkoutReportData,
 } from "@stack/core";
 import { ApiError, clearRest, saveDay, setRest, useDay, useRefresh, type DayOut } from "../api.js";
 import { fmtHours, fmtMinutes, list, longDate } from "../format.js";
 import { DayIdeas } from "./Ideas.js";
+import { WorkoutReport } from "./WorkoutReport.js";
 
 const ICON: Record<Pillar, LucideIcon> = { ex: Activity, work: Briefcase, grat: Heart };
 const NAME: Record<Pillar, string> = { ex: "Exercise", work: "Work", grat: "Gratitude" };
@@ -103,6 +105,7 @@ export function DayPanel({
   return (
     <View
       day={data}
+      reports={data.reports}
       onEdit={() => setEditing(true)}
       ideas={<DayIdeas date={date} ideas={data.ideas} onSaved={onSaved} />}
     />
@@ -124,7 +127,17 @@ function Row({ p, title, detail, ok }: { p: Pillar; title: string; detail: strin
   );
 }
 
-function View({ day, onEdit, ideas }: { day: DayOut; onEdit: () => void; ideas: ReactNode }) {
+function View({
+  day,
+  reports,
+  onEdit,
+  ideas,
+}: {
+  day: DayOut;
+  reports: WorkoutReportData[];
+  onEdit: () => void;
+  ideas: ReactNode;
+}) {
   const log = day.log;
   const h = hits(log?.entries ?? []);
   const t = totals(log?.entries ?? []);
@@ -175,6 +188,9 @@ function View({ day, onEdit, ideas }: { day: DayOut; onEdit: () => void; ideas: 
           />
         </>
       )}
+      {reports.map((r) => (
+        <WorkoutReport key={r.workoutId} r={r} />
+      ))}
       {log?.diary && (
         <div className="diary">
           <h3 className="sec">
