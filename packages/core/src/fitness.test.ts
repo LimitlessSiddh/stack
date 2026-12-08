@@ -8,6 +8,9 @@ import {
   fmtWeight,
   liftHistory,
   liftScore,
+  levelOf,
+  muscleXp,
+  xpFor,
   massOf,
   nextGoals,
   rankOf,
@@ -91,14 +94,17 @@ describe("fitnessStats", () => {
     expect(m("chest").fresh).toBe(true);
     expect(m("legs").cold).toBe(true);
     expect(m("legs").level).toBeGreaterThan(0);
-    expect(m("arms").level).toBe(0);
+    expect(m("arms").level).toBeGreaterThan(0); // bench works arms too
+    expect(m("back").level).toBe(0);
     expect(m("core").level).toBeNull();
     expect(s.monthPrs).toBe(0); // March has no workouts yet
     expect(s.lifts[0]!.exercise).toBe("bench");
   });
-  it("drops a level once the lift is older than 90 days", () => {
+  it("keeps earned levels forever and flags the muscle cold instead", () => {
     const s = fitnessStats([wk(1, "2025-11-01", "bench", 225, 5)], weighIns, profile, today);
-    expect(s.muscles.find((x) => x.muscle === "chest")!.level).toBe(0);
+    const chest = s.muscles.find((x) => x.muscle === "chest")!;
+    expect(chest.level).toBeGreaterThan(0);
+    expect(chest.cold).toBe(true);
   });
   it("counts week streaks against the target", () => {
     const ws: Workout[] = [];
@@ -159,5 +165,60 @@ describe("checks", () => {
     expect(fmtWeight(225, "lb")).toBe("225");
     expect(fmtWeight(225, "kg")).toBe("102");
     expect(fmtWeight(160, "kg")).toBe("72.5");
+  });
+});
+
+describe("muscle XP", () => {
+  const bw = [{ date: "2026-01-01", weight: 150 }];
+  it("gives every set XP, typed-in exercises included", () => {
+    const w: Workout = {
+      id: 1,
+      date: "2026-01-02",
+      name: "",
+      minutes: 60,
+      notes: "",
+      exercises: [
+        { exercise: "c:cable curl", muscle: "arms", sets: [1, 2, 3].map(() => ({ weight: 70, reps: 10 })) },
+        { exercise: "lateral", sets: [{ weight: 15, reps: 12 }] },
+      ],
+    };
+    const xp = muscleXp([w], bw);
+    expect(xp.get("arms")!.get("c:cable curl")).toBeCloseTo(30);
+    expect(xp.get("shoulders")!.get("lateral")).toBeCloseTo(10);
+  });
+  it("counts lighter sets at part effort and floors warm-ups", () => {
+    const xp = muscleXp(
+      [
+        {
+          ...wk(1, "2026-01-02", "leg-press", 270, 10),
+          exercises: [
+            {
+              exercise: "leg-press",
+              sets: [
+                { weight: 270, reps: 10 },
+                { weight: 180, reps: 10 },
+                { weight: 45, reps: 10 },
+              ],
+            },
+          ],
+        },
+      ],
+      bw,
+    );
+    // 10 + 10 x 180/270 + floor of 5
+    expect(xp.get("legs")!.get("leg-press")).toBeCloseTo(10 + 10 * (180 / 270) + 5);
+  });
+  it("credits muscles a lift also works, and adds a bonus for a new best", () => {
+    const xp = muscleXp([wk(1, "2026-01-02", "bench", 135, 5), wk(2, "2026-01-05", "bench", 145, 5)], bw);
+    expect(xp.get("chest")!.get("bench")).toBeCloseTo(30 + 30 + 25);
+    expect(xp.get("arms")!.get("bench")).toBeCloseTo((30 + 30 + 25) / 2);
+  });
+  it("maps XP to levels on a curve", () => {
+    expect(levelOf(0)).toBe(0);
+    expect(levelOf(xpFor(10))).toBe(10);
+    expect(levelOf(xpFor(10) - 1)).toBe(9);
+    expect(levelOf(1e9)).toBe(100);
+    // about 12 hard sets a week for a year lands near level 50
+    expect(levelOf(12 * 10 * 52)).toBeGreaterThanOrEqual(49);
   });
 });
