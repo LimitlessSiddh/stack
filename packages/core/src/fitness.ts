@@ -34,6 +34,8 @@ export interface ExerciseDef {
   /** bodyweight moves: the weight you type is added weight (belt, vest) */
   bodyweight?: boolean;
   std?: { m: Std; f: Std };
+  /** muscles that also work, at half credit (bench works arms and shoulders too) */
+  also?: readonly Muscle[];
 }
 
 export const EXERCISES: readonly ExerciseDef[] = [
@@ -41,45 +43,52 @@ export const EXERCISES: readonly ExerciseDef[] = [
     id: "bench",
     name: "Bench press",
     muscle: "chest",
+    also: ["arms", "shoulders"],
     std: { m: [0.75, 1, 1.5, 2], f: [0.5, 0.75, 1, 1.5] },
   },
   {
     id: "incline",
     name: "Incline bench",
     muscle: "chest",
+    also: ["shoulders", "arms"],
     std: { m: [0.6, 0.85, 1.25, 1.7], f: [0.4, 0.6, 0.85, 1.25] },
   },
   {
     id: "db-bench",
     name: "Dumbbell press",
     muscle: "chest",
+    also: ["arms", "shoulders"],
     std: { m: [0.25, 0.4, 0.55, 0.75], f: [0.15, 0.25, 0.35, 0.5] },
   },
   {
     id: "dip",
     name: "Dip",
     muscle: "chest",
+    also: ["arms"],
     bodyweight: true,
     std: { m: [1, 1.35, 1.7, 2.1], f: [0.8, 1, 1.3, 1.6] },
   },
-  { id: "push-up", name: "Push-up", muscle: "chest", bodyweight: true },
+  { id: "push-up", name: "Push-up", muscle: "chest", also: ["arms"], bodyweight: true },
   { id: "fly", name: "Chest fly", muscle: "chest" },
   {
     id: "deadlift",
     name: "Deadlift",
     muscle: "back",
+    also: ["legs"],
     std: { m: [1.25, 1.75, 2.5, 3], f: [1, 1.25, 1.75, 2.5] },
   },
   {
     id: "row",
     name: "Barbell row",
     muscle: "back",
+    also: ["arms"],
     std: { m: [0.6, 0.9, 1.2, 1.6], f: [0.4, 0.6, 0.85, 1.1] },
   },
   {
     id: "pull-up",
     name: "Pull-up",
     muscle: "back",
+    also: ["arms"],
     bodyweight: true,
     std: { m: [1, 1.25, 1.5, 1.85], f: [0.85, 1, 1.2, 1.5] },
   },
@@ -87,10 +96,17 @@ export const EXERCISES: readonly ExerciseDef[] = [
     id: "pulldown",
     name: "Lat pulldown",
     muscle: "back",
+    also: ["arms"],
     std: { m: [0.6, 0.85, 1.15, 1.45], f: [0.4, 0.6, 0.85, 1.1] },
   },
-  { id: "cable-row", name: "Cable row", muscle: "back" },
-  { id: "squat", name: "Squat", muscle: "legs", std: { m: [1, 1.5, 2, 2.75], f: [0.75, 1.25, 1.5, 2] } },
+  { id: "cable-row", name: "Cable row", muscle: "back", also: ["arms"] },
+  {
+    id: "squat",
+    name: "Squat",
+    muscle: "legs",
+    also: ["core"],
+    std: { m: [1, 1.5, 2, 2.75], f: [0.75, 1.25, 1.5, 2] },
+  },
   {
     id: "leg-press",
     name: "Leg press",
@@ -101,20 +117,23 @@ export const EXERCISES: readonly ExerciseDef[] = [
     id: "rdl",
     name: "Romanian deadlift",
     muscle: "legs",
+    also: ["back"],
     std: { m: [0.9, 1.35, 1.9, 2.4], f: [0.6, 1, 1.4, 1.9] },
   },
-  { id: "lunge", name: "Lunge", muscle: "legs" },
+  { id: "lunge", name: "Lunge", muscle: "legs", also: ["core"] },
   { id: "calf", name: "Calf raise", muscle: "legs" },
   {
     id: "ohp",
     name: "Overhead press",
     muscle: "shoulders",
+    also: ["arms"],
     std: { m: [0.5, 0.75, 1, 1.35], f: [0.35, 0.5, 0.75, 1] },
   },
   {
     id: "db-ohp",
     name: "Dumbbell shoulder press",
     muscle: "shoulders",
+    also: ["arms"],
     std: { m: [0.2, 0.32, 0.45, 0.6], f: [0.12, 0.2, 0.3, 0.42] },
   },
   { id: "lateral", name: "Lateral raise", muscle: "shoulders" },
@@ -156,8 +175,19 @@ export const FITNESS_RULES = {
   maxBodyweight: 700,
   /** maxes are estimated only from sets of this many reps or fewer */
   maxRepsForMax: 12,
-  /** a muscle's level uses your best lift from this many days back */
-  levelWindow: 90,
+  /** XP for one full-effort working set on the muscle it trains */
+  setXp: 10,
+  /** a set counts at least this much of full effort (warm-ups, back-off sets) */
+  minEffort: 0.5,
+  /** muscles a lift also works get this share */
+  alsoShare: 0.5,
+  /** XP for beating your best on a lift (not on the first session) */
+  prXp: 25,
+  /**
+   * XP for a level: level L needs levelCurve x L^2 in total. About 12 hard sets a week
+   * (a solid program) reaches level 50 in a year and 100 in about four.
+   */
+  levelCurve: 2.4,
   /** trained before but not for this long: going cold */
   coldAfter: 21,
   /** a PR this recent lights the muscle green */
@@ -329,9 +359,13 @@ export function rankOf(score: number | null): Rank {
 
 export interface MuscleState {
   muscle: Muscle;
-  /** 0-100 (null for core) */
+  /** 0-100, earned by every set you log (null for core) */
   level: number | null;
-  /** the lift that set the level */
+  /** total XP earned, never lost */
+  xp: number;
+  /** XP still needed for the next level (0 at the cap) */
+  toNext: number;
+  /** the lift that earned this muscle the most XP */
   from: string | null;
   lastTrained: string | null;
   /** a PR in the last week */
@@ -391,36 +425,66 @@ export function massOf(bw: number | null, heightIn: number | null): number {
   return bmi >= 21.5 ? Math.min(1, (bmi - 21.5) / 11.5) : Math.max(-1, (bmi - 21.5) / 5.5);
 }
 
+/** Level for an XP total: level L needs levelCurve x L^2. Capped at 100. */
+export const levelOf = (xp: number) => Math.min(100, Math.floor(Math.sqrt(xp / FITNESS_RULES.levelCurve)));
+export const xpFor = (level: number) => FITNESS_RULES.levelCurve * level * level;
+
+/**
+ * XP per muscle, per exercise. Every working set is a ticket: a full-effort set is worth setXp to the
+ * muscle it trains and half that to the muscles it also works. Effort is the set's estimated max
+ * against your best on that lift so far, so lifting heavier than before earns full credit and warm-ups
+ * still count for something. A new best on a lift adds prXp.
+ */
+export function muscleXp(workouts: Workout[], weighIns: WeighIn[]): Map<Muscle, Map<string, number>> {
+  const R = FITNESS_RULES;
+  const out = new Map<Muscle, Map<string, number>>(MUSCLES.map((m) => [m, new Map()]));
+  const give = (m: Muscle, id: string, xp: number) => out.get(m)!.set(id, (out.get(m)!.get(id) ?? 0) + xp);
+  const best = new Map<string, number>();
+  const sorted = [...workouts].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+  for (const w of sorted) {
+    const bw = bodyweightOn(weighIns, w.date) ?? 0;
+    for (const e of w.exercises) {
+      const info = exerciseInfo(e.exercise, e.muscle);
+      const before = best.get(e.exercise);
+      const strength = (s: WorkoutSet) => {
+        const load = setLoad(info.def, s, bw);
+        return s.reps <= R.maxRepsForMax ? e1rm(load, s.reps) : load;
+      };
+      const top = Math.max(before ?? 0, ...e.sets.map(strength));
+      let xp = 0;
+      for (const s of e.sets) xp += R.setXp * (top > 0 ? Math.max(R.minEffort, strength(s) / top) : 1);
+      if (before != null && top > before + 1e-9) xp += R.prXp;
+      best.set(e.exercise, top);
+      give(info.muscle, e.exercise, xp);
+      for (const m of info.def?.also ?? []) give(m, e.exercise, xp * R.alsoShare);
+    }
+  }
+  return out;
+}
+
 /** Muscle levels and states as of a date. */
 export function musclesOn(
   workouts: Workout[],
   weighIns: WeighIn[],
-  profile: FitnessProfile,
+  _profile: FitnessProfile,
   today: string,
 ): MuscleState[] {
-  const from = addDays(today, -FITNESS_RULES.levelWindow + 1);
-  const bw = bodyweightOn(weighIns, today) ?? 0;
   const done = workouts.filter((w) => w.date <= today);
   const ids = new Set(done.flatMap((w) => w.exercises.map((e) => e.exercise)));
   const histories = new Map([...ids].map((id) => [id, liftHistory(done, id, weighIns)]));
+  const xpBy = muscleXp(done, weighIns);
   return MUSCLES.map((m) => {
-    let level: number | null = SCORED.includes(m) ? 0 : null;
-    let src: string | null = null;
+    const byLift = xpBy.get(m)!;
+    const xp = Math.round([...byLift.values()].reduce((a, b) => a + b, 0));
+    const scored = SCORED.includes(m);
+    const level = scored ? levelOf(xp) : null;
+    const src = [...byLift].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
     let fresh = false;
     for (const [id, pts] of histories) {
       const info = exerciseInfo(id, done.flatMap((w) => w.exercises).find((e) => e.exercise === id)?.muscle);
       if (info.muscle !== m) continue;
       if (pts.some((p) => p.pr && p.date > addDays(today, -FITNESS_RULES.freshPr) && pts[0] !== p))
         fresh = true;
-      if (level == null) continue;
-      const recent = pts.filter((p) => p.date >= from);
-      if (!recent.length) continue;
-      const top = Math.max(...recent.map((p) => p.max));
-      const sc = liftScore(info.def, top, bw, profile.frame);
-      if (sc != null && sc > level) {
-        level = sc;
-        src = id;
-      }
     }
     let last: string | null = null;
     let weekSets = 0;
@@ -432,7 +496,9 @@ export function musclesOn(
       }
     return {
       muscle: m,
-      level: level == null ? null : Math.round(level),
+      level,
+      xp,
+      toNext: level == null || level >= 100 ? 0 : Math.ceil(xpFor(level + 1) - xp),
       from: src,
       lastTrained: last,
       fresh,
@@ -651,12 +717,18 @@ export function nextGoals(
   if (!bw) return [];
   const out: NextGoal[] = [];
   for (const m of s.muscles) {
-    if (m.level == null || m.level >= 95) continue;
-    const id = m.from ?? MAIN_LIFT[m.muscle];
+    if (m.level == null) continue;
+    // goals are about strength: the muscle's best-scored lift, else its main lift
+    const top = s.lifts
+      .filter((l) => l.muscle === m.muscle && l.score != null)
+      .sort((a, b) => b.score! - a.score!)[0];
+    const strength = top?.score ?? 0;
+    if (strength >= 95) continue;
+    const id = top?.exercise ?? MAIN_LIFT[m.muscle];
     const def = id ? BY_ID.get(id) : undefined;
     if (!def?.std) continue;
     const marks = [20, 45, 70, 95];
-    const i = marks.findIndex((x) => x > (m.level ?? 0));
+    const i = marks.findIndex((x) => x > strength);
     const ratio = def.std[frame][i]!;
     const load = ratio * bw;
     const best = s.lifts.find((l) => l.exercise === def.id)?.best.max ?? 0;
