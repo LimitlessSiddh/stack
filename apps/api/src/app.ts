@@ -31,6 +31,7 @@ import {
   customId,
   fitnessStats,
   workoutProblem,
+  workoutReports,
   type DayLog,
 } from "@stack/core";
 import {
@@ -221,6 +222,7 @@ export function buildApp(opts: AppOptions): FastifyInstance {
       ...dayOut(req.params.date, log, start, today),
       restLeft: RULES.restDaysPerMonth - restDaysUsed(logs.values(), req.params.date),
       ideas: listIdeas(db, req.params.date),
+      reports: workoutReports(listWorkouts(db), listWeighIns(db), req.params.date, getProfile(db).unit),
     };
   });
 

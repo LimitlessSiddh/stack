@@ -26,6 +26,7 @@ describe("health api", () => {
     expect(body.stats.muscles.find((m: { muscle: string }) => m.muscle === "chest").level).toBeGreaterThan(0);
     const day = (await app.inject("/api/days/2026-12-06")).json();
     expect(day.log.entries).toEqual([expect.objectContaining({ pillar: "ex", label: "Chest", amount: 45 })]);
+    expect(day.reports).toEqual([expect.objectContaining({ workoutId: body.id, sets: 1, xp: 20 })]);
 
     const e = await app.inject({
       method: "PUT",

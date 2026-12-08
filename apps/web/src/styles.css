@@ -3052,3 +3052,124 @@ textarea::placeholder {
   background: #fff;
   color: #000;
 }
+
+/* ---------- workout report (Record day panel) ---------- */
+.wreport {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  margin: 24px 0;
+}
+.wreport .sec {
+  margin: 22px 0 6px;
+}
+.wr-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+.wr-t {
+  font-size: 15px;
+  font-weight: 600;
+}
+.wr-s,
+.wr-next {
+  font-size: 12px;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wr-head .wr-s {
+  font-size: 13px;
+  margin-top: 2px;
+}
+.wr-xp {
+  flex: none;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.wr-xp span {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--mute);
+  margin-left: 4px;
+}
+.wr-lv {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 64px;
+  align-items: center;
+  column-gap: 12px;
+  height: 52px;
+  border-top: 1px solid var(--line);
+}
+.wr-n {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wr-gain {
+  font-size: 12px;
+  color: var(--winink);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.wr-gain svg {
+  width: 11px;
+  height: 11px;
+}
+.wr-mid {
+  display: grid;
+  gap: 5px;
+}
+.rbar {
+  height: 8px;
+}
+.rbar b {
+  background: var(--win);
+  transform-origin: left;
+  animation: wr-fill 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes wr-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rbar b {
+    animation: none;
+  }
+}
+.wr-val {
+  text-align: right;
+  display: grid;
+}
+.wr-val span {
+  font-size: 11px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.wr-val b {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.wr-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+.wr-line b {
+  font-size: 13px;
+  font-weight: 500;
+}
