@@ -2044,8 +2044,10 @@ textarea::placeholder {
    Colour means the same as on the Record: green = a new best (a PR, moving toward your goal),
    red = slipping (a muscle gone cold, moving away from your goal). Everything else is ink and greys. */
 :root {
-  --skin: light-dark(#ececee, #1c1c1e);
-  --zone-lo: light-dark(#dcdcdf, #2c2c2e);
+  --skin: light-dark(#e4e4e7, #1f1f22);
+  --zone-lo: light-dark(#d4d4d8, #2e2e32);
+  --stage: light-dark(#f5f5f7, #0b0b0c);
+  --stage-hi: light-dark(#ffffff, #1a1a1d);
 }
 .hrec {
   grid-template-columns: 1fr 1.2fr 1.1fr 1.3fr 1fr;
@@ -2073,8 +2075,8 @@ textarea::placeholder {
 /* the character screen: figure left, stats right */
 .char {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: 44px;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 40px;
   align-items: stretch;
 }
 .char-side {
@@ -2084,18 +2086,42 @@ textarea::placeholder {
 .char-side .weigh {
   margin-top: auto;
 }
+/* the figure stands in a quiet studio: soft light from above, a floor shadow, nothing else */
 .char-fig {
   display: grid;
   justify-items: center;
+  align-content: space-between;
   gap: 16px;
-  position: sticky;
-  top: 16px;
+  padding: 28px 20px 20px;
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 70% at 50% 18%, var(--stage-hi), transparent 70%),
+    linear-gradient(var(--stage), var(--stage));
+  position: relative;
+  overflow: hidden;
 }
 .figure {
-  width: 280px;
+  width: 100%;
+  max-width: 260px;
   height: auto;
-  aspect-ratio: 200 / 430;
+  aspect-ratio: 200 / 432;
   overflow: visible;
+  color: var(--ink);
+  animation: breathe 6s ease-in-out infinite;
+  transform-origin: 50% 98%;
+}
+@keyframes breathe {
+  50% {
+    transform: scale(1.006, 1.004);
+  }
+}
+.figure .sheen {
+  fill: url(#fig-light);
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+}
+.figure .floor {
+  fill: url(#fig-floor);
 }
 .figure .skin path {
   fill: var(--skin);
@@ -2105,8 +2131,9 @@ textarea::placeholder {
   stroke: transparent;
   stroke-width: 1.4;
   transition:
-    opacity 0.2s,
-    stroke 0.2s;
+    opacity 0.25s,
+    stroke 0.25s,
+    fill 0.6s;
   cursor: pointer;
 }
 .figure .zone.fresh path {
@@ -2114,10 +2141,7 @@ textarea::placeholder {
 }
 .figure .zone.cold path {
   stroke: var(--loss);
-  stroke-dasharray: 3 2.2;
-}
-.figure .floor {
-  fill: var(--fill2);
+  stroke-width: 1.1;
 }
 .figure.focused .zone.off path {
   opacity: 0.28;
@@ -2781,4 +2805,250 @@ textarea::placeholder {
 }
 .nrow .nr {
   color: var(--mute);
+}
+
+/* ---------- Health at every width ---------- */
+.hrec .fig {
+  font-size: clamp(40px, 4.4vw, 56px);
+}
+@media (max-width: 1180px) {
+  .hmain,
+  .hlow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .hmain > .panel,
+  .hlow > .panel {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    padding-top: 28px;
+    margin-top: 32px;
+  }
+}
+@media (max-width: 1100px) {
+  /* undo the Record row's two-row layout: Health keeps five across, then 3 + 2 */
+  .record.hrec {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+  }
+  .hrec .stat,
+  .hrec .stat:last-child {
+    grid-column: auto;
+    grid-row: 1/4;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+    padding: 22px 20px;
+  }
+  .hrec .stat:first-child {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+@media (max-width: 900px) {
+  .record.hrec {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(6, auto);
+  }
+  .hrec .stat:nth-child(-n + 3) {
+    grid-column: span 2;
+    grid-row: 1/4;
+  }
+  .hrec .stat:nth-child(n + 4),
+  .hrec .stat:last-child {
+    grid-column: span 3;
+    grid-row: 4/7;
+    border-top: 1px solid var(--line);
+  }
+  .hrec .stat:nth-child(4) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .char {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 28px;
+  }
+}
+@media (max-width: 640px) {
+  .top {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 14px 0 12px;
+    row-gap: 12px;
+  }
+  .top .nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .top .nav button {
+    flex: 1;
+    justify-content: center;
+    padding: 0 6px;
+  }
+  .record.hrec {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: repeat(9, auto);
+  }
+  .hrec .stat:nth-child(n),
+  .hrec .stat:last-child {
+    grid-column: auto;
+    padding: 18px 14px;
+    border-left: 1px solid var(--line);
+  }
+  .hrec .stat:nth-child(1),
+  .hrec .stat:nth-child(2) {
+    grid-row: 1/4;
+    border-top: 0;
+  }
+  .hrec .stat:nth-child(3),
+  .hrec .stat:nth-child(4) {
+    grid-row: 4/7;
+    border-top: 1px solid var(--line);
+  }
+  .hrec .stat:last-child {
+    grid-row: 7/10;
+    grid-column: 1/-1;
+    border-top: 1px solid var(--line);
+  }
+  .hrec .stat:nth-child(odd) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .hrec .fig {
+    font-size: 40px;
+  }
+  .hrec .note {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+  }
+  .hrec .note svg {
+    vertical-align: -2px;
+    margin-right: 4px;
+  }
+  .char {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .char-fig {
+    padding: 20px 16px 16px;
+  }
+  .figure {
+    max-width: 200px;
+  }
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .srow {
+    grid-template-columns: 92px minmax(0, 1fr) 30px;
+    grid-template-areas: "n b v" "f b v";
+    height: 60px;
+    align-content: center;
+    row-gap: 2px;
+  }
+  .srow .sname {
+    grid-area: n;
+  }
+  .srow .sflag {
+    grid-area: f;
+    font-size: 12px;
+  }
+  .srow .segbar {
+    grid-area: b;
+    margin-left: 4px;
+  }
+  .srow .sval {
+    grid-area: v;
+  }
+  .legend.hleg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+  }
+  .nrow {
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+  }
+  .nrow .nr {
+    padding-left: 8px;
+  }
+  .weigh {
+    flex-wrap: wrap;
+  }
+  .weigh .wl {
+    flex-basis: 100%;
+  }
+  .ph {
+    flex-wrap: wrap;
+  }
+  .ph .pnow {
+    text-align: left;
+  }
+  .pnow span {
+    justify-content: flex-start;
+  }
+  .ptabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px 16px;
+    padding: 0 16px;
+  }
+  .ptabs .chip {
+    flex: none;
+  }
+  .lrow {
+    grid-template-columns: minmax(0, 1fr) 72px 58px;
+    gap: 8px;
+  }
+  .wc-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .wsheet {
+    width: 100vw;
+    max-height: 92vh;
+    border-radius: 22px 22px 0 0;
+    align-self: end;
+    padding: 18px 16px 16px;
+  }
+  .wlist {
+    margin: 0 -16px;
+    padding: 0 16px 8px;
+  }
+  .wlast {
+    display: none;
+  }
+  .wset {
+    grid-template-columns: 18px 64px auto 10px 52px auto 28px;
+    gap: 6px;
+  }
+  .wfoot {
+    flex-wrap: wrap;
+  }
+  .wrec {
+    flex-basis: 100%;
+  }
+  .wfoot .btn.primary {
+    margin-left: auto;
+  }
+  .sgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .figure {
+    animation: none;
+  }
+}
+@media (max-width: 640px) {
+  .char-side .ph,
+  .hmain > .panel .ph {
+    flex-wrap: nowrap;
+  }
+}
+.char-fig .seg {
+  background: var(--bg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }

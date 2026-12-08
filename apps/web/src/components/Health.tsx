@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Flame, Plus, RotateCcw, Settings2, Trophy } from "lucide-react";
 import {
   MUSCLE_NAMES,
@@ -659,9 +659,17 @@ function Progress({
   }, [id, lift, weighIns, unit]);
   const tabs = s.lifts.filter((l) => l.score != null).slice(0, 5);
   const [hover, setHover] = useState<number | null>(null);
-
-  const W = 640,
-    H = 280,
+  // draw at real pixel size so ticks stay readable at every width
+  const box = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(640);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => e && setW(Math.max(280, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const H = W < 520 ? 220 : 280,
     L = 44,
     R = 12,
     T = 16,
@@ -734,51 +742,55 @@ function Progress({
           Bodyweight
         </button>
       </div>
-      {pts.length < 2 ? (
-        <div className="pempty">
-          {pts.length
-            ? `One ${title.toLowerCase()} session so far. The line starts at two.`
-            : "Nothing to chart yet."}
-        </div>
-      ) : (
-        <svg className="chart" viewBox={`0 0 ${W} ${H}`} onMouseLeave={() => setHover(null)}>
-          {ticks.map((v) => (
-            <g key={v}>
-              <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className="grid" />
-              <text x={L - 10} y={y(v) + 4} className="tick" textAnchor="end">
-                {fmtWeight(v, unit)}
-              </text>
-            </g>
-          ))}
-          {months.map((m) => (
-            <text key={m} x={x(m)} y={H - 8} className="tick" textAnchor="middle">
-              {MONTHS[dateOf(m).getMonth()]!.slice(0, 3)}
-            </text>
-          ))}
-          <path d={line} className="pline" />
-          {pts.map((p, i) => (
-            <g key={i}>
-              <circle
-                cx={x(p.date)}
-                cy={y(p.v)}
-                r={p.pr ? 4 : hover === i ? 3.5 : 2.2}
-                className={p.pr ? "ppr" : "pdot"}
-              />
-              <rect
-                x={x(p.date) - (W - L - R) / pts.length / 2}
-                width={(W - L - R) / pts.length}
-                y={T}
-                height={H - T - B}
-                fill="transparent"
-                onMouseEnter={() => setHover(i)}
-              />
-            </g>
-          ))}
-          {hover != null ? (
-            <line x1={x(pts[hover]!.date)} x2={x(pts[hover]!.date)} y1={T} y2={H - B} className="cross" />
-          ) : null}
-        </svg>
-      )}
+      <div ref={box}>
+        {pts.length < 2 ? (
+          <div className="pempty">
+            {pts.length
+              ? `One ${title.toLowerCase()} session so far. The line starts at two.`
+              : "Nothing to chart yet."}
+          </div>
+        ) : (
+          <svg className="chart" viewBox={`0 0 ${W} ${H}`} onMouseLeave={() => setHover(null)}>
+            {ticks.map((v) => (
+              <g key={v}>
+                <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className="grid" />
+                <text x={L - 10} y={y(v) + 4} className="tick" textAnchor="end">
+                  {fmtWeight(v, unit)}
+                </text>
+              </g>
+            ))}
+            {months
+              .filter((_, i) => W >= 520 || i % 2 === 0)
+              .map((m) => (
+                <text key={m} x={x(m)} y={H - 8} className="tick" textAnchor="middle">
+                  {MONTHS[dateOf(m).getMonth()]!.slice(0, 3)}
+                </text>
+              ))}
+            <path d={line} className="pline" />
+            {pts.map((p, i) => (
+              <g key={i}>
+                <circle
+                  cx={x(p.date)}
+                  cy={y(p.v)}
+                  r={p.pr ? 4 : hover === i ? 3.5 : 2.2}
+                  className={p.pr ? "ppr" : "pdot"}
+                />
+                <rect
+                  x={x(p.date) - (W - L - R) / pts.length / 2}
+                  width={(W - L - R) / pts.length}
+                  y={T}
+                  height={H - T - B}
+                  fill="transparent"
+                  onMouseEnter={() => setHover(i)}
+                />
+              </g>
+            ))}
+            {hover != null ? (
+              <line x1={x(pts[hover]!.date)} x2={x(pts[hover]!.date)} y1={T} y2={H - B} className="cross" />
+            ) : null}
+          </svg>
+        )}
+      </div>
     </section>
   );
 }

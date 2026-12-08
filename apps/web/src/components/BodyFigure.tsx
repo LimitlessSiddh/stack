@@ -49,7 +49,23 @@ export function BodyFigure({
       aria-label="Your character"
       onMouseLeave={() => onFocus(null)}
     >
-      <ellipse className="floor" cx="100" cy="424" rx="46" ry="4.5" />
+      <defs>
+        <linearGradient id="fig-light" x1="0" y1="0" x2="0.35" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
+          <stop offset="0.45" stopColor="#fff" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.25" />
+        </linearGradient>
+        <radialGradient id="fig-floor">
+          <stop offset="0" stopColor="currentColor" stopOpacity="0.16" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </radialGradient>
+        <clipPath id="fig-clip">
+          {s.parts.map((d, i) => (
+            <path key={i} d={d} />
+          ))}
+        </clipPath>
+      </defs>
+      <ellipse className="floor" cx="100" cy="424" rx="62" ry="7" />
       <g className="skin">
         {s.parts.map((d, i) => (
           <path key={i} d={d} />
@@ -76,6 +92,7 @@ export function BodyFigure({
           </g>
         );
       })}
+      <rect className="sheen" x="0" y="0" width="200" height="432" clipPath="url(#fig-clip)" />
     </svg>
   );
 }
