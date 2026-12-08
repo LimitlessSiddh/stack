@@ -2043,12 +2043,6 @@ textarea::placeholder {
 /* ---------- Health ----------
    Colour means the same as on the Record: green = a new best (a PR, moving toward your goal),
    red = slipping (a muscle gone cold, moving away from your goal). Everything else is ink and greys. */
-:root {
-  --skin: light-dark(#e4e4e7, #1f1f22);
-  --zone-lo: light-dark(#d4d4d8, #2e2e32);
-  --stage: light-dark(#f5f5f7, #0b0b0c);
-  --stage-hi: light-dark(#ffffff, #1a1a1d);
-}
 .hrec {
   grid-template-columns: 1fr 1.2fr 1.1fr 1.3fr 1fr;
 }
@@ -2086,72 +2080,70 @@ textarea::placeholder {
 .char-side .weigh {
   margin-top: auto;
 }
-/* the figure stands in a quiet studio: soft light from above, a floor shadow, nothing else */
+/* the character is a hologram on a black screen in both themes, like a game's character menu */
 .char-fig {
   display: grid;
   justify-items: center;
   align-content: space-between;
   gap: 16px;
-  padding: 28px 20px 20px;
+  padding: 28px 12px 20px;
   border-radius: 24px;
-  background:
-    radial-gradient(120% 70% at 50% 18%, var(--stage-hi), transparent 70%),
-    linear-gradient(var(--stage), var(--stage));
+  background: radial-gradient(90% 60% at 50% 30%, #141417, #000 70%);
+  color: #fff;
+  --win: #30d158;
+  --loss: #ff453a;
   position: relative;
   overflow: hidden;
 }
 .figure {
   width: 100%;
-  max-width: 260px;
+  max-width: 300px;
   height: auto;
-  aspect-ratio: 200 / 432;
+  aspect-ratio: 328 / 440;
   overflow: visible;
-  color: var(--ink);
-  animation: breathe 6s ease-in-out infinite;
-  transform-origin: 50% 98%;
+  animation: flick 7s steps(1) infinite;
 }
-@keyframes breathe {
-  50% {
-    transform: scale(1.006, 1.004);
-  }
+@keyframes flick {
+  0%, 100% { opacity: 1; }
+  61% { opacity: 0.82; }
+  62% { opacity: 1; }
+  63% { opacity: 0.9; }
+  64% { opacity: 1; }
 }
-.figure .sheen {
-  fill: url(#fig-light);
-  pointer-events: none;
-  mix-blend-mode: soft-light;
-}
-.figure .floor {
-  fill: url(#fig-floor);
-}
-.figure .skin path {
-  fill: var(--skin);
-}
-.figure .zone path {
-  fill: color-mix(in srgb, var(--ink) var(--lv), var(--zone-lo));
-  stroke: transparent;
-  stroke-width: 1.4;
-  transition:
-    opacity 0.25s,
-    stroke 0.25s,
-    fill 0.6s;
+.holo .fill { fill: #fff; opacity: 0.035; }
+.holo .zone path {
+  fill: #fff;
+  opacity: calc(var(--a) * 0.55);
+  transition: opacity 0.25s;
   cursor: pointer;
 }
-.figure .zone.fresh path {
-  fill: color-mix(in srgb, var(--win) var(--lv), var(--zone-lo));
+.holo .zone.fresh path { fill: var(--win); opacity: calc(var(--a) * 0.9); }
+.holo .zone.cold path { fill: var(--loss); opacity: 0.32; }
+.holo.focused .zone.off path { opacity: 0.06; }
+.holo .zone.on path { opacity: calc(var(--a) * 0.55 + 0.25); }
+.holo .zone.fresh.on path { opacity: 1; }
+.holo .zone.cold.on path { opacity: 0.6; }
+.holo .contour { fill: none; stroke: #fff; stroke-width: 0.45; opacity: 0.28; pointer-events: none; }
+.holo .contour.hot { stroke-width: 0.9; opacity: 1; }
+.holo .sweep { fill: #fff; opacity: 0.16; pointer-events: none; }
+.holo .rim path { fill: none; stroke: #fff; stroke-width: 0.8; opacity: 0.85; pointer-events: none; }
+.holo .rim.blur path { stroke-width: 3; opacity: 0.35; }
+.holo .ring { fill: none; stroke: #fff; stroke-width: 0.7; opacity: 0.35; }
+.holo .ring.dash { stroke-dasharray: 3 5; opacity: 0.5; }
+.holo .column { fill: #fff; opacity: 0.025; }
+.holo .call path { fill: none; stroke: #fff; stroke-width: 0.6; opacity: 0.5; }
+.holo .call circle { fill: #fff; }
+.holo .call text {
+  font: 500 9px "Geist Mono", ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  fill: rgba(255, 255, 255, 0.6);
 }
-.figure .zone.cold path {
-  stroke: var(--loss);
-  stroke-width: 1.1;
-}
-.figure.focused .zone.off path {
-  opacity: 0.28;
-}
-.figure .zone.on path {
-  stroke: var(--ink);
-}
-.figure .zone.fresh.on path {
-  stroke: var(--win);
-}
+.holo .call text.n { font: 300 18px Geist, system-ui, sans-serif; letter-spacing: 0; fill: #fff; }
+.holo .call.on path { opacity: 1; }
+.holo .call.fresh text, .holo .call.fresh circle { fill: var(--win); }
+.holo .call.fresh path { stroke: var(--win); }
+.holo .call.cold text, .holo .call.cold circle { fill: var(--loss); }
+.holo .call.cold path { stroke: var(--loss); }
 .seg.sm {
   --c: var(--ink);
 }
@@ -2936,7 +2928,7 @@ textarea::placeholder {
     padding: 20px 16px 16px;
   }
   .figure {
-    max-width: 200px;
+    max-width: 320px;
   }
   .stats {
     grid-template-columns: minmax(0, 1fr);
@@ -3049,6 +3041,14 @@ textarea::placeholder {
   }
 }
 .char-fig .seg {
-  background: var(--bg);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  --c: #fff;
+}
+.char-fig .seg button {
+  color: rgba(255, 255, 255, 0.6);
+}
+.char-fig .seg button.on {
+  background: #fff;
+  color: #000;
 }
