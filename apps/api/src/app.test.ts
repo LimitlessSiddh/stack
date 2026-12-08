@@ -179,4 +179,39 @@ describe("ideas api", () => {
     expect((await app.inject({ method: "PATCH", url: "/api/ideas/999", payload: {} })).statusCode).toBe(404);
     expect((await app.inject("/api/ideas")).json()).toHaveLength(2);
   });
+
+  it("keeps content details, stages and board spots", async () => {
+    const { app, db } = setup();
+    const made = await post(app, "2026-12-06", {
+      text: "Parlay math in 30 seconds",
+      tag: "content",
+      details: "Show the real odds on screen.",
+      boardX: 232,
+      boardY: 0,
+    });
+    expect(made.json()).toMatchObject({
+      details: "Show the real odds on screen.",
+      stage: "idea",
+      boardX: 232,
+    });
+    const id = made.json().id;
+    const patch = (payload: object) => app.inject({ method: "PATCH", url: `/api/ideas/${id}`, payload });
+
+    expect((await patch({ stage: "making" })).json()).toMatchObject({ stage: "making", used: false });
+    expect((await patch({ stage: "posted" })).json()).toMatchObject({ stage: "posted", used: true });
+    // un-using it on the Ideas page sends it back to Idea
+    expect((await patch({ used: false })).json()).toMatchObject({ stage: "idea", used: false });
+    expect((await patch({ used: true })).json()).toMatchObject({ stage: "posted", used: true });
+
+    expect((await patch({ boardX: 40.5, boardY: -12 })).json()).toMatchObject({ boardX: 40.5, boardY: -12 });
+    expect((await patch({ boardX: 1e9 })).statusCode).toBe(400);
+    expect((await patch({ stage: "filming" })).statusCode).toBe(400);
+    const long = await patch({ details: "x".repeat(2001) });
+    expect(long.json().error).toMatch(/2000/);
+
+    // still words only: the day is untouched
+    expect((await app.inject("/api/days/2026-12-06")).json().log).toBeNull();
+    expect((await app.inject("/api/ideas?q=real odds")).json()).toHaveLength(1);
+    void db;
+  });
 });

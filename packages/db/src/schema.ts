@@ -66,6 +66,15 @@ export const ideas = sqliteTable(
     pinned: integer("pinned", { mode: "boolean" }).notNull().default(false),
     used: integer("used", { mode: "boolean" }).notNull().default(false),
     usedAt: text("used_at"),
+    /** longer description, mostly for content ideas */
+    details: text("details").notNull().default(""),
+    /** idea, making or posted (posted always matches used) */
+    stage: text("stage", { enum: ["idea", "making", "posted"] })
+      .notNull()
+      .default("idea"),
+    /** where the note sits on the Content board; null = not placed yet */
+    boardX: real("board_x"),
+    boardY: real("board_y"),
     createdAt: text("created_at").notNull(),
   },
   (t) => [index("ideas_date").on(t.date)],

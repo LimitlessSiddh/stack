@@ -15,7 +15,9 @@ import {
   logicalToday,
   monthOf,
   restDaysUsed,
+  BOARD,
   IDEA_RULES,
+  IDEA_STAGES,
   IDEA_TAGS,
   cleanIdeaText,
   ideaProblem,
@@ -62,10 +64,32 @@ const RestSchema = z.object({ reason: z.string().trim().min(1).max(RULES.maxRest
 const RangeSchema = z.object({ from: z.string(), to: z.string() });
 // a little room over the limit so the limit's own message is the one people see
 const IdeaText = z.string().max(IDEA_RULES.maxLength * 4);
-const NewIdeaSchema = z.object({ text: IdeaText, tag: z.enum(IDEA_TAGS).default("random") });
+const Details = z
+  .string()
+  .max(IDEA_RULES.maxDetails, `Descriptions can be up to ${IDEA_RULES.maxDetails} characters.`);
+const BoardPos = z.number().finite().min(-BOARD.limit).max(BOARD.limit).nullable();
+const NewIdeaSchema = z.object({
+  text: IdeaText,
+  tag: z.enum(IDEA_TAGS).default("random"),
+  details: Details.optional(),
+  boardX: BoardPos.optional(),
+  boardY: BoardPos.optional(),
+});
 const IdeaPatchSchema = z
-  .object({ text: IdeaText, tag: z.enum(IDEA_TAGS), pinned: z.boolean(), used: z.boolean() })
+  .object({
+    text: IdeaText,
+    tag: z.enum(IDEA_TAGS),
+    pinned: z.boolean(),
+    used: z.boolean(),
+    details: Details,
+    stage: z.enum(IDEA_STAGES),
+    boardX: BoardPos,
+    boardY: BoardPos,
+  })
   .partial();
+/** Our own plain-words messages win over zod's defaults. */
+const firstIssue = (e: z.ZodError, fallback: string) =>
+  e.issues.find((i) => /characters/.test(i.message))?.message ?? fallback;
 const IdeaQuerySchema = z.object({
   q: z.string().max(200).optional(),
   tag: z.enum([...IDEA_TAGS, "all"]).optional(),
@@ -210,10 +234,12 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     const bad = checkDate(date, today);
     if (bad) return reply.code(400).send({ error: bad });
     const body = NewIdeaSchema.safeParse(req.body);
-    if (!body.success) return reply.code(400).send({ error: "That idea doesn't look right." });
+    if (!body.success)
+      return reply.code(400).send({ error: firstIssue(body.error, "That idea doesn't look right.") });
     const problem = ideaProblem(body.data.text, countIdeasOn(db, date));
     if (problem) return reply.code(400).send({ error: problem });
-    return reply.code(201).send(addIdea(db, date, cleanIdeaText(body.data.text), body.data.tag));
+    const { text, tag, ...extra } = body.data;
+    return reply.code(201).send(addIdea(db, date, cleanIdeaText(text), tag, extra));
   });
 
   app.patch<{ Params: { id: string } }>("/api/ideas/:id", async (req, reply) => {
@@ -221,7 +247,8 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     if (!Number.isInteger(id) || !getIdea(db, id))
       return reply.code(404).send({ error: "That idea is gone." });
     const body = IdeaPatchSchema.safeParse(req.body);
-    if (!body.success) return reply.code(400).send({ error: "That change doesn't look right." });
+    if (!body.success)
+      return reply.code(400).send({ error: firstIssue(body.error, "That change doesn't look right.") });
     const patch = { ...body.data };
     if (patch.text !== undefined) {
       const problem = ideaProblem(patch.text);
