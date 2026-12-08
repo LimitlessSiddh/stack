@@ -20,8 +20,7 @@ const CALLOUTS: [Muscle, number, number, "l" | "r", number][] = [
 // faint scan lines across the body, bowed a little so the figure reads as round
 const CONTOUR = (() => {
   const d: string[] = [];
-  for (let y = 8; y < 430; y += 3.4)
-    d.push(`M-10,${y.toFixed(1)}Q100,${(y + 3.2).toFixed(1)} 210,${y.toFixed(1)}`);
+  for (let y = 8; y < 430; y += 3.4) d.push(`M-10,${y.toFixed(1)}Q100,${(y + 3.2).toFixed(1)} 210,${y.toFixed(1)}`);
   return d.join("");
 })();
 
@@ -97,9 +96,7 @@ export function BodyFigure({
       <ellipse cx="100" cy="424" rx="70" ry="9" fill={`url(#${id}p)`} />
       <ellipse className="ring" cx="100" cy="424" rx="58" ry="7" />
       <ellipse className="ring dash" cx="100" cy="424" rx="72" ry="9.5">
-        {!reduce && (
-          <animate attributeName="stroke-dashoffset" values="0;-64" dur="4s" repeatCount="indefinite" />
-        )}
+        {!reduce && <animate attributeName="stroke-dashoffset" values="0;-64" dur="4s" repeatCount="indefinite" />}
       </ellipse>
       <path className="column" d="M42,424 L68,8 L132,8 L158,424Z" />
 
