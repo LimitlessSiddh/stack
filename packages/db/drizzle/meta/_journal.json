@@ -29,6 +29,13 @@
       "when": 1796703369272,
       "tag": "0003_fast_fantastic_four",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796884501287,
+      "tag": "0004_wide_otto_octavius",
+      "breakpoints": true
     }
   ]
 }

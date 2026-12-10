@@ -33,6 +33,10 @@ import {
   focusStats,
   workoutProblem,
   workoutReports,
+  PLAN_KINDS,
+  PLAN_RULES,
+  planItems,
+  planProblem,
   type DayLog,
 } from "@stack/core";
 import {
@@ -57,6 +61,10 @@ import {
   saveProfile,
   saveWeighIn,
   saveWorkout,
+  deletePlan,
+  getPlan,
+  savePlan,
+  setBlockDone,
   type Db,
 } from "@stack/db";
 
@@ -148,6 +156,19 @@ const ProfileSchema = z
     weeklyTarget: z.number().int().min(1).max(7),
   })
   .partial();
+
+const PlanBlockSchema = z.object({
+  start: z.number().int(),
+  end: z.number().int(),
+  title: z.string().max(PLAN_RULES.maxTitle * 2),
+  kind: z.enum(PLAN_KINDS).default("task"),
+  priority: z.number().int().nullable().default(null),
+});
+const PlanSchema = z.object({
+  dump: z.string().max(PLAN_RULES.maxDump).optional(),
+  blocks: z.array(PlanBlockSchema).max(PLAN_RULES.maxBlocks * 2),
+});
+const DoneSchema = z.object({ done: z.boolean() });
 
 const empty = (date: string): DayLog => ({
   date,
@@ -318,6 +339,56 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     if (!Number.isInteger(id) || !deleteIdea(db, id))
       return reply.code(404).send({ error: "That idea is gone." });
     return { ok: true };
+  });
+
+  /* ---------- plan (9 AM to 2 AM, lunch and dinner blocked) ---------- */
+
+  const planOut = (date: string) => {
+    const plan = getPlan(db, date) ?? null;
+    return { date, plan, items: planItems(plan?.blocks ?? []) };
+  };
+  const checkPlanDate = (date: string, today: string): string | null => {
+    if (!isDateKey(date)) return "That isn't a real date.";
+    if (date < today) return "That day is over. Plans are for today or later.";
+    if (date > addDays(today, PLAN_RULES.daysAhead))
+      return `Plans can be made up to ${PLAN_RULES.daysAhead} days ahead.`;
+    return null;
+  };
+
+  /** A day's plan with the meals filled in. Any real date; an empty plan when nothing is set. */
+  app.get<{ Params: { date: string } }>("/api/plan/:date", async (req, reply) => {
+    if (!isDateKey(req.params.date)) return reply.code(400).send({ error: "That isn't a real date." });
+    return planOut(req.params.date);
+  });
+
+  /** Replace a day's plan (Claude sends this after Siddh's list). Never touches the day's log. */
+  app.put<{ Params: { date: string } }>("/api/plan/:date", async (req, reply) => {
+    const { today } = ctx();
+    const date = req.params.date;
+    const bad = checkPlanDate(date, today);
+    if (bad) return reply.code(400).send({ error: bad });
+    const body = PlanSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "That plan doesn't look right." });
+    const problem = planProblem(body.data.blocks);
+    if (problem) return reply.code(400).send({ error: problem });
+    savePlan(db, date, body.data.dump, body.data.blocks);
+    return planOut(date);
+  });
+
+  app.delete<{ Params: { date: string } }>("/api/plan/:date", async (req, reply) => {
+    if (!isDateKey(req.params.date) || !deletePlan(db, req.params.date))
+      return reply.code(404).send({ error: "There's no plan for that day." });
+    return { ok: true };
+  });
+
+  /** Tick a block off, or undo it. */
+  app.patch<{ Params: { id: string } }>("/api/plan/blocks/:id", async (req, reply) => {
+    const id = Number(req.params.id);
+    const body = DoneSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "That change doesn't look right." });
+    const date = Number.isInteger(id) ? setBlockDone(db, id, body.data.done) : undefined;
+    if (!date) return reply.code(404).send({ error: "That block is gone." });
+    return planOut(date);
   });
 
   /* ---------- health (workouts, lifts, bodyweight) ---------- */
