@@ -37,6 +37,32 @@ describe("health api", () => {
     expect((await app.inject("/api/days/2026-12-06")).json().log.entries).toHaveLength(1);
   });
 
+  it("levels up Focus once a day when work reaches 4 hours", async () => {
+    const app = setup();
+    const focus = async () => (await app.inject("/api/fitness")).json().focus;
+    expect(await focus()).toMatchObject({ level: 0, today: false, todayHours: 0 });
+    const put = (date: string, hours: number[]) =>
+      app.inject({
+        method: "PUT",
+        url: `/api/days/${date}`,
+        payload: { entries: hours.map((h) => ({ pillar: "work", label: "Flow", amount: h })), diary: "" },
+      });
+    await put("2026-12-06", [2, 1.5]);
+    expect(await focus()).toMatchObject({ level: 0, todayHours: 3.5 });
+    await put("2026-12-06", [2, 2]);
+    expect(await focus()).toMatchObject({ level: 1, today: true, streak: 1 });
+    await put("2026-12-05", [6]);
+    expect(await focus()).toMatchObject({ level: 2, streak: 2 });
+    // days before the start never count
+    const old = await app.inject({
+      method: "PUT",
+      url: "/api/days/2026-11-30",
+      payload: { entries: [{ pillar: "work", label: "Flow", amount: 5 }], diary: "" },
+    });
+    expect(old.statusCode).toBe(200);
+    expect((await focus()).level).toBe(2);
+  });
+
   it("never adds to a locked day", async () => {
     const app = setup();
     const r = await app.inject({
