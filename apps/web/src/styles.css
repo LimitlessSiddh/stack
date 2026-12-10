@@ -2178,11 +2178,13 @@ textarea::placeholder {
   align-items: center;
   gap: 0 0;
   height: 56px;
+  padding: 0;
   border-top: 1px solid var(--line);
   text-align: left;
   transition: opacity 0.2s;
 }
-.srow:last-of-type {
+/* the last row closes the list (button and plain rows mix, so not :last-of-type) */
+.srow:has(+ :not(.srow)) {
   border-bottom: 1px solid var(--line);
 }
 .srow.off {
@@ -2236,6 +2238,24 @@ textarea::placeholder {
 }
 .segbar.cold b {
   background: var(--loss);
+}
+/* Focus levels up: the lit segments flash once when the page opens on a +1 day */
+.srow.focus.up .segbar b {
+  animation: levelup 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s 1 both;
+}
+@keyframes levelup {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  35% {
+    filter: brightness(1.5);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .srow.focus.up .segbar b {
+    animation: none;
+  }
 }
 .hleg {
   grid-column: 1 / -1;

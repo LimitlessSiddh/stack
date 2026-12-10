@@ -30,6 +30,7 @@ import {
   bodyweightProblem,
   customId,
   fitnessStats,
+  focusStats,
   workoutProblem,
   workoutReports,
   type DayLog,
@@ -322,11 +323,18 @@ export function buildApp(opts: AppOptions): FastifyInstance {
   /* ---------- health (workouts, lifts, bodyweight) ---------- */
 
   const fitnessOut = () => {
-    const { today } = ctx();
+    const { today, start } = ctx();
     const profile = getProfile(db);
     const workouts = listWorkouts(db);
     const weighIns = listWeighIns(db);
-    return { today, profile, workouts, weighIns, stats: fitnessStats(workouts, weighIns, profile, today) };
+    return {
+      today,
+      profile,
+      workouts,
+      weighIns,
+      stats: fitnessStats(workouts, weighIns, profile, today),
+      focus: focusStats(loadDays(db).values(), start, today),
+    };
   };
 
   /** Everything the Health page shows. */

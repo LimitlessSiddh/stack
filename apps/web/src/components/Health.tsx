@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Flame, Plus, RotateCcw, Settings2, Trophy } from "lucide-react";
 import {
   MUSCLE_NAMES,
+  RULES,
   SCORED,
   dateOf,
   exerciseInfo,
@@ -12,6 +13,7 @@ import {
   volume,
   type FitnessProfile,
   type FitnessStats,
+  type FocusState,
   type LiftPoint,
   type Muscle,
   type Unit,
@@ -111,7 +113,13 @@ export function HealthPage({ onSaved }: { onSaved: (msg: string) => void }) {
                 onDone={(out) => (setSetup(false), done(out, "Body saved"))}
               />
             ) : (
-              <StatList s={s} focus={focus} onFocus={setFocus} onPick={(id) => id && setChart(id)} />
+              <StatList
+                s={s}
+                mind={data.focus}
+                focus={focus}
+                onFocus={setFocus}
+                onPick={(id) => id && setChart(id)}
+              />
             )}
             <WeighInRow
               bw={s.bodyweight}
@@ -236,13 +244,34 @@ function Bar({ v, tone }: { v: number; tone?: string }) {
   );
 }
 
+/** Focus: one level for every day with 4+ hours of work. Green once today has levelled up. */
+function FocusRow({ f }: { f: FocusState }) {
+  const flag = f.today
+    ? "+1 today"
+    : f.todayHours > 0
+      ? `${f.todayHours} of ${RULES.workHours}h today`
+      : f.streak > 1
+        ? `${f.streak}-day streak`
+        : `${RULES.workHours}h of work = +1`;
+  return (
+    <div className={`srow static focus${f.today ? " up" : ""}`}>
+      <span className="sname">Focus</span>
+      <span className={`sflag ${f.today ? "fresh" : ""}`}>{flag}</span>
+      <Bar v={f.level} tone={f.today ? "fresh" : ""} />
+      <b className="sval">{f.level}</b>
+    </div>
+  );
+}
+
 function StatList({
   s,
+  mind,
   focus,
   onFocus,
   onPick,
 }: {
   s: FitnessStats;
+  mind: FocusState;
   focus: Muscle | null;
   onFocus: (m: Muscle | null) => void;
   onPick: (lift: string | null) => void;
@@ -250,6 +279,7 @@ function StatList({
   const rows = SCORED.map((m) => s.muscles.find((x) => x.muscle === m)!);
   return (
     <div className="stats" onMouseLeave={() => onFocus(null)}>
+      <FocusRow f={mind} />
       {rows.map((r) => (
         <button
           key={r.muscle}

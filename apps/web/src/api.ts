@@ -5,6 +5,7 @@ import type {
   Entry,
   FitnessProfile,
   FitnessStats,
+  FocusState,
   Idea,
   IdeaPatch,
   IdeaTag,
@@ -77,6 +78,8 @@ export function useRefresh() {
     void qc.invalidateQueries({ queryKey: ["overview"] });
     void qc.invalidateQueries({ queryKey: ["days"] });
     void qc.invalidateQueries({ queryKey: ["day"] });
+    // work hours feed the Focus stat on Health
+    void qc.invalidateQueries({ queryKey: ["fitness"] });
   };
 }
 
@@ -111,6 +114,7 @@ export interface FitnessOut {
   workouts: (Workout & { recordedAt: string | null })[];
   weighIns: WeighIn[];
   stats: FitnessStats;
+  focus: FocusState;
 }
 export type WorkoutBody = Omit<Workout, "id"> & { addToRecord: boolean };
 
