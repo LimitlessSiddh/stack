@@ -9,6 +9,8 @@ import type {
   Idea,
   IdeaPatch,
   IdeaTag,
+  Plan,
+  PlanItem,
   RULES,
   Stats,
   WeighIn,
@@ -140,5 +142,36 @@ export function useFitnessSaved() {
   return (out: FitnessOut, recordChanged = false) => {
     qc.setQueryData(["fitness"], out);
     if (recordChanged) refresh();
+  };
+}
+
+/* ---------- plan ---------- */
+
+export interface PlanOut {
+  date: string;
+  plan: Plan | null;
+  /** the plan's blocks plus lunch and dinner, in time order */
+  items: PlanItem[];
+}
+
+export const usePlan = (date: string) =>
+  useQuery({
+    queryKey: ["plan", date],
+    queryFn: () => call<PlanOut>(`/api/plan/${date}`),
+    enabled: !!date,
+    // Claude saves plans from outside the page; pick them up without a refresh
+    refetchInterval: 60_000,
+  });
+
+/** Tick a block off or back on, and put the fresh plan in place. */
+export function useTickBlock() {
+  const qc = useQueryClient();
+  return async (id: number, done: boolean) => {
+    const out = await call<PlanOut>(`/api/plan/blocks/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ done }),
+    });
+    qc.setQueryData(["plan", out.date], out);
+    return out;
   };
 }

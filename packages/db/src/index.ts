@@ -14,6 +14,8 @@ import {
   type Idea,
   type IdeaPatch,
   type IdeaTag,
+  type Plan,
+  type PlanBlock,
   type Muscle,
   type WeighIn,
   type Workout,
@@ -377,4 +379,78 @@ export function saveWeighIn(db: Db, date: string, weight: number): void {
 }
 export function deleteWeighIn(db: Db, date: string): boolean {
   return db.delete(schema.weighIns).where(eq(schema.weighIns.date, date)).run().changes > 0;
+}
+
+/* ---------- plans ---------- */
+
+const blockOut = (r: typeof schema.planBlocks.$inferSelect): PlanBlock => ({
+  id: r.id,
+  start: r.start,
+  end: r.end,
+  title: r.title,
+  kind: r.kind,
+  priority: r.priority,
+  done: r.done,
+});
+
+/** A day's plan, or undefined when nothing is planned. */
+export function getPlan(db: Db, date: string): Plan | undefined {
+  const p = db.select().from(schema.plans).where(eq(schema.plans.date, date)).get();
+  if (!p) return undefined;
+  const blocks = db
+    .select()
+    .from(schema.planBlocks)
+    .where(eq(schema.planBlocks.date, date))
+    .orderBy(asc(schema.planBlocks.start))
+    .all()
+    .map(blockOut);
+  return { date, dump: p.dump, blocks, updatedAt: p.updatedAt };
+}
+
+/**
+ * Replace a day's plan in one transaction. Blocks keep their done mark when a block with the same
+ * title and start comes back, so re-planning the rest of a day doesn't undo what's finished.
+ */
+export function savePlan(
+  db: Db,
+  date: string,
+  dump: string | undefined,
+  blocks: Omit<PlanBlock, "id" | "done">[],
+): Plan {
+  db.transaction((tx) => {
+    const old = tx.select().from(schema.planBlocks).where(eq(schema.planBlocks.date, date)).all();
+    const wasDone = new Set(old.filter((b) => b.done).map((b) => `${b.start}|${b.title}`));
+    const prev = tx.select().from(schema.plans).where(eq(schema.plans.date, date)).get();
+    const updatedAt = nowIso();
+    tx.insert(schema.plans)
+      .values({ date, dump: dump ?? prev?.dump ?? "", updatedAt })
+      .onConflictDoUpdate({ target: schema.plans.date, set: { dump: dump ?? prev?.dump ?? "", updatedAt } })
+      .run();
+    tx.delete(schema.planBlocks).where(eq(schema.planBlocks.date, date)).run();
+    for (const b of blocks)
+      tx.insert(schema.planBlocks)
+        .values({
+          date,
+          start: b.start,
+          end: b.end,
+          title: b.title.trim(),
+          kind: b.kind,
+          priority: b.priority,
+          done: wasDone.has(`${b.start}|${b.title.trim()}`),
+        })
+        .run();
+  });
+  return getPlan(db, date)!;
+}
+
+/** Tick a block off (or back on). Returns the block's date, or undefined when it's gone. */
+export function setBlockDone(db: Db, id: number, done: boolean): string | undefined {
+  const row = db.select().from(schema.planBlocks).where(eq(schema.planBlocks.id, id)).get();
+  if (!row) return undefined;
+  db.update(schema.planBlocks).set({ done }).where(eq(schema.planBlocks.id, id)).run();
+  return row.date;
+}
+
+export function deletePlan(db: Db, date: string): boolean {
+  return db.delete(schema.plans).where(eq(schema.plans.date, date)).run().changes > 0;
 }

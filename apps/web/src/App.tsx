@@ -7,6 +7,8 @@ import { DayPanel } from "./components/DayPanel.js";
 import { ContentPage, type ContentHandle } from "./components/Content.js";
 import { HealthPage } from "./components/Health.js";
 import { IdeasPage, type IdeasHandle } from "./components/Ideas.js";
+import { NowStrip } from "./components/NowStrip.js";
+import { PlanPage } from "./components/Plan.js";
 import { Peek, type PeekTarget } from "./components/Peek.js";
 import { RecordRow } from "./components/RecordRow.js";
 import { YearStrip } from "./components/YearStrip.js";
@@ -50,15 +52,17 @@ const Brand = () => (
   </div>
 );
 
-type Page = "record" | "ideas" | "content" | "health";
+type Page = "record" | "plan" | "ideas" | "content" | "health";
 const pageFromHash = (): Page =>
-  location.hash === "#ideas"
-    ? "ideas"
-    : location.hash === "#content"
-      ? "content"
-      : location.hash === "#health"
-        ? "health"
-        : "record";
+  location.hash === "#plan"
+    ? "plan"
+    : location.hash === "#ideas"
+      ? "ideas"
+      : location.hash === "#content"
+        ? "content"
+        : location.hash === "#health"
+          ? "health"
+          : "record";
 
 /** Which page is open, kept in the URL hash so a refresh stays put. */
 function usePage() {
@@ -178,6 +182,13 @@ export function App() {
               Record
             </button>
             <button
+              className={page === "plan" ? "on" : ""}
+              aria-current={page === "plan" ? "page" : undefined}
+              onClick={() => setPage("plan")}
+            >
+              Plan
+            </button>
+            <button
               className={page === "ideas" ? "on" : ""}
               aria-current={page === "ideas" ? "page" : undefined}
               onClick={() => setPage("ideas")}
@@ -221,7 +232,9 @@ export function App() {
             </button>
           </div>
         </header>
-        {page === "ideas" ? (
+        {page === "plan" ? (
+          <PlanPage today={today} onSaved={toast.show} />
+        ) : page === "ideas" ? (
           <IdeasPage ref={ideasRef} today={today} onSaved={toast.show} />
         ) : page === "content" ? (
           <ContentPage ref={contentRef} today={today} onSaved={toast.show} />
@@ -229,6 +242,7 @@ export function App() {
           <HealthPage onSaved={toast.show} />
         ) : (
           <>
+            <NowStrip today={today} onOpen={() => setPage("plan")} onSaved={toast.show} />
             <RecordRow s={o.stats} />
             <main className="main">
               <div>

@@ -124,3 +124,35 @@ export const weighIns = sqliteTable("weigh_ins", {
   weight: real("weight").notNull(),
   createdAt: text("created_at").notNull(),
 });
+
+/** A day's plan: what Siddh sent, word for word. One row per planned day. */
+export const plans = sqliteTable("plans", {
+  date: text("date").primaryKey(),
+  dump: text("dump").notNull().default(""),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/**
+ * Time blocks on a day's plan, in minutes from that day's midnight (2 AM next morning = 1560).
+ * Lunch and dinner are not stored: they are always blocked (packages/core MEALS).
+ * A plan never changes a day's result.
+ */
+export const planBlocks = sqliteTable(
+  "plan_blocks",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    date: text("date")
+      .notNull()
+      .references(() => plans.date, { onDelete: "cascade" }),
+    start: integer("start").notNull(),
+    end: integer("end").notNull(),
+    title: text("title").notNull(),
+    kind: text("kind", { enum: ["work", "ex", "grat", "task", "free"] })
+      .notNull()
+      .default("task"),
+    /** 1-3 for the Top 3 */
+    priority: integer("priority"),
+    done: integer("done", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [index("plan_blocks_date").on(t.date)],
+);
