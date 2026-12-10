@@ -2104,136 +2104,46 @@ textarea::placeholder {
   animation: flick 7s steps(1) infinite;
 }
 @keyframes flick {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  61% {
-    opacity: 0.82;
-  }
-  62% {
-    opacity: 1;
-  }
-  63% {
-    opacity: 0.9;
-  }
-  64% {
-    opacity: 1;
-  }
+  0%, 100% { opacity: 1; }
+  61% { opacity: 0.82; }
+  62% { opacity: 1; }
+  63% { opacity: 0.9; }
+  64% { opacity: 1; }
 }
-.holo .fill {
-  fill: #fff;
-  opacity: 0.035;
-}
+.holo .fill { fill: #fff; opacity: 0.035; }
 .holo .zone path {
   fill: #fff;
   opacity: calc(var(--a) * 0.55);
   transition: opacity 0.25s;
   cursor: pointer;
 }
-.holo .zone.fresh path {
-  fill: var(--win);
-  opacity: calc(var(--a) * 0.9);
-}
-.holo .zone.cold path {
-  fill: var(--loss);
-  opacity: 0.32;
-}
-.holo.focused .zone.off path {
-  opacity: 0.06;
-}
-.holo .zone.on path {
-  opacity: calc(var(--a) * 0.55 + 0.25);
-}
-.holo .zone.fresh.on path {
-  opacity: 1;
-}
-.holo .zone.cold.on path {
-  opacity: 0.6;
-}
-.holo .contour {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 0.45;
-  opacity: 0.28;
-  pointer-events: none;
-}
-.holo .contour.hot {
-  stroke-width: 0.9;
-  opacity: 1;
-}
-.holo .sweep {
-  fill: #fff;
-  opacity: 0.16;
-  pointer-events: none;
-}
-.holo .rim path {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 0.8;
-  opacity: 0.85;
-  pointer-events: none;
-}
-.holo .rim.blur path {
-  stroke-width: 3;
-  opacity: 0.35;
-}
-.holo .ring {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 0.7;
-  opacity: 0.35;
-}
-.holo .ring.dash {
-  stroke-dasharray: 3 5;
-  opacity: 0.5;
-}
-.holo .column {
-  fill: #fff;
-  opacity: 0.025;
-}
-.holo .call path {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 0.6;
-  opacity: 0.5;
-}
-.holo .call circle {
-  fill: #fff;
-}
+.holo .zone.fresh path { fill: var(--win); opacity: calc(var(--a) * 0.9); }
+.holo .zone.cold path { fill: var(--loss); opacity: 0.32; }
+.holo.focused .zone.off path { opacity: 0.06; }
+.holo .zone.on path { opacity: calc(var(--a) * 0.55 + 0.25); }
+.holo .zone.fresh.on path { opacity: 1; }
+.holo .zone.cold.on path { opacity: 0.6; }
+.holo .contour { fill: none; stroke: #fff; stroke-width: 0.45; opacity: 0.28; pointer-events: none; }
+.holo .contour.hot { stroke-width: 0.9; opacity: 1; }
+.holo .sweep { fill: #fff; opacity: 0.16; pointer-events: none; }
+.holo .rim path { fill: none; stroke: #fff; stroke-width: 0.8; opacity: 0.85; pointer-events: none; }
+.holo .rim.blur path { stroke-width: 3; opacity: 0.35; }
+.holo .ring { fill: none; stroke: #fff; stroke-width: 0.7; opacity: 0.35; }
+.holo .ring.dash { stroke-dasharray: 3 5; opacity: 0.5; }
+.holo .column { fill: #fff; opacity: 0.025; }
+.holo .call path { fill: none; stroke: #fff; stroke-width: 0.6; opacity: 0.5; }
+.holo .call circle { fill: #fff; }
 .holo .call text {
-  font:
-    500 9px "Geist Mono",
-    ui-monospace,
-    monospace;
+  font: 500 9px "Geist Mono", ui-monospace, monospace;
   letter-spacing: 0.1em;
   fill: rgba(255, 255, 255, 0.6);
 }
-.holo .call text.n {
-  font:
-    300 18px Geist,
-    system-ui,
-    sans-serif;
-  letter-spacing: 0;
-  fill: #fff;
-}
-.holo .call.on path {
-  opacity: 1;
-}
-.holo .call.fresh text,
-.holo .call.fresh circle {
-  fill: var(--win);
-}
-.holo .call.fresh path {
-  stroke: var(--win);
-}
-.holo .call.cold text,
-.holo .call.cold circle {
-  fill: var(--loss);
-}
-.holo .call.cold path {
-  stroke: var(--loss);
-}
+.holo .call text.n { font: 300 18px Geist, system-ui, sans-serif; letter-spacing: 0; fill: #fff; }
+.holo .call.on path { opacity: 1; }
+.holo .call.fresh text, .holo .call.fresh circle { fill: var(--win); }
+.holo .call.fresh path { stroke: var(--win); }
+.holo .call.cold text, .holo .call.cold circle { fill: var(--loss); }
+.holo .call.cold path { stroke: var(--loss); }
 .seg.sm {
   --c: var(--ink);
 }
