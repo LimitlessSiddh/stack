@@ -7,6 +7,7 @@ import { DayPanel } from "./components/DayPanel.js";
 import { ContentPage, type ContentHandle } from "./components/Content.js";
 import { HealthPage } from "./components/Health.js";
 import { IdeasPage, type IdeasHandle } from "./components/Ideas.js";
+import { JourneyPage } from "./components/Journey.js";
 import { NowStrip } from "./components/NowStrip.js";
 import { PlanPage } from "./components/Plan.js";
 import { Peek, type PeekTarget } from "./components/Peek.js";
@@ -52,17 +53,19 @@ const Brand = () => (
   </div>
 );
 
-type Page = "record" | "plan" | "ideas" | "content" | "health";
+type Page = "record" | "plan" | "journey" | "ideas" | "content" | "health";
 const pageFromHash = (): Page =>
   location.hash === "#plan"
     ? "plan"
-    : location.hash === "#ideas"
-      ? "ideas"
-      : location.hash === "#content"
-        ? "content"
-        : location.hash === "#health"
-          ? "health"
-          : "record";
+    : location.hash === "#journey"
+      ? "journey"
+      : location.hash === "#ideas"
+        ? "ideas"
+        : location.hash === "#content"
+          ? "content"
+          : location.hash === "#health"
+            ? "health"
+            : "record";
 
 /** Which page is open, kept in the URL hash so a refresh stays put. */
 function usePage() {
@@ -189,6 +192,13 @@ export function App() {
               Plan
             </button>
             <button
+              className={page === "journey" ? "on" : ""}
+              aria-current={page === "journey" ? "page" : undefined}
+              onClick={() => setPage("journey")}
+            >
+              Journey
+            </button>
+            <button
               className={page === "ideas" ? "on" : ""}
               aria-current={page === "ideas" ? "page" : undefined}
               onClick={() => setPage("ideas")}
@@ -234,6 +244,8 @@ export function App() {
         </header>
         {page === "plan" ? (
           <PlanPage today={today} onSaved={toast.show} />
+        ) : page === "journey" ? (
+          <JourneyPage onSaved={toast.show} />
         ) : page === "ideas" ? (
           <IdeasPage ref={ideasRef} today={today} onSaved={toast.show} />
         ) : page === "content" ? (
@@ -273,7 +285,7 @@ export function App() {
       </div>
       <Peek target={peek} />
       <div className={`toast${toast.on ? " show" : ""}`} role="status">
-        {page === "health" ? (
+        {page === "health" || page === "journey" ? (
           <Check className="i s" strokeWidth={1.75} aria-hidden />
         ) : (
           <Lightbulb className="i s" strokeWidth={1.75} aria-hidden />

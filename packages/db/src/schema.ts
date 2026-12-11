@@ -181,3 +181,36 @@ export const focusSessions = sqliteTable(
   },
   (t) => [index("focus_sessions_date").on(t.date)],
 );
+
+/**
+ * Weekly journey reports, one per week (keyed by the week's Sunday). `raw` is what Siddh sent, word
+ * for word; the rest is Claude's summary. Kept apart from `days`: a report never changes a result.
+ */
+export const journeyWeeks = sqliteTable("journey_weeks", {
+  week: text("week").primaryKey(),
+  title: text("title").notNull(),
+  /** Claude's few-sentence summary */
+  summary: text("summary").notNull().default(""),
+  raw: text("raw").notNull(),
+  /** JSON arrays of strings */
+  themes: text("themes").notNull().default("[]"),
+  shipped: text("shipped").notNull().default("[]"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+/** Things a week left open. Ticked off in the app; they stay in their week. */
+export const journeyItems = sqliteTable(
+  "journey_items",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    week: text("week")
+      .notNull()
+      .references(() => journeyWeeks.week, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    position: integer("position").notNull(),
+    done: integer("done", { mode: "boolean" }).notNull().default(false),
+    doneAt: text("done_at"),
+  },
+  (t) => [index("journey_items_week").on(t.week)],
+);

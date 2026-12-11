@@ -43,6 +43,13 @@
       "when": 1796948858342,
       "tag": "0005_legal_rick_jones",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796950440284,
+      "tag": "0006_sad_bloodstrike",
+      "breakpoints": true
     }
   ]
 }
