@@ -700,7 +700,7 @@ h3.sec span:last-child {
   grid-template-columns: minmax(0, 1fr) auto 32px;
   align-items: center;
   gap: 6px;
-  height: 44px;
+  min-height: 44px;
   padding: 0 4px 0 14px;
   border-radius: 12px;
   background: var(--fill);
@@ -708,14 +708,28 @@ h3.sec span:last-child {
 .entry.nostep {
   grid-template-columns: minmax(0, 1fr) 32px;
 }
-.entry input {
-  height: 44px;
+.entry textarea {
+  display: block;
+  min-height: 44px;
+  padding: 11px 0;
+  font: inherit;
   font-size: 15px;
   font-weight: 500;
+  line-height: 22px;
+  color: inherit;
+  background: none;
+  border: 0;
   outline: none;
+  border-radius: 0;
+  resize: none;
+  overflow: hidden;
   width: 100%;
+  overflow-wrap: anywhere;
 }
-.entry input::placeholder {
+.entry textarea:focus {
+  box-shadow: none;
+}
+.entry textarea::placeholder {
   color: var(--mute);
   font-weight: 400;
 }
@@ -2998,10 +3012,11 @@ textarea::placeholder {
     width: 100%;
     justify-content: space-between;
   }
+  /* share the row by each tab's own width, so a long name like "Overview" never spills past its edge */
   .top .nav button {
-    flex: 1;
+    flex: 1 1 auto;
     justify-content: center;
-    padding: 0 6px;
+    padding: 0 4px;
   }
   .record.hrec {
     grid-template-columns: 1fr 1fr;
@@ -4541,9 +4556,13 @@ button.bc:active {
 .jr-slot-t {
   font-size: 14px;
   color: var(--mute);
-  white-space: nowrap;
+  /* long titles wrap to a second line instead of being cut off */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .jr-slot.on .jr-slot-t {
   color: var(--ink);
@@ -4601,6 +4620,9 @@ button.bc:active {
 }
 .jr-big .l {
   color: var(--loss);
+}
+.jr-big .z {
+  color: var(--ink);
 }
 .jr-big .dash {
   color: var(--faint);
@@ -4819,7 +4841,7 @@ button.bc:active {
     display: none;
   }
   .jr-slot {
-    flex: 0 0 240px;
+    flex: 1 0 240px;
   }
   .jr-main h1 {
     font-size: 40px;
@@ -5175,5 +5197,12 @@ button.bc:active {
   }
   .pfacts > div + div {
     padding-left: 8px;
+  }
+}
+/* the smallest phones: tighten the page tabs so every name fits */
+@media (max-width: 360px) {
+  .top .nav button {
+    padding: 0 2px;
+    font-size: 13px;
   }
 }

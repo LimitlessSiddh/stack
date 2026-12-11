@@ -63,8 +63,8 @@ describe("journey api", () => {
     for (const d of ["2026-12-07", "2026-12-08"])
       await app.inject({ method: "PUT", url: `/api/days/${d}`, payload: { entries: WIN, diary: "" } });
     const effort = (await app.inject("/api/journey")).json().weeks[1].effort;
-    // Dec 9 to 12 were never logged: losses
-    expect(effort).toEqual({ wins: 2, losses: 4, rest: 0, workHours: 9 });
+    // Dec 9 to 12 were never logged: losses. Dec 6 is before the start, so the goal is 6 days x 4h
+    expect(effort).toEqual({ wins: 2, losses: 4, rest: 0, hoursGoal: 24, workHours: 9 });
   });
 
   it("never changes a win, a loss or a streak", async () => {

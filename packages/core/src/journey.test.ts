@@ -119,7 +119,13 @@ describe("effort next to results", () => {
       losses: 2,
       rest: 1,
       workHours: 13.5,
+      // 7 days, minus Dec 6 (before the start) and the rest day: 5 days x 4h
+      hoursGoal: 20,
     });
+  });
+
+  it("asks for 4 hours on every day of a full week", () => {
+    expect(weekEffort(map(), START, "2026-12-22", "2026-12-13").hoursGoal).toBe(28);
   });
 
   it("never changes a win, a loss or a streak", () => {

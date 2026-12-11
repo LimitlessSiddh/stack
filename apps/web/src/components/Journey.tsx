@@ -3,7 +3,7 @@ import { useState } from "react";
 /** 33.5 → "33.5h" */
 const hrs = (h: number) => `${Math.round(h * 10) / 10}h`;
 import { Check, MessageCircle } from "lucide-react";
-import { JOURNEY_RULES, weekRange, type DayResult, type JourneyWeek, type OpenItem } from "@stack/core";
+import { weekRange, type DayResult, type JourneyWeek, type OpenItem } from "@stack/core";
 import { ApiError, useJourney, useTickJourneyItem } from "../api.js";
 import { Ico } from "./Ideas.js";
 
@@ -29,9 +29,8 @@ function Pips({ days }: { days: DayResult[] }) {
   );
 }
 
-/** One block per hour of the 28-hour week goal. */
-function WorkBar({ hours }: { hours: number }) {
-  const goal = JOURNEY_RULES.weekHoursGoal;
+/** One block per hour of the week's goal: 4 hours for each day that counts. */
+function WorkBar({ hours, goal }: { hours: number; goal: number }) {
   return (
     <div className="jr-work">
       <div className="jr-row">
@@ -102,12 +101,12 @@ function Week({ w }: { w: JourneyWeek }) {
         <div>
           <span className="jr-lbl">Record</span>
           <p className="jr-big">
-            <span className="w">{w.effort.wins}</span>
+            <span className={w.effort.wins ? "w" : "z"}>{w.effort.wins}</span>
             <span className="dash">–</span>
-            <span className="l">{w.effort.losses}</span>
+            <span className={w.effort.losses ? "l" : "z"}>{w.effort.losses}</span>
           </p>
         </div>
-        <WorkBar hours={w.effort.workHours} />
+        <WorkBar hours={w.effort.workHours} goal={w.effort.hoursGoal} />
       </div>
       {!r ? (
         <section className="jr-empty">

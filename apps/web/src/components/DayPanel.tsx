@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Activity, Briefcase, Check, Heart, Minus, PenLine, Plus, X, type LucideIcon } from "lucide-react";
 import {
   RULES,
@@ -65,6 +65,37 @@ function Head({ date, result, sub }: { date: string; result: DayResult; sub: str
         </span>
       )}
     </div>
+  );
+}
+
+/** An entry's name. Long names wrap onto more lines instead of being cut off; Enter never adds a line. */
+function EntryName(props: {
+  value: string;
+  p: string;
+  label: string;
+  placeholder: string;
+  onChange: (v: string) => void;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  });
+  return (
+    <textarea
+      ref={ref}
+      rows={1}
+      value={props.value}
+      data-p={props.p}
+      aria-label={props.label}
+      placeholder={props.placeholder}
+      onKeyDown={(ev) => {
+        if (ev.key === "Enter") ev.preventDefault();
+      }}
+      onChange={(ev) => props.onChange(ev.target.value.replace(/\s*\n\s*/g, " "))}
+    />
   );
 }
 
@@ -279,7 +310,9 @@ function Editor({
   );
   useEffect(() => {
     if (!focusLast.current) return;
-    const ins = panel.current?.querySelectorAll<HTMLInputElement>(`input[data-p="${focusLast.current}"]`);
+    const ins = panel.current?.querySelectorAll<HTMLTextAreaElement>(
+      `textarea[data-p="${focusLast.current}"]`,
+    );
     ins?.[ins.length - 1]?.focus();
     focusLast.current = null;
   });
@@ -405,12 +438,12 @@ function Editor({
               {entries.map((e, i) =>
                 e.pillar !== p ? null : (
                   <div className={`entry${p === "grat" ? " nostep" : ""}`} key={i}>
-                    <input
+                    <EntryName
                       value={e.label}
-                      data-p={p}
-                      aria-label={`${NAME[p]} name`}
+                      p={p}
+                      label={`${NAME[p]} name`}
                       placeholder={p === "grat" ? "What are you grateful for?" : "What was it?"}
-                      onChange={(ev) => rename(i, ev.target.value)}
+                      onChange={(v) => rename(i, v)}
                     />
                     {p !== "grat" && (
                       <div className="stepper">
