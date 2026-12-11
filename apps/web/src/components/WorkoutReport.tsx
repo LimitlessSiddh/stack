@@ -30,7 +30,6 @@ export function WorkoutReport({ r }: { r: Report }) {
         </div>
         <div className="wr-xp">
           +{r.xp}
-          <span>XP</span>
         </div>
       </div>
       {r.levels.length > 0 && (
@@ -47,13 +46,13 @@ export function WorkoutReport({ r }: { r: Report }) {
                 <div>
                   <div className="wr-n">{MUSCLE_NAMES[l.muscle]}</div>
                   <div className="wr-gain">
-                    <ChevronUp className="i s" strokeWidth={2.5} aria-hidden />+{l.xp} XP
+                    <ChevronUp className="i s" strokeWidth={2.5} aria-hidden />+{l.xp}
                   </div>
                 </div>
                 <div className="wr-mid">
                   <TierBar level={l.to} into={l.into} />
                   <div className="wr-next">
-                    {l.to >= 100 ? "Max level" : `${l.toNext} XP to level ${l.to + 1}`}
+                    {l.to >= 100 ? "Max level" : `${l.toNext} to level ${l.to + 1}`}
                   </div>
                 </div>
                 <div className="wr-val">

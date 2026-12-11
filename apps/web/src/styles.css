@@ -3198,13 +3198,6 @@ textarea::placeholder {
   letter-spacing: -0.03em;
   line-height: 1;
 }
-.wr-xp span {
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--mute);
-  margin-left: 4px;
-}
 .wr-lv {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr) 64px;

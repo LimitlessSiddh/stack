@@ -285,9 +285,9 @@ function Bar({ v, tone }: { v: number; tone?: string }) {
 /** Focus: grows with 4h work days and focus training (10 XP a level). Green once today has earned XP. */
 function FocusRow({ f, onClick }: { f: FocusState; onClick: () => void }) {
   const flag = f.today
-    ? `+1 today${f.todayTraining ? ` · +${f.todayTraining} XP` : ""}`
+    ? `+1 today${f.todayTraining ? ` · +${f.todayTraining}` : ""}`
     : f.todayTraining
-      ? `+${f.todayTraining} XP today`
+      ? `+${f.todayTraining} today`
       : f.todayHours > 0
         ? `${f.todayHours} of ${RULES.workHours}h today`
         : f.streak > 1
