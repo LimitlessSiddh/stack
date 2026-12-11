@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  fmtSets,
   DEFAULT_PROFILE,
   autoName,
   bodyweightOn,
@@ -220,5 +221,22 @@ describe("muscle XP", () => {
     expect(levelOf(1e9)).toBe(100);
     // about 12 hard sets a week for a year lands near level 50
     expect(levelOf(12 * 10 * 52)).toBeGreaterThanOrEqual(49);
+  });
+});
+
+describe("fmtSets", () => {
+  const set = (weight: number, reps: number) => ({ weight, reps });
+  it("groups same sets and never multiplies the weight", () => {
+    expect(fmtSets([set(135, 10), set(135, 10), set(135, 10)], "lb")).toBe("3×10 · 135 lb");
+  });
+  it("splits when the weight or reps change", () => {
+    expect(fmtSets([set(180, 10), set(180, 10), set(270, 10), set(270, 10)], "lb")).toBe(
+      "2×10 · 180 lb, 2×10 · 270 lb",
+    );
+    expect(fmtSets([set(185, 6), set(185, 6), set(185, 5)], "lb")).toBe("2×6 · 185 lb, 1×5 · 185 lb");
+  });
+  it("shows bodyweight sets as reps only, and converts to kg", () => {
+    expect(fmtSets([set(0, 15), set(0, 15)], "lb")).toBe("2×15");
+    expect(fmtSets([set(220.46, 5)], "kg")).toBe("1×5 · 100 kg");
   });
 });

@@ -6,11 +6,11 @@ import {
   SCORED,
   dateOf,
   exerciseInfo,
+  fmtSets,
   fmtWeight,
   fromUnit,
   nextGoals,
   rankOf,
-  volume,
   type FitnessProfile,
   type FitnessStats,
   type FocusState,
@@ -154,8 +154,8 @@ export function HealthPage({ onSaved }: { onSaved: (msg: string) => void }) {
               Focus
             </button>
           </div>
-          {rail === "workout" ? (
-            <>
+          <div className="rpanes">
+            <div className="rpane wpane" role="tabpanel" aria-label="Workout" hidden={rail !== "workout"}>
               <TodayPanel data={data} onOpen={setSheet} />
               <WeighInRow
                 bw={s.bodyweight}
@@ -164,10 +164,11 @@ export function HealthPage({ onSaved }: { onSaved: (msg: string) => void }) {
                 weighIns={data.weighIns}
                 onDone={(out) => done(out, "Weigh-in saved")}
               />
-            </>
-          ) : (
-            <FocusBand data={data} onDone={(out, msg) => done(out, msg)} />
-          )}
+            </div>
+            <div className="rpane" role="tabpanel" aria-label="Focus" hidden={rail !== "focus"}>
+              <FocusBand data={data} onDone={(out, msg) => done(out, msg)} />
+            </div>
+          </div>
         </aside>
       </main>
       <section className="hlow">
@@ -286,9 +287,9 @@ function Bar({ v, tone }: { v: number; tone?: string }) {
 /** Focus: grows with 4h work days and focus training (10 XP a level). Green once today has earned XP. */
 function FocusRow({ f, onClick }: { f: FocusState; onClick: () => void }) {
   const flag = f.today
-    ? `+1 today${f.todayTraining ? ` · +${f.todayTraining} XP` : ""}`
+    ? `+1 today${f.todayTraining ? ` · +${f.todayTraining}` : ""}`
     : f.todayTraining
-      ? `+${f.todayTraining} XP today`
+      ? `+${f.todayTraining} today`
       : f.todayHours > 0
         ? `${f.todayHours} of ${RULES.workHours}h today`
         : f.streak > 1
@@ -629,7 +630,7 @@ function TodayPanel({ data, onOpen }: { data: FitnessOut; onOpen: (s: SheetStart
       {recent.length ? (
         <div className="recent">
           <div className="rh">Recent</div>
-          {recent.slice(0, 3).map((w) => (
+          {recent.slice(0, 2).map((w) => (
             <WorkoutCard
               key={w.id}
               w={w}
@@ -673,27 +674,19 @@ function WorkoutCard({
         ) : null}
         <span className="wc-d">{today ? ago(w.date, today) : `${w.minutes ? `${w.minutes} min` : ""}`}</span>
       </div>
-      {big ? (
-        <div className="wc-ex">
-          {w.exercises.map((e, i) => (
-            <div key={i} className="wc-row">
-              <span>{exName(e.exercise, e.muscle)}</span>
-              <span className="sets">
-                {e.sets
-                  .map((s) => (s.weight ? `${fmtWeight(s.weight, unit)}×${s.reps}` : `${s.reps}`))
-                  .join("  ")}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : (
+      {big ? null : (
         <div className="wc-sub">
           {w.exercises.length} exercise{w.exercises.length === 1 ? "" : "s"} · {sets} sets
-          {volume(w)
-            ? ` · ${Math.round(volume(w) / (unit === "kg" ? 2.2046226218 : 1)).toLocaleString()} ${unit} moved`
-            : ""}
         </div>
       )}
+      <div className="wc-ex">
+        {w.exercises.map((e, i) => (
+          <div key={i} className="wc-row">
+            <span>{exName(e.exercise, e.muscle)}</span>
+            <span className="sets">{fmtSets(e.sets, unit)}</span>
+          </div>
+        ))}
+      </div>
     </button>
   );
 }
