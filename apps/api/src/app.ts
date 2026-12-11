@@ -37,6 +37,12 @@ import {
   bodyweightProblem,
   customId,
   fitnessStats,
+  BIG_THREE,
+  liftProgress,
+  bodyGoal,
+  bodyweightOn,
+  goalKindFor,
+  goalProblem,
   focusStats,
   activityMap,
   focusActivityProblem,
@@ -177,6 +183,7 @@ const ProfileSchema = z
     frame: z.enum(["m", "f"]),
     unit: z.enum(["lb", "kg"]),
     goalWeight: z.number().min(FITNESS_RULES.minBodyweight).max(FITNESS_RULES.maxBodyweight).nullable(),
+    goalKind: z.enum(["lose", "gain", "maintain"]).nullable(),
     weeklyTarget: z.number().int().min(1).max(7),
   })
   .partial();
@@ -441,6 +448,10 @@ export function buildApp(opts: AppOptions): FastifyInstance {
       workouts,
       weighIns,
       stats: fitnessStats(workouts, weighIns, profile, today),
+      progress: {
+        lifts: BIG_THREE.map((id) => liftProgress(workouts, id)),
+        goal: bodyGoal(profile, weighIns, today),
+      },
       ...focusOut(today, start),
     };
   };
@@ -462,7 +473,19 @@ export function buildApp(opts: AppOptions): FastifyInstance {
   app.put("/api/fitness/profile", async (req, reply) => {
     const body = ProfileSchema.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "Those body details don't look right." });
-    saveProfile(db, { ...getProfile(db), ...body.data });
+    const was = getProfile(db);
+    const next = { ...was, ...body.data };
+    if (next.goalWeight == null) Object.assign(next, { goalKind: null, goalSince: null });
+    else if (next.goalWeight !== was.goalWeight || next.goalKind !== was.goalKind) {
+      // a new or changed goal: check it points the right way, and count progress from today
+      const { today } = ctx();
+      const bw = bodyweightOn(listWeighIns(db), today);
+      const kind = next.goalKind ?? goalKindFor(next.goalWeight, bw ?? next.goalWeight);
+      const problem = goalProblem(kind, next.goalWeight, bw);
+      if (problem) return reply.code(400).send({ error: problem });
+      Object.assign(next, { goalKind: kind, goalSince: today });
+    }
+    saveProfile(db, next);
     return fitnessOut();
   });
 

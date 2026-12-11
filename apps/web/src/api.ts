@@ -20,6 +20,8 @@ import type {
   WeighIn,
   Workout,
   WorkoutReport,
+  LiftProgress,
+  BodyGoal,
 } from "@stack/core";
 
 export interface DayOut {
@@ -120,6 +122,8 @@ export interface FitnessOut {
   workouts: (Workout & { recordedAt: string | null })[];
   weighIns: WeighIn[];
   stats: FitnessStats;
+  /** the Progress chart: the big three and your body goal */
+  progress: { lifts: LiftProgress[]; goal: BodyGoal | null };
   focus: FocusState;
   /** quick options: the built-in ones, then your own */
   focusActivities: FocusActivity[];

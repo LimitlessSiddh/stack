@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useState } from "react";
 import { Crosshair, Dumbbell, Flame, Plus, RotateCcw, Settings2, Trophy } from "lucide-react";
 import {
   MUSCLE_NAMES,
@@ -10,11 +10,11 @@ import {
   fmtWeight,
   fromUnit,
   nextGoals,
+  liftProgress,
   rankOf,
   type FitnessProfile,
   type FitnessStats,
   type FocusState,
-  type LiftPoint,
   type Muscle,
   type Unit,
   type WeighIn,
@@ -31,6 +31,7 @@ import {
 import { MONTHS } from "../format.js";
 import { BodyFigure } from "./BodyFigure.js";
 import { FocusBand } from "./FocusBand.js";
+import { Progress } from "./Progress.js";
 import { WorkoutSheet, type SheetStart } from "./WorkoutSheet.js";
 
 const short = (key: string) => {
@@ -40,6 +41,11 @@ const short = (key: string) => {
 const ago = (key: string, today: string) => {
   const n = Math.round((dateOf(today).getTime() - dateOf(key).getTime()) / 864e5);
   return n === 0 ? "Today" : n === 1 ? "Yesterday" : n < 7 ? `${n} days ago` : short(key);
+};
+/** "today", "3 days ago", "on Dec 7" */
+const lastAgo = (key: string, today: string) => {
+  const a = ago(key, today);
+  return /^[A-Z][a-z]{2} \d/.test(a) ? `on ${a}` : a.toLowerCase();
 };
 const signed = (v: number, digits = 0) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(digits)}`;
 
@@ -75,7 +81,8 @@ export function HealthPage({ onSaved }: { onSaved: (msg: string) => void }) {
     onSaved(msg);
   };
   const needsSetup = p.height == null || s.bodyweight == null;
-  const chartId = chart ?? s.lifts[0]?.exercise ?? "bw";
+  // default: the first of the big three you've logged, else your body goal
+  const chartId = chart ?? data.progress.lifts.find((l) => l.sessions.length)?.exercise ?? "body";
 
   return (
     <>
@@ -173,11 +180,24 @@ export function HealthPage({ onSaved }: { onSaved: (msg: string) => void }) {
       </main>
       <section className="hlow">
         <div className="hprog">
-          <Progress s={s} weighIns={data.weighIns} unit={unit} id={chartId} onPick={setChart} />
+          <Progress
+            data={data}
+            id={chartId}
+            onPick={setChart}
+            onLog={() => (setRail("workout"), setSheet({ date: today }))}
+            onSaved={(out, msg) => done(out, msg)}
+          />
           <NextUp s={s} onPick={setChart} />
         </div>
         <aside className="panel">
-          <Lifts s={s} unit={unit} today={today} active={chartId} onPick={setChart} />
+          <Lifts
+            s={s}
+            workouts={data.workouts}
+            unit={unit}
+            today={today}
+            active={chartId}
+            onPick={setChart}
+          />
         </aside>
       </section>
       {sheet ? (
@@ -410,7 +430,6 @@ function Setup({
   const [ft, setFt] = useState(p.height ? String(Math.floor(p.height / 12)) : "");
   const [inch, setInch] = useState(p.height ? String(Math.round(p.height % 12)) : "");
   const [w, setW] = useState(bw ? fmtWeight(bw, p.unit) : "");
-  const [goal, setGoal] = useState(p.goalWeight ? fmtWeight(p.goalWeight, p.unit) : "");
   const [frame, setFrame] = useState(p.frame);
   const [unit, setUnit] = useState<Unit>(p.unit);
   const [target, setTarget] = useState(p.weeklyTarget);
@@ -424,7 +443,6 @@ function Setup({
         frame,
         unit,
         weeklyTarget: target,
-        goalWeight: goal ? fromUnit(Number(goal), unit) : null,
       });
       if (w && (!bw || fmtWeight(bw, unit) !== w))
         out = await saveWeighInApi(today, fromUnit(Number(w), unit));
@@ -466,13 +484,6 @@ function Setup({
           <span>Weight</span>
           <span className="pair">
             <input inputMode="decimal" value={w} onChange={num(setW)} placeholder="170" />
-            {unit}
-          </span>
-        </label>
-        <label>
-          <span>Goal weight</span>
-          <span className="pair">
-            <input inputMode="decimal" value={goal} onChange={num(setGoal)} placeholder="optional" />
             {unit}
           </span>
         </label>
@@ -718,191 +729,18 @@ function WorkoutCard({
 
 const exName = (id: string, m?: Muscle) => exerciseInfo(id, m).name;
 
-/* ---------- progress chart ---------- */
-
-function Progress({
-  s,
-  weighIns,
-  unit,
-  id,
-  onPick,
-}: {
-  s: FitnessStats;
-  weighIns: WeighIn[];
-  unit: Unit;
-  id: string;
-  onPick: (id: string) => void;
-}) {
-  const lift = s.lifts.find((l) => l.exercise === id);
-  const pts: { date: string; v: number; pr: boolean; label: string }[] = useMemo(() => {
-    if (id === "bw" || !lift)
-      return weighIns.map((w) => ({
-        date: w.date,
-        v: w.weight,
-        pr: false,
-        label: `${fmtWeight(w.weight, unit)} ${unit}`,
-      }));
-    return lift.points.map((x: LiftPoint, i) => ({
-      date: x.date,
-      v: x.max,
-      pr: i > 0 && x.pr,
-      label: x.weight ? `${fmtWeight(x.weight, unit)}×${x.reps}` : `${x.reps} reps`,
-    }));
-  }, [id, lift, weighIns, unit]);
-  const tabs = s.lifts.filter((l) => l.score != null).slice(0, 5);
-  const [hover, setHover] = useState<number | null>(null);
-  // draw at real pixel size so ticks stay readable at every width
-  const box = useRef<HTMLDivElement>(null);
-  const [W, setW] = useState(640);
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => e && setW(Math.max(280, Math.round(e.contentRect.width))));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const H = W < 520 ? 220 : 280,
-    L = 44,
-    R = 12,
-    T = 16,
-    B = 28;
-  const vs = pts.map((x) => x.v);
-  const lo0 = Math.min(...vs),
-    hi0 = Math.max(...vs);
-  const pad = Math.max(5, (hi0 - lo0) * 0.15);
-  const step = niceStep((hi0 - lo0 + pad * 2) / 4);
-  const lo = Math.floor((lo0 - pad) / step) * step,
-    hi = Math.ceil((hi0 + pad) / step) * step;
-  const t0 = pts.length ? dateOf(pts[0]!.date).getTime() : 0;
-  const t1 = pts.length ? dateOf(pts[pts.length - 1]!.date).getTime() : 1;
-  const x = (d: string) => L + ((dateOf(d).getTime() - t0) / Math.max(1, t1 - t0)) * (W - L - R);
-  const y = (v: number) => T + (1 - (v - lo) / Math.max(1, hi - lo)) * (H - T - B);
-  const ticks: number[] = [];
-  for (let v = lo; v <= hi + 1e-9; v += step) ticks.push(v);
-  const months: string[] = [];
-  if (pts.length)
-    for (
-      let d = new Date(dateOf(pts[0]!.date).getFullYear(), dateOf(pts[0]!.date).getMonth() + 1, 1);
-      d.getTime() <= t1;
-      d.setMonth(d.getMonth() + 1)
-    )
-      months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`);
-  const line = pts.map((p, i) => `${i ? "L" : "M"}${x(p.date).toFixed(1)},${y(p.v).toFixed(1)}`).join("");
-  const h = hover != null ? pts[hover] : pts[pts.length - 1];
-  const title = id === "bw" || !lift ? "Bodyweight" : lift.name;
-
-  return (
-    <section className="prog" aria-label="Progress">
-      <div className="ph">
-        <div>
-          <h2>Progress</h2>
-          <div className="d2">
-            {id === "bw" || !lift ? "Every weigh-in" : "Estimated one-rep max, best set each session"}
-          </div>
-        </div>
-        {h ? (
-          <div className="pnow">
-            <b>
-              {fmtWeight(h.v, unit)}
-              <span className="u">{unit}</span>
-            </b>
-            <span>
-              {h.pr ? <i className="hdot fresh" /> : null}
-              {short(h.date)} · {h.label}
-            </span>
-          </div>
-        ) : null}
-      </div>
-      <div className="ptabs" role="tablist" aria-label="What to chart">
-        {tabs.map((l) => (
-          <button
-            key={l.exercise}
-            role="tab"
-            aria-selected={id === l.exercise}
-            className={`chip${id === l.exercise ? " on" : ""}`}
-            onClick={() => onPick(l.exercise)}
-          >
-            {l.name}
-          </button>
-        ))}
-        <button
-          role="tab"
-          aria-selected={id === "bw"}
-          className={`chip${id === "bw" ? " on" : ""}`}
-          onClick={() => onPick("bw")}
-        >
-          Bodyweight
-        </button>
-      </div>
-      <div ref={box}>
-        {pts.length < 2 ? (
-          <div className="pempty">
-            {pts.length
-              ? `One ${title.toLowerCase()} session so far. The line starts at two.`
-              : "Nothing to chart yet."}
-          </div>
-        ) : (
-          <svg className="chart" viewBox={`0 0 ${W} ${H}`} onMouseLeave={() => setHover(null)}>
-            {ticks.map((v) => (
-              <g key={v}>
-                <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} className="grid" />
-                <text x={L - 10} y={y(v) + 4} className="tick" textAnchor="end">
-                  {fmtWeight(v, unit)}
-                </text>
-              </g>
-            ))}
-            {months
-              .filter((_, i) => W >= 520 || i % 2 === 0)
-              .map((m) => (
-                <text key={m} x={x(m)} y={H - 8} className="tick" textAnchor="middle">
-                  {MONTHS[dateOf(m).getMonth()]!.slice(0, 3)}
-                </text>
-              ))}
-            <path d={line} className="pline" />
-            {pts.map((p, i) => (
-              <g key={i}>
-                <circle
-                  cx={x(p.date)}
-                  cy={y(p.v)}
-                  r={p.pr ? 4 : hover === i ? 3.5 : 2.2}
-                  className={p.pr ? "ppr" : "pdot"}
-                />
-                <rect
-                  x={x(p.date) - (W - L - R) / pts.length / 2}
-                  width={(W - L - R) / pts.length}
-                  y={T}
-                  height={H - T - B}
-                  fill="transparent"
-                  onMouseEnter={() => setHover(i)}
-                />
-              </g>
-            ))}
-            {hover != null ? (
-              <line x1={x(pts[hover]!.date)} x2={x(pts[hover]!.date)} y1={T} y2={H - B} className="cross" />
-            ) : null}
-          </svg>
-        )}
-      </div>
-    </section>
-  );
-}
-
-function niceStep(raw: number) {
-  const p = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1e-6))));
-  const n = raw / p;
-  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
-}
-
 /* ---------- lifts ---------- */
 
 function Lifts({
   s,
+  workouts,
   unit,
   today,
   active,
   onPick,
 }: {
   s: FitnessStats;
+  workouts: Workout[];
   unit: Unit;
   today: string;
   active: string;
@@ -913,39 +751,50 @@ function Lifts({
       <div className="ph">
         <div>
           <h2>Lifts</h2>
-          <div className="d2">Your best for each, newest first</div>
+          <div className="d2">Your heaviest set, and the change since your first session</div>
         </div>
       </div>
       {!s.lifts.length ? <p className="empty-note">Your PRs show up here.</p> : null}
       <div className="lifts">
-        {s.lifts.slice(0, 5).map((l) => (
-          <button
-            key={l.exercise}
-            className={`lrow${active === l.exercise ? " on" : ""}`}
-            onClick={() => onPick(l.exercise)}
-          >
-            <span className="ln">
-              <b>{l.name}</b>
-              <span>
-                {l.best.weight ? `${fmtWeight(l.best.weight, unit)}×${l.best.reps}` : `${l.best.reps} reps`} ·{" "}
-                {ago(l.last.date, today)}
-              </span>
-            </span>
-            <span className="lmax">
-              {l.best.weight || exerciseInfo(l.exercise).def?.bodyweight ? fmtWeight(l.best.max, unit) : "–"}
-              <span className="u">{unit}</span>
-            </span>
-            <span
-              className={`lchg ${l.change30 == null ? "" : l.change30 > 0.5 ? "up" : l.change30 < -0.5 ? "down" : ""}`}
+        {s.lifts.slice(0, 5).map((l) => {
+          // real numbers only: your heaviest set and how much heavier it is than your first session
+          const pg = liftProgress(workouts, l.exercise);
+          const b = pg.best!;
+          return (
+            <button
+              key={l.exercise}
+              className={`lrow${active === l.exercise ? " on" : ""}`}
+              onClick={() => onPick(l.exercise)}
             >
-              {l.change30 == null
-                ? l.rank
-                : Math.abs(l.change30) < 0.5
-                  ? "Same"
-                  : `${signed(Number(fmtWeight(l.change30, unit)))} ${unit}`}
-            </span>
-          </button>
-        ))}
+              <span className="ln">
+                <b>{l.name}</b>
+                <span>Last trained {lastAgo(l.last.date, today)}</span>
+              </span>
+              <span className="lmax">
+                {b.weight ? (
+                  <>
+                    {fmtWeight(b.weight, unit)}
+                    <span className="u">× {b.reps}</span>
+                  </>
+                ) : (
+                  <>
+                    {b.reps}
+                    <span className="u">reps</span>
+                  </>
+                )}
+              </span>
+              <span
+                className={`lchg ${pg.gain == null ? "" : pg.gain > 0 ? "up" : pg.gain < 0 ? "down" : ""}`}
+              >
+                {pg.gain == null || !b.weight
+                  ? l.rank
+                  : pg.gain === 0
+                    ? "Same"
+                    : `${signed(Number(fmtWeight(pg.gain, unit)))} ${unit}`}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </>
   );

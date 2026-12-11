@@ -70,7 +70,15 @@ export function demoFitness(today: string): {
   const last = [...workouts].reverse().find((w) => w.name === "Push");
   if (last) last.exercises[0]!.sets[0] = { weight: 195, reps: 5 };
   return {
-    profile: { height: 70, frame: "m", unit: "lb", goalWeight: 180, weeklyTarget: 4 },
+    profile: {
+      height: 70,
+      frame: "m",
+      unit: "lb",
+      goalWeight: 180,
+      goalKind: null,
+      goalSince: null,
+      weeklyTarget: 4,
+    },
     workouts,
     weighIns,
   };
