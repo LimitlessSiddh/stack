@@ -22,6 +22,8 @@ export const JOURNEY_RULES = {
   maxItem: 120,
   /** the work goal for a full week: 4 hours a day */
   weekHoursGoal: 28,
+  /** work hours needed on each day that counts */
+  dayHoursGoal: 4,
 } as const;
 
 export interface JourneyItem {
@@ -63,6 +65,8 @@ export interface WeekEffort {
   losses: number;
   rest: number;
   workHours: number;
+  /** 4 hours for each day that counts: on or after the start, and not a rest day */
+  hoursGoal: number;
 }
 
 export interface JourneyWeek {
@@ -183,11 +187,19 @@ export function weekEffort(
   const r = weekRecord(views, week);
   let rest = 0;
   let hours = 0;
+  let counted = 0;
   for (const v of views) {
     if (v.result === "rest") rest++;
+    else if (v.result !== "before") counted++;
     if (v.log && !v.log.rest) hours += totals(v.log.entries).workHours;
   }
-  return { wins: r.wins, losses: r.losses, rest, workHours: Math.round(hours * 100) / 100 };
+  return {
+    wins: r.wins,
+    losses: r.losses,
+    rest,
+    workHours: Math.round(hours * 100) / 100,
+    hoursGoal: counted * JOURNEY_RULES.dayHoursGoal,
+  };
 }
 
 /**
