@@ -15,8 +15,8 @@ import {
 } from "./plan-ui.js";
 
 /**
- * The plan at a glance on the Record page: what to do now, what's next, and the whole day as one
- * bar. Shows nothing while the plan is loading, so the Record never jumps.
+ * The plan at a glance on the Overview page: what to do now, what's next, and the whole day as one
+ * bar. Shows nothing while the plan is loading, so the Overview never jumps.
  */
 export function NowStrip({
   today,

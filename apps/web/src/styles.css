@@ -3178,7 +3178,7 @@ textarea::placeholder {
   color: #000;
 }
 
-/* ---------- workout report (Record day panel) ---------- */
+/* ---------- workout report (Overview day panel) ---------- */
 .wreport {
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -3321,7 +3321,7 @@ textarea::placeholder {
   color: var(--mute);
   margin: 6px 0 0;
 }
-/* the band: same cell rhythm as the record row on the Record page */
+/* the band: same cell rhythm as the record row on the Overview page */
 .plan-band {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
@@ -3753,7 +3753,7 @@ button.bc:active {
   border-color: var(--ink);
 }
 
-/* now strip on the Record page */
+/* now strip on the Overview page */
 .nowstrip {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.85fr) minmax(0, 1.25fr) auto;

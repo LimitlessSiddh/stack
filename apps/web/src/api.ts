@@ -162,7 +162,7 @@ export const addFocusActivityApi = (name: string, minMinutes: number) =>
 export const removeFocusActivityApi = (id: string) =>
   call<FitnessOut>(`/api/fitness/focus/activities/${encodeURIComponent(id)}`, { method: "DELETE" });
 
-/** After a Health change: put the fresh answer in place; the Record may have gained an entry too. */
+/** After a Health change: put the fresh answer in place; the Overview may have gained an entry too. */
 export function useFitnessSaved() {
   const qc = useQueryClient();
   const refresh = useRefresh();

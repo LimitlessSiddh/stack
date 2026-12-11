@@ -602,7 +602,7 @@ function TodayPanel({ data, onOpen }: { data: FitnessOut; onOpen: (s: SheetStart
     <>
       <div className="ph">
         <div>
-          <h2>Today</h2>
+          <h2>Today's workout</h2>
           <div className="d2">
             {todays.length
               ? `${todays.length} workout${todays.length > 1 ? "s" : ""} logged`
