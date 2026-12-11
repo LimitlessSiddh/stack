@@ -2078,7 +2078,7 @@ textarea::placeholder {
   display: flex;
   flex-direction: column;
 }
-.panel > .weigh {
+.rpane > .weigh {
   margin-top: 24px;
 }
 /* the character is a hologram on a black screen in both themes, like a game's character menu */
@@ -4846,5 +4846,45 @@ button.bc:active {
   }
   .nav button {
     padding: 0 11px;
+  }
+}
+
+/* both tabs share one cell, so the row is always as tall as the taller tab and Day 1 / Now never moves */
+.rpanes {
+  display: grid;
+}
+.rpane {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rpane[hidden] {
+  display: flex;
+  visibility: hidden;
+}
+.wpane > .weigh {
+  margin-top: auto;
+}
+.wpane > :nth-last-child(2) {
+  margin-bottom: 24px;
+}
+/* recent focus sessions on one line too, matching recent workouts */
+.hrail .fhist .frow {
+  padding: 14px 0;
+}
+.hrail .frow .ft {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.hrail .frow .ft span {
+  white-space: nowrap;
+}
+/* stacked layout: only the open tab takes space */
+@media (max-width: 1180px) {
+  .rpane[hidden] {
+    display: none;
   }
 }

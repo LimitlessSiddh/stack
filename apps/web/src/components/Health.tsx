@@ -154,8 +154,8 @@ export function HealthPage({ onSaved }: { onSaved: (msg: string) => void }) {
               Focus
             </button>
           </div>
-          {rail === "workout" ? (
-            <>
+          <div className="rpanes">
+            <div className="rpane wpane" role="tabpanel" aria-label="Workout" hidden={rail !== "workout"}>
               <TodayPanel data={data} onOpen={setSheet} />
               <WeighInRow
                 bw={s.bodyweight}
@@ -164,10 +164,11 @@ export function HealthPage({ onSaved }: { onSaved: (msg: string) => void }) {
                 weighIns={data.weighIns}
                 onDone={(out) => done(out, "Weigh-in saved")}
               />
-            </>
-          ) : (
-            <FocusBand data={data} onDone={(out, msg) => done(out, msg)} />
-          )}
+            </div>
+            <div className="rpane" role="tabpanel" aria-label="Focus" hidden={rail !== "focus"}>
+              <FocusBand data={data} onDone={(out, msg) => done(out, msg)} />
+            </div>
+          </div>
         </aside>
       </main>
       <section className="hlow">
