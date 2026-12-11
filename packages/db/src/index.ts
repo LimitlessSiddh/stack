@@ -23,6 +23,7 @@ import {
   type Workout,
   type WorkoutExercise,
 } from "@stack/core";
+import { mergeOpen, type JourneyInput, type JourneyReport } from "@stack/core";
 import * as schema from "./schema.js";
 
 export * from "./schema.js";
@@ -511,4 +512,98 @@ export function addFocusSession(db: Db, s: Omit<FocusSession, "id">): number {
 }
 export function deleteFocusSession(db: Db, id: number): boolean {
   return db.delete(schema.focusSessions).where(eq(schema.focusSessions.id, id)).run().changes > 0;
+}
+
+/* ---------- weekly journey ---------- */
+
+const parseList = (s: string): string[] => {
+  try {
+    const v = JSON.parse(s) as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+function journeyOut(db: Db, w: typeof schema.journeyWeeks.$inferSelect): JourneyReport {
+  const open = db
+    .select()
+    .from(schema.journeyItems)
+    .where(eq(schema.journeyItems.week, w.week))
+    .orderBy(asc(schema.journeyItems.position))
+    .all()
+    .map((i) => ({ id: i.id, text: i.text, done: i.done, doneAt: i.doneAt }));
+  return {
+    week: w.week,
+    title: w.title,
+    summary: w.summary,
+    raw: w.raw,
+    themes: parseList(w.themes),
+    shipped: parseList(w.shipped),
+    open,
+    createdAt: w.createdAt,
+    updatedAt: w.updatedAt,
+  };
+}
+
+/** Every saved weekly report, newest first. */
+export function listJourney(db: Db): JourneyReport[] {
+  return db
+    .select()
+    .from(schema.journeyWeeks)
+    .orderBy(desc(schema.journeyWeeks.week))
+    .all()
+    .map((w) => journeyOut(db, w));
+}
+
+export function getJourney(db: Db, week: string): JourneyReport | undefined {
+  const w = db.select().from(schema.journeyWeeks).where(eq(schema.journeyWeeks.week, week)).get();
+  return w ? journeyOut(db, w) : undefined;
+}
+
+/**
+ * Save a week's report in one transaction, replacing any earlier one for that week. Open items that
+ * come back keep their done mark (core mergeOpen).
+ */
+export function saveJourney(db: Db, week: string, input: JourneyInput): JourneyReport {
+  db.transaction((tx) => {
+    const prev = tx.select().from(schema.journeyWeeks).where(eq(schema.journeyWeeks.week, week)).get();
+    const old = tx.select().from(schema.journeyItems).where(eq(schema.journeyItems.week, week)).all();
+    const updatedAt = nowIso();
+    const row = {
+      title: input.title,
+      summary: input.summary,
+      raw: input.raw,
+      themes: JSON.stringify(input.themes),
+      shipped: JSON.stringify(input.shipped),
+      updatedAt,
+    };
+    tx.insert(schema.journeyWeeks)
+      .values({ week, ...row, createdAt: prev?.createdAt ?? updatedAt })
+      .onConflictDoUpdate({ target: schema.journeyWeeks.week, set: row })
+      .run();
+    tx.delete(schema.journeyItems).where(eq(schema.journeyItems.week, week)).run();
+    mergeOpen(old, input.open).forEach((i, position) =>
+      tx
+        .insert(schema.journeyItems)
+        .values({ week, text: i.text, position, done: i.done, doneAt: i.doneAt })
+        .run(),
+    );
+  });
+  return getJourney(db, week)!;
+}
+
+/** Tick an open item done (or undo it). Returns its week, or undefined when it's gone. */
+export function setJourneyItemDone(db: Db, id: number, done: boolean): string | undefined {
+  const row = db.select().from(schema.journeyItems).where(eq(schema.journeyItems.id, id)).get();
+  if (!row) return undefined;
+  db.update(schema.journeyItems)
+    .set({ done, doneAt: done ? (row.doneAt ?? nowIso()) : null })
+    .where(eq(schema.journeyItems.id, id))
+    .run();
+  return row.week;
+}
+
+export function deleteJourney(db: Db, week: string): boolean {
+  return db.delete(schema.journeyWeeks).where(eq(schema.journeyWeeks.week, week)).run().changes > 0;
 }

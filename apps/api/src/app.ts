@@ -5,6 +5,13 @@ import { resolve } from "node:path";
 import { z } from "zod";
 import {
   RULES,
+  JOURNEY_RULES,
+  cleanJourney,
+  journeyProblem,
+  journeyWeeks,
+  openItems,
+  shippedCount,
+  weekProblem,
   addDays,
   computeStats,
   dayResult,
@@ -47,6 +54,11 @@ import {
 } from "@stack/core";
 import {
   REPO_ROOT,
+  deleteJourney,
+  getJourney,
+  listJourney,
+  saveJourney,
+  setJourneyItemDone,
   addIdea,
   countIdeasOn,
   deleteIdea,
@@ -181,6 +193,19 @@ const PlanSchema = z.object({
   blocks: z.array(PlanBlockSchema).max(PLAN_RULES.maxBlocks * 2),
 });
 const DoneSchema = z.object({ done: z.boolean() });
+const JourneyList = (max: number) =>
+  z
+    .array(z.string().max(JOURNEY_RULES.maxItem * 2))
+    .max(max * 2)
+    .default([]);
+const JourneySchema = z.object({
+  title: z.string().max(JOURNEY_RULES.maxTitle * 2),
+  summary: z.string().max(JOURNEY_RULES.maxSummary * 2),
+  raw: z.string().max(JOURNEY_RULES.maxRaw + 1),
+  themes: JourneyList(JOURNEY_RULES.maxThemes),
+  shipped: JourneyList(JOURNEY_RULES.maxShipped),
+  open: JourneyList(JOURNEY_RULES.maxOpen),
+});
 
 const empty = (date: string): DayLog => ({
   date,
@@ -557,6 +582,60 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     if (!archiveFocusActivity(db, req.params.id))
       return reply.code(404).send({ error: "That activity is gone." });
     return fitnessOut();
+  });
+
+  /* ---------- weekly journey (reports Siddh sends; never changes a result) ---------- */
+
+  const journeyOut = () => {
+    const { today, start } = ctx();
+    const reports = listJourney(db);
+    return {
+      today,
+      start,
+      weeks: journeyWeeks(loadDays(db), reports, start, today),
+      open: openItems(reports, start),
+      shipped: shippedCount(reports),
+      rules: JOURNEY_RULES,
+    };
+  };
+
+  /** Every week of the journey, newest first, with its record, hours and report (if any). */
+  app.get("/api/journey", async () => journeyOut());
+
+  app.get<{ Params: { week: string } }>("/api/journey/:week", async (req, reply) => {
+    const report = getJourney(db, req.params.week);
+    if (!report) return reply.code(404).send({ error: "No report for that week yet." });
+    return report;
+  });
+
+  /** Save a week's report (Claude sends this after Siddh's report). Sending again replaces it. */
+  app.put<{ Params: { week: string } }>("/api/journey/:week", async (req, reply) => {
+    const { today, start } = ctx();
+    const bad = weekProblem(req.params.week, start, today);
+    if (bad) return reply.code(400).send({ error: bad });
+    const body = JourneySchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "That report doesn't look right." });
+    const input = cleanJourney(body.data);
+    const problem = journeyProblem(input);
+    if (problem) return reply.code(400).send({ error: problem });
+    saveJourney(db, req.params.week, input);
+    return journeyOut();
+  });
+
+  app.delete<{ Params: { week: string } }>("/api/journey/:week", async (req, reply) => {
+    if (!deleteJourney(db, req.params.week))
+      return reply.code(404).send({ error: "No report for that week." });
+    return journeyOut();
+  });
+
+  /** Tick an open item done, or undo it. It stays in its week. */
+  app.patch<{ Params: { id: string } }>("/api/journey/items/:id", async (req, reply) => {
+    const id = Number(req.params.id);
+    const body = DoneSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "That change doesn't look right." });
+    const week = Number.isInteger(id) ? setJourneyItemDone(db, id, body.data.done) : undefined;
+    if (!week) return reply.code(404).send({ error: "That item is gone." });
+    return journeyOut();
   });
 
   const dist = resolve(REPO_ROOT, "apps/web/dist");

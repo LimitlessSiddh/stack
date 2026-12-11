@@ -11,6 +11,8 @@ import type {
   Idea,
   IdeaPatch,
   IdeaTag,
+  JourneyWeek,
+  OpenItem,
   Plan,
   PlanItem,
   RULES,
@@ -193,6 +195,39 @@ export function useTickBlock() {
       body: JSON.stringify({ done }),
     });
     qc.setQueryData(["plan", out.date], out);
+    return out;
+  };
+}
+
+/* ---------- weekly journey ---------- */
+
+export interface JourneyOut {
+  today: string;
+  start: string;
+  /** every week of the journey, newest first */
+  weeks: JourneyWeek[];
+  /** open items from every week, oldest week first */
+  open: OpenItem[];
+  shipped: number;
+}
+
+export const useJourney = () =>
+  useQuery({
+    queryKey: ["journey"],
+    queryFn: () => call<JourneyOut>("/api/journey"),
+    // Claude saves reports from chat; pick them up without a refresh
+    refetchInterval: 60_000,
+  });
+
+/** Tick an open item done or back, and put the fresh journey in place. */
+export function useTickJourneyItem() {
+  const qc = useQueryClient();
+  return async (id: number, done: boolean) => {
+    const out = await call<JourneyOut>(`/api/journey/items/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ done }),
+    });
+    qc.setQueryData(["journey"], out);
     return out;
   };
 }
