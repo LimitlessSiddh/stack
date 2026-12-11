@@ -38,6 +38,8 @@ const planDate = (k: string) => {
 const PX = 1;
 /** blocks at least this tall show a second line */
 const TALL = 56;
+/** blocks shorter than this (15-minute breaks) get a compact one-line label */
+const SHORT = 22;
 
 /** Tick a block, with a plain message if it fails. */
 export function useTick(onSaved: (msg: string) => void) {
@@ -253,6 +255,7 @@ export function Schedule({
           "pb",
           `k-${b.kind}`,
           tall ? "tall" : "",
+          h < SHORT ? "short" : "",
           b.done ? "is-done" : "",
           now ? "is-now" : "",
         ].join(" ");
