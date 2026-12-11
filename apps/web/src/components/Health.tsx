@@ -10,7 +10,6 @@ import {
   fromUnit,
   nextGoals,
   rankOf,
-  volume,
   type FitnessProfile,
   type FitnessStats,
   type FocusState,
@@ -660,7 +659,6 @@ function WorkoutCard({
   big?: boolean;
   onClick: () => void;
 }) {
-  const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0);
   return (
     <button className={`wcard${big ? " big" : ""}`} onClick={onClick}>
       <div className="wc-h">
@@ -673,27 +671,18 @@ function WorkoutCard({
         ) : null}
         <span className="wc-d">{today ? ago(w.date, today) : `${w.minutes ? `${w.minutes} min` : ""}`}</span>
       </div>
-      {big ? (
-        <div className="wc-ex">
-          {w.exercises.map((e, i) => (
-            <div key={i} className="wc-row">
-              <span>{exName(e.exercise, e.muscle)}</span>
-              <span className="sets">
-                {e.sets
-                  .map((s) => (s.weight ? `${fmtWeight(s.weight, unit)}×${s.reps}` : `${s.reps}`))
-                  .join("  ")}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="wc-sub">
-          {w.exercises.length} exercise{w.exercises.length === 1 ? "" : "s"} · {sets} sets
-          {volume(w)
-            ? ` · ${Math.round(volume(w) / (unit === "kg" ? 2.2046226218 : 1)).toLocaleString()} ${unit} moved`
-            : ""}
-        </div>
-      )}
+      <div className="wc-ex">
+        {w.exercises.map((e, i) => (
+          <div key={i} className="wc-row">
+            <span>{exName(e.exercise, e.muscle)}</span>
+            <span className="sets">
+              {e.sets
+                .map((s) => (s.weight ? `${fmtWeight(s.weight, unit)}×${s.reps}` : `${s.reps}`))
+                .join("  ")}
+            </span>
+          </div>
+        ))}
+      </div>
     </button>
   );
 }
