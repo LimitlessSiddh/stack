@@ -110,4 +110,65 @@ describe("health api", () => {
   it("still answers the server health check", async () => {
     expect((await setup().inject("/api/health")).json()).toEqual({ ok: true });
   });
+
+  it("charts the big three from real top sets and tracks a body goal from the day it's set", async () => {
+    const app = setup();
+    const none = (await app.inject("/api/fitness")).json().progress;
+    expect(none.lifts.map((l: { exercise: string }) => l.exercise)).toEqual(["squat", "bench", "deadlift"]);
+    expect(none.lifts.every((l: { sessions: unknown[] }) => l.sessions.length === 0)).toBe(true);
+    expect(none.goal).toBeNull();
+
+    // a goal needs a weight to count from
+    const early = await app.inject({
+      method: "PUT",
+      url: "/api/fitness/profile",
+      payload: { goalWeight: 160, goalKind: "gain" },
+    });
+    expect(early.statusCode).toBe(400);
+    await app.inject({ method: "PUT", url: "/api/fitness/weigh-ins/2026-12-06", payload: { weight: 148.2 } });
+    const wrong = await app.inject({
+      method: "PUT",
+      url: "/api/fitness/profile",
+      payload: { goalWeight: 140, goalKind: "gain" },
+    });
+    expect(wrong.json().error).toMatch(/over/);
+    const ok = await app.inject({
+      method: "PUT",
+      url: "/api/fitness/profile",
+      payload: { goalWeight: 160, goalKind: "gain" },
+    });
+    expect(ok.json().profile).toMatchObject({ goalKind: "gain", goalSince: "2026-12-06" });
+    expect(ok.json().progress.goal).toMatchObject({ kind: "gain", total: 11.8, left: 11.8, done: 0 });
+
+    // other profile changes keep the goal's start day
+    const h = await app.inject({ method: "PUT", url: "/api/fitness/profile", payload: { height: 67 } });
+    expect(h.json().profile.goalSince).toBe("2026-12-06");
+
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/fitness/workouts",
+      payload: {
+        date: "2026-12-06",
+        minutes: 45,
+        exercises: [
+          {
+            exercise: "squat",
+            sets: [
+              { weight: 135, reps: 8 },
+              { weight: 185, reps: 5 },
+            ],
+          },
+        ],
+      },
+    });
+    const squat = r.json().progress.lifts[0];
+    expect(squat.best).toMatchObject({ weight: 185, reps: 5 });
+
+    const off = await app.inject({
+      method: "PUT",
+      url: "/api/fitness/profile",
+      payload: { goalWeight: null },
+    });
+    expect(off.json().profile).toMatchObject({ goalWeight: null, goalKind: null, goalSince: null });
+  });
 });

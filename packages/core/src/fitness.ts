@@ -224,14 +224,21 @@ export interface FitnessProfile {
   frame: Frame;
   unit: Unit;
   goalWeight: number | null;
+  /** lose, gain or hold your weight; null = worked out from the goal and your weight when set */
+  goalKind: GoalKind | null;
+  /** the day the goal was set (progress counts from your weight that day) */
+  goalSince: string | null;
   /** workouts a week you're aiming for */
   weeklyTarget: number;
 }
+export type GoalKind = "lose" | "gain" | "maintain";
 export const DEFAULT_PROFILE: FitnessProfile = {
   height: null,
   frame: "m",
   unit: "lb",
   goalWeight: null,
+  goalKind: null,
+  goalSince: null,
   weeklyTarget: 4,
 };
 
@@ -762,4 +769,168 @@ export function nextGoals(
     });
   }
   return out.sort((a, b) => a.gap - b.gap);
+}
+
+/* ---------- progress: the big three and your body goal ---------- */
+
+/** The lifts the Progress chart is built around. */
+export const BIG_THREE = ["squat", "bench", "deadlift"] as const;
+
+/** Your heaviest set in one session: the real weight and reps you logged, never an estimate. */
+export interface TopSet {
+  date: string;
+  workoutId: number;
+  /** lb on the bar (added weight for bodyweight moves) */
+  weight: number;
+  reps: number;
+  /** how many sets you did at exactly this weight and reps that day */
+  sets: number;
+  /** "weight": heavier than ever; "reps": your heaviest weight, for more reps. Never on the first session. */
+  pr: "weight" | "reps" | null;
+}
+
+export interface LiftProgress {
+  exercise: string;
+  name: string;
+  /** one per session, oldest first */
+  sessions: TopSet[];
+  /** your heaviest set ever (most reps breaks a tie) */
+  best: TopSet | null;
+  first: TopSet | null;
+  last: TopSet | null;
+  /** best weight minus first session's top weight (lb); null under two sessions */
+  gain: number | null;
+}
+
+const heavier = (a: { weight: number; reps: number }, b: { weight: number; reps: number }) =>
+  a.weight > b.weight || (a.weight === b.weight && a.reps > b.reps);
+
+/**
+ * One point per session for a lift: the heaviest weight you lifted, with its reps.
+ * Ties on weight go to the set with more reps. A PR is a heavier weight than ever,
+ * or your heaviest weight for more reps than before.
+ */
+export function liftProgress(workouts: Workout[], exercise: string): LiftProgress {
+  const sorted = [...workouts].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+  const sessions: TopSet[] = [];
+  let best: TopSet | null = null;
+  for (const w of sorted) {
+    const sets = w.exercises.filter((e) => e.exercise === exercise).flatMap((e) => e.sets);
+    const real = sets.filter((s) => s.reps > 0);
+    if (!real.length) continue;
+    let top = real[0]!;
+    for (const s of real) if (heavier(s, top)) top = s;
+    const n = real.filter((s) => s.weight === top.weight && s.reps === top.reps).length;
+    let pr: TopSet["pr"] = null;
+    if (best) {
+      if (top.weight > best.weight) pr = "weight";
+      else if (top.weight === best.weight && top.reps > best.reps) pr = "reps";
+    }
+    const point: TopSet = { date: w.date, workoutId: w.id, weight: top.weight, reps: top.reps, sets: n, pr };
+    sessions.push(point);
+    if (!best || heavier(point, best)) best = point;
+  }
+  const first = sessions[0] ?? null;
+  return {
+    exercise,
+    name: exerciseInfo(exercise).name,
+    sessions,
+    best,
+    first,
+    last: sessions.at(-1) ?? null,
+    gain: best && first && sessions.length > 1 ? best.weight - first.weight : null,
+  };
+}
+
+/** Within this many lb of the target counts as holding it (maintain), or as reached. */
+export const GOAL_BAND = 2;
+
+export interface BodyGoal {
+  kind: GoalKind;
+  /** lb */
+  target: number;
+  /** your weight when the goal was set */
+  start: WeighIn;
+  /** your latest weigh-in */
+  now: WeighIn;
+  /** lb moved toward the target since the start (negative = moved away) */
+  done: number;
+  /** lb from start to target (0 for maintain) */
+  total: number;
+  /** lb still to go (0 once reached); for maintain, lb outside the band */
+  left: number;
+  /** 0-1 share of the way there (maintain: 1 in the band, else 0) */
+  share: number;
+  reached: boolean;
+  /** weight change over the last 30 days (lb), null without a weigh-in 30+ days back */
+  change30: number | null;
+}
+
+/** Lose, gain or maintain, from the target and your weight when it was set. */
+export function goalKindFor(target: number, start: number): GoalKind {
+  if (target < start - GOAL_BAND / 2) return "lose";
+  if (target > start + GOAL_BAND / 2) return "gain";
+  return "maintain";
+}
+
+/** A message when a goal doesn't fit your weight, else null. */
+export function goalProblem(kind: GoalKind, target: number, bw: number | null): string | null {
+  if (
+    !Number.isFinite(target) ||
+    target < FITNESS_RULES.minBodyweight ||
+    target > FITNESS_RULES.maxBodyweight
+  )
+    return "That goal weight looks off.";
+  if (bw == null) return "Log your weight first.";
+  if (kind === "lose" && target >= bw) return "To lose, pick a weight under what you weigh now.";
+  if (kind === "gain" && target <= bw) return "To gain, pick a weight over what you weigh now.";
+  return null;
+}
+
+/** Progress toward your body goal, all from real weigh-ins. Null without a goal or a weigh-in. */
+export function bodyGoal(p: FitnessProfile, weighIns: WeighIn[], today: string): BodyGoal | null {
+  if (p.goalWeight == null || !weighIns.length) return null;
+  const sorted = [...weighIns].filter((w) => w.date <= today).sort((a, b) => a.date.localeCompare(b.date));
+  if (!sorted.length) return null;
+  const since = p.goalSince ?? sorted[0]!.date;
+  // your weight the day the goal was set: the last weigh-in on or before it, else the first after
+  const start = [...sorted].reverse().find((w) => w.date <= since) ?? sorted.find((w) => w.date >= since)!;
+  const now = sorted.at(-1)!;
+  const target = p.goalWeight;
+  const kind = p.goalKind ?? goalKindFor(target, start.weight);
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  const ago = addDays(today, -30);
+  const then = [...sorted].reverse().find((w) => w.date <= ago);
+  const change30 = then ? r1(now.weight - then.weight) : null;
+  if (kind === "maintain") {
+    const off = Math.max(0, Math.abs(now.weight - target) - GOAL_BAND);
+    return {
+      kind,
+      target,
+      start,
+      now,
+      done: 0,
+      total: 0,
+      left: r1(off),
+      share: off === 0 ? 1 : 0,
+      reached: off === 0,
+      change30,
+    };
+  }
+  const dir = kind === "lose" ? -1 : 1;
+  const total = Math.max(0, dir * (target - start.weight));
+  const done = dir * (now.weight - start.weight);
+  const left = Math.max(0, dir * (target - now.weight));
+  return {
+    kind,
+    target,
+    start,
+    now,
+    done: r1(done),
+    total: r1(total),
+    left: r1(left),
+    share: total > 0 ? Math.min(1, Math.max(0, done / total)) : left === 0 ? 1 : 0,
+    reached: left === 0,
+    change30,
+  };
 }
