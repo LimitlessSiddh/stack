@@ -5,6 +5,8 @@ import type {
   Entry,
   FitnessProfile,
   FitnessStats,
+  FocusActivity,
+  FocusSessionOut,
   FocusState,
   Idea,
   IdeaPatch,
@@ -117,6 +119,10 @@ export interface FitnessOut {
   weighIns: WeighIn[];
   stats: FitnessStats;
   focus: FocusState;
+  /** quick options: the built-in ones, then your own */
+  focusActivities: FocusActivity[];
+  /** recent sessions, newest first, with the XP each earned */
+  focusSessions: FocusSessionOut[];
 }
 export type WorkoutBody = Omit<Workout, "id"> & { addToRecord: boolean };
 
@@ -134,6 +140,21 @@ export const saveWeighInApi = (date: string, weight: number) =>
   call<FitnessOut>(`/api/fitness/weigh-ins/${date}`, { method: "PUT", body: JSON.stringify({ weight }) });
 export const saveProfileApi = (p: Partial<FitnessProfile>) =>
   call<FitnessOut>("/api/fitness/profile", { method: "PUT", body: JSON.stringify(p) });
+
+export const saveFocusSessionApi = (body: { activity: string; minutes: number; date?: string }) =>
+  call<FitnessOut & { id: number }>("/api/fitness/focus/sessions", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+export const deleteFocusSessionApi = (id: number) =>
+  call<FitnessOut>(`/api/fitness/focus/sessions/${id}`, { method: "DELETE" });
+export const addFocusActivityApi = (name: string, minMinutes: number) =>
+  call<FitnessOut & { id: string }>("/api/fitness/focus/activities", {
+    method: "POST",
+    body: JSON.stringify({ name, minMinutes }),
+  });
+export const removeFocusActivityApi = (id: string) =>
+  call<FitnessOut>(`/api/fitness/focus/activities/${encodeURIComponent(id)}`, { method: "DELETE" });
 
 /** After a Health change: put the fresh answer in place; the Record may have gained an entry too. */
 export function useFitnessSaved() {

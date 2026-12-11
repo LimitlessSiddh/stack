@@ -11,6 +11,8 @@ import {
   type DayLog,
   type Entry,
   type FitnessProfile,
+  type FocusActivity,
+  type FocusSession,
   type Idea,
   type IdeaPatch,
   type IdeaTag,
@@ -453,4 +455,60 @@ export function setBlockDone(db: Db, id: number, done: boolean): string | undefi
 
 export function deletePlan(db: Db, date: string): boolean {
   return db.delete(schema.plans).where(eq(schema.plans.date, date)).run().changes > 0;
+}
+
+/* ---------- focus training (Health only: never changes a day's result) ---------- */
+
+/** Your own focus activities. Archived ones are included only when asked (old sessions still need their name). */
+export function listFocusActivities(
+  db: Db,
+  opts: { archived?: boolean } = {},
+): (FocusActivity & { archived: boolean })[] {
+  const rows = db.select().from(schema.focusActivities).orderBy(asc(schema.focusActivities.createdAt)).all();
+  return rows
+    .filter((r) => opts.archived || !r.archived)
+    .map((r) => ({ id: r.id, name: r.name, minMinutes: r.minMinutes, custom: true, archived: r.archived }));
+}
+/** Add (or bring back) one of your own activities. */
+export function saveFocusActivity(db: Db, a: FocusActivity): void {
+  db.insert(schema.focusActivities)
+    .values({ id: a.id, name: a.name, minMinutes: a.minMinutes, archived: false, createdAt: nowIso() })
+    .onConflictDoUpdate({
+      target: schema.focusActivities.id,
+      set: { name: a.name, minMinutes: a.minMinutes, archived: false },
+    })
+    .run();
+}
+export function archiveFocusActivity(db: Db, id: string): boolean {
+  return (
+    db
+      .update(schema.focusActivities)
+      .set({ archived: true })
+      .where(and(eq(schema.focusActivities.id, id), eq(schema.focusActivities.archived, false)))
+      .run().changes > 0
+  );
+}
+
+export function listFocusSessions(db: Db): FocusSession[] {
+  return db
+    .select({
+      id: schema.focusSessions.id,
+      date: schema.focusSessions.date,
+      activity: schema.focusSessions.activity,
+      minutes: schema.focusSessions.minutes,
+    })
+    .from(schema.focusSessions)
+    .orderBy(asc(schema.focusSessions.id))
+    .all();
+}
+export function addFocusSession(db: Db, s: Omit<FocusSession, "id">): number {
+  const r = db
+    .insert(schema.focusSessions)
+    .values({ ...s, createdAt: nowIso() })
+    .returning({ id: schema.focusSessions.id })
+    .get();
+  return r.id;
+}
+export function deleteFocusSession(db: Db, id: number): boolean {
+  return db.delete(schema.focusSessions).where(eq(schema.focusSessions.id, id)).run().changes > 0;
 }
