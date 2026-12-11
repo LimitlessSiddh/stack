@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Crosshair, Minus, Plus, X } from "lucide-react";
+import { Minus, Plus, X } from "lucide-react";
 import {
   FOCUS_RULES,
   addDays,
@@ -140,10 +140,6 @@ export function FocusBand({
   return (
     <section className="fband" aria-label="Focus training">
       <div className="fstat">
-        <h2>
-          <Crosshair className="i" strokeWidth={1.75} aria-hidden />
-          Focus training
-        </h2>
         <div className="flv">
           <b className={up ? "up" : ""}>{f.level}</b>
           <div className="fxp">
@@ -280,7 +276,7 @@ export function FocusBand({
       <div className="fhist">
         <div className="fhint">Recent sessions</div>
         {sessions.length ? (
-          sessions.slice(0, 6).map((s) => (
+          sessions.slice(0, 3).map((s) => (
             <SessionRow
               key={s.id}
               s={s}

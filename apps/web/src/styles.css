@@ -2055,11 +2055,12 @@ textarea::placeholder {
 .note .pr {
   color: var(--win);
 }
+/* two rows, one set of tracks: [hologram | stats] or [progress] on the left, the training rail on the right */
 .hmain,
 .hlow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 432px;
-  gap: 44px;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  gap: 40px;
   padding: 32px 0 40px;
 }
 .hlow {
@@ -2069,7 +2070,7 @@ textarea::placeholder {
 /* the character screen: figure left, stats right */
 .char {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-columns: 280px minmax(0, 1fr);
   gap: 40px;
   align-items: stretch;
 }
@@ -2077,8 +2078,8 @@ textarea::placeholder {
   display: flex;
   flex-direction: column;
 }
-.char-side .weigh {
-  margin-top: auto;
+.panel > .weigh {
+  margin-top: 24px;
 }
 /* the character is a hologram on a black screen in both themes, like a game's character menu */
 .char-fig {
@@ -2889,7 +2890,7 @@ textarea::placeholder {
 }
 .nextup {
   grid-column: 1 / -1;
-  margin-top: 22px;
+  margin-top: 28px;
 }
 .nrow {
   display: grid;
@@ -4016,7 +4017,7 @@ button.bc:active {
 /* ---------- Focus training (Health): a game skill screen, Tesla-quiet ---------- */
 .fband {
   display: grid;
-  grid-template-columns: 300px minmax(0, 1fr) 300px;
+  grid-template-columns: 300px minmax(0, 1fr) 384px;
   gap: 40px;
   align-items: start;
   padding: 32px 0 40px;
@@ -4362,4 +4363,96 @@ button.bc:active {
 }
 .fr .btn.primary {
   margin-left: auto;
+}
+
+/* the training rail: Workout or Focus, one at a time */
+.rtabs {
+  display: flex;
+  width: 100%;
+  margin-bottom: 24px;
+}
+.rtabs button {
+  flex: 1;
+  justify-content: center;
+  gap: 6px;
+}
+.hrail .fband {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  padding: 0;
+  border-top: 0;
+}
+.hrail .flv > b {
+  font-size: 56px;
+}
+.hrail .fstat {
+  gap: 14px;
+}
+.hrail .fhint {
+  margin-bottom: 8px;
+}
+.hrail .ftiles {
+  gap: 6px;
+}
+.hrail .ftile {
+  height: 60px;
+  padding: 10px;
+}
+.hrail .ftile .fn {
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+.hrail .fhist .frow {
+  padding: 8px 0;
+}
+.srow.focus {
+  cursor: pointer;
+}
+/* progress + next level-up share the left column */
+.hprog {
+  display: grid;
+  gap: 28px;
+  align-content: start;
+}
+.hprog .nextup {
+  margin-top: 0;
+}
+.ncards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+.ncard {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  text-align: left;
+  font-size: 13px;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.ncard:hover {
+  transform: translateY(-2px);
+  box-shadow: inset 0 0 0 1px var(--faint);
+}
+.ncard .nm {
+  color: var(--mute);
+  font-weight: 500;
+}
+.ncard b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.ncard .nl,
+.ncard .nr {
+  color: var(--mute);
+}
+@media (max-width: 760px) {
+  .ncards {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
