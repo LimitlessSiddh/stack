@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Flame, Plus, RotateCcw, Settings2, Trophy } from "lucide-react";
+import { Crosshair, Dumbbell, Flame, Plus, RotateCcw, Settings2, Trophy } from "lucide-react";
 import {
   MUSCLE_NAMES,
   RULES,
@@ -52,6 +52,14 @@ export function HealthPage({ onSaved }: { onSaved: (msg: string) => void }) {
   const [compare, setCompare] = useState<"start" | "now">("now");
   const [chart, setChart] = useState<string | null>(null);
   const [setup, setSetup] = useState(false);
+  // the right rail trains one thing at a time: a workout or focus (remembered between visits)
+  const [rail, setRailState] = useState<"workout" | "focus">(() =>
+    localStorage.getItem("stack.rail") === "focus" ? "focus" : "workout",
+  );
+  const setRail = (r: "workout" | "focus") => {
+    setRailState(r);
+    localStorage.setItem("stack.rail", r);
+  };
 
   if (error)
     return (
@@ -117,27 +125,56 @@ export function HealthPage({ onSaved }: { onSaved: (msg: string) => void }) {
               <StatList
                 s={s}
                 mind={data.focus}
+                onMind={() => setRail("focus")}
                 focus={focus}
                 onFocus={setFocus}
                 onPick={(id) => id && setChart(id)}
               />
             )}
-            <WeighInRow
-              bw={s.bodyweight}
-              unit={unit}
-              today={today}
-              weighIns={data.weighIns}
-              onDone={(out) => done(out, "Weigh-in saved")}
-            />
           </div>
         </section>
-        <aside className="panel">
-          <TodayPanel data={data} onOpen={setSheet} />
+        <aside className="panel hrail">
+          <div className="seg rtabs" role="tablist" aria-label="Train">
+            <button
+              role="tab"
+              aria-selected={rail === "workout"}
+              className={rail === "workout" ? "on" : ""}
+              onClick={() => setRail("workout")}
+            >
+              <Dumbbell className="i s" strokeWidth={1.75} aria-hidden />
+              Workout
+            </button>
+            <button
+              role="tab"
+              aria-selected={rail === "focus"}
+              className={rail === "focus" ? "on" : ""}
+              onClick={() => setRail("focus")}
+            >
+              <Crosshair className="i s" strokeWidth={1.75} aria-hidden />
+              Focus
+            </button>
+          </div>
+          {rail === "workout" ? (
+            <>
+              <TodayPanel data={data} onOpen={setSheet} />
+              <WeighInRow
+                bw={s.bodyweight}
+                unit={unit}
+                today={today}
+                weighIns={data.weighIns}
+                onDone={(out) => done(out, "Weigh-in saved")}
+              />
+            </>
+          ) : (
+            <FocusBand data={data} onDone={(out, msg) => done(out, msg)} />
+          )}
         </aside>
       </main>
-      <FocusBand data={data} onDone={(out, msg) => done(out, msg)} />
       <section className="hlow">
-        <Progress s={s} weighIns={data.weighIns} unit={unit} id={chartId} onPick={setChart} />
+        <div className="hprog">
+          <Progress s={s} weighIns={data.weighIns} unit={unit} id={chartId} onPick={setChart} />
+          <NextUp s={s} onPick={setChart} />
+        </div>
         <aside className="panel">
           <Lifts s={s} unit={unit} today={today} active={chartId} onPick={setChart} />
         </aside>
@@ -247,7 +284,7 @@ function Bar({ v, tone }: { v: number; tone?: string }) {
 }
 
 /** Focus: grows with 4h work days and focus training (10 XP a level). Green once today has earned XP. */
-function FocusRow({ f }: { f: FocusState }) {
+function FocusRow({ f, onClick }: { f: FocusState; onClick: () => void }) {
   const flag = f.today
     ? `+1 today${f.todayTraining ? ` · +${f.todayTraining} XP` : ""}`
     : f.todayTraining
@@ -259,24 +296,26 @@ function FocusRow({ f }: { f: FocusState }) {
           : `${RULES.workHours}h of work = +1`;
   const fresh = f.todayXp > 0;
   return (
-    <div className={`srow static focus${f.today ? " up" : ""}`}>
+    <button className={`srow focus${f.today ? " up" : ""}`} onClick={onClick}>
       <span className="sname">Focus</span>
       <span className={`sflag ${fresh ? "fresh" : ""}`}>{flag}</span>
       <Bar v={f.level + f.intoLevel / 10} tone={fresh ? "fresh" : ""} />
       <b className="sval">{f.level}</b>
-    </div>
+    </button>
   );
 }
 
 function StatList({
   s,
   mind,
+  onMind,
   focus,
   onFocus,
   onPick,
 }: {
   s: FitnessStats;
   mind: FocusState;
+  onMind: () => void;
   focus: Muscle | null;
   onFocus: (m: Muscle | null) => void;
   onPick: (lift: string | null) => void;
@@ -284,7 +323,7 @@ function StatList({
   const rows = SCORED.map((m) => s.muscles.find((x) => x.muscle === m)!);
   return (
     <div className="stats" onMouseLeave={() => onFocus(null)}>
-      <FocusRow f={mind} />
+      <FocusRow f={mind} onClick={onMind} />
       {rows.map((r) => (
         <button
           key={r.muscle}
@@ -321,13 +360,12 @@ function StatList({
           Not trained in 3 weeks
         </span>
       </div>
-      <NextUp s={s} />
     </div>
   );
 }
 
-/** The nearest level-ups: the set that takes each muscle to its next rank. */
-function NextUp({ s }: { s: FitnessStats }) {
+/** The nearest level-ups: the set that takes each muscle to its next rank. Click one to chart that lift. */
+function NextUp({ s, onPick }: { s: FitnessStats; onPick: (lift: string) => void }) {
   const { data } = useFitness();
   const p = data!.profile;
   const goals = nextGoals(s, p.frame).slice(0, 3);
@@ -335,21 +373,22 @@ function NextUp({ s }: { s: FitnessStats }) {
   return (
     <div className="nextup">
       <div className="rh">Next level-up</div>
-      {goals.map((g) => (
-        <div className="nrow" key={g.muscle}>
-          <span className="nm">{MUSCLE_NAMES[g.muscle]}</span>
-          <span className="nl">
-            {g.name}{" "}
+      <div className="ncards">
+        {goals.map((g) => (
+          <button className="ncard" key={g.muscle} onClick={() => onPick(g.exercise)}>
+            <span className="nm">
+              {MUSCLE_NAMES[g.muscle]} <span className="nr">to {g.rank}</span>
+            </span>
             <b>
               {exerciseInfo(g.exercise).def?.bodyweight
                 ? `+${fmtWeight(g.weight, p.unit)}`
                 : fmtWeight(g.weight, p.unit)}{" "}
               {p.unit} × {g.reps}
             </b>
-          </span>
-          <span className="nr">{g.rank}</span>
-        </div>
-      ))}
+            <span className="nl">{g.name}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -590,7 +629,7 @@ function TodayPanel({ data, onOpen }: { data: FitnessOut; onOpen: (s: SheetStart
       {recent.length ? (
         <div className="recent">
           <div className="rh">Recent</div>
-          {recent.slice(0, 4).map((w) => (
+          {recent.slice(0, 3).map((w) => (
             <WorkoutCard
               key={w.id}
               w={w}
@@ -861,7 +900,7 @@ function Lifts({
       </div>
       {!s.lifts.length ? <p className="empty-note">Your PRs show up here.</p> : null}
       <div className="lifts">
-        {s.lifts.slice(0, 6).map((l) => (
+        {s.lifts.slice(0, 5).map((l) => (
           <button
             key={l.exercise}
             className={`lrow${active === l.exercise ? " on" : ""}`}
