@@ -10,7 +10,6 @@ import {
   fromUnit,
   nextGoals,
   rankOf,
-  volume,
   type FitnessProfile,
   type FitnessStats,
   type FocusState,
@@ -646,6 +645,17 @@ function TodayPanel({ data, onOpen }: { data: FitnessOut; onOpen: (s: SheetStart
   );
 }
 
+/** The heaviest set of a workout, as lifted (no multiplying). Ties go to more reps. */
+function topSet(w: Workout) {
+  type Ex = Workout["exercises"][number];
+  let best: { exercise: string; muscle: Ex["muscle"]; weight: number; reps: number } | null = null;
+  for (const e of w.exercises)
+    for (const x of e.sets)
+      if (x.weight && (!best || x.weight > best.weight || (x.weight === best.weight && x.reps > best.reps)))
+        best = { exercise: e.exercise, muscle: e.muscle, weight: x.weight, reps: x.reps };
+  return best;
+}
+
 function WorkoutCard({
   w,
   unit,
@@ -662,6 +672,7 @@ function WorkoutCard({
   onClick: () => void;
 }) {
   const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0);
+  const top = topSet(w);
   return (
     <button className={`wcard${big ? " big" : ""}`} onClick={onClick}>
       <div className="wc-h">
@@ -690,9 +701,7 @@ function WorkoutCard({
       ) : (
         <div className="wc-sub">
           {w.exercises.length} exercise{w.exercises.length === 1 ? "" : "s"} · {sets} sets
-          {volume(w)
-            ? ` · ${Math.round(volume(w) / (unit === "kg" ? 2.2046226218 : 1)).toLocaleString()} ${unit} moved`
-            : ""}
+          {top ? ` · ${exName(top.exercise, top.muscle)} ${fmtWeight(top.weight, unit)}×${top.reps}` : ""}
         </div>
       )}
     </button>
