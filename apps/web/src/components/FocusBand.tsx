@@ -61,7 +61,7 @@ export function FocusBand({
       ? `Needs ${act.minMinutes}+ min`
       : room <= 0
         ? "Daily max reached"
-        : `+${earn} XP`;
+        : `+${earn}`;
 
   const pick = (a: FocusActivity) => {
     setErr(null);
@@ -101,7 +101,7 @@ export function FocusBand({
         out.focus.level > f.level
           ? `Focus level ${out.focus.level}`
           : earn
-            ? `+${earn} XP · ${act.name}`
+            ? `+${earn} · ${act.name}`
             : `${act.name} saved`,
     );
     if (ok) {
@@ -145,7 +145,7 @@ export function FocusBand({
           <div className="fxp">
             <div className="fl">
               <span>Focus level</span>
-              <span>{f.level >= R.maxLevel ? "Max" : `${f.intoLevel} / ${R.xpPerLevel} XP`}</span>
+              <span>{f.level >= R.maxLevel ? "Max" : `${f.intoLevel} / ${R.xpPerLevel}`}</span>
             </div>
             {bar(f.intoLevel, R.xpPerLevel)}
           </div>
@@ -158,8 +158,8 @@ export function FocusBand({
           </span>
         </div>
         <p className="frule">
-          4h of work <b>+{R.workDayXp} XP</b> · Training <b>+1 XP per {R.minutesPerXp} min</b>, up to{" "}
-          {R.dailyTrainingXp} a day · {R.xpPerLevel} XP = 1 level
+          4h of work <b>+{R.workDayXp}</b> · Training <b>+1 per {R.minutesPerXp} min</b>, max{" "}
+          {R.dailyTrainingXp} a day · {R.xpPerLevel} = 1 level
         </p>
       </div>
 
@@ -299,12 +299,12 @@ export function FocusBand({
 
 function SessionRow({ s, today, onDelete }: { s: FocusSessionOut; today: string; onDelete: () => void }) {
   const tag = s.xp
-    ? `+${s.xp} XP`
+    ? `+${s.xp}`
     : s.capped
       ? "Daily max"
       : s.minutes < s.minMinutes
         ? `Under ${s.minMinutes} min`
-        : "0 XP";
+        : "+0";
   return (
     <div className="frow">
       <div className="ft">
