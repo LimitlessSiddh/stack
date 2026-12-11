@@ -258,6 +258,19 @@ export function fmtWeight(lb: number, unit: Unit): string {
   return Number.isInteger(v) ? String(v) : v.toFixed(1);
 }
 
+/** Sets as a lifter writes them: "3×10 · 135 lb", one group per run of identical sets. No totals. */
+export function fmtSets(sets: WorkoutSet[], unit: Unit): string {
+  const runs: { n: number; s: WorkoutSet }[] = [];
+  for (const s of sets) {
+    const last = runs.at(-1);
+    if (last && last.s.reps === s.reps && last.s.weight === s.weight) last.n++;
+    else runs.push({ n: 1, s });
+  }
+  return runs
+    .map(({ n, s }) => `${n}×${s.reps}${s.weight ? ` · ${fmtWeight(s.weight, unit)} ${unit}` : ""}`)
+    .join(", ");
+}
+
 /* ---------- maxes ---------- */
 
 /** Estimated one-rep max (Epley). A single is the weight itself. */

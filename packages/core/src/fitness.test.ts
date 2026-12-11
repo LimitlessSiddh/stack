@@ -6,6 +6,7 @@ import {
   e1rm,
   fitnessStats,
   fmtWeight,
+  fmtSets,
   liftHistory,
   liftScore,
   levelOf,
@@ -220,5 +221,14 @@ describe("muscle XP", () => {
     expect(levelOf(1e9)).toBe(100);
     // about 12 hard sets a week for a year lands near level 50
     expect(levelOf(12 * 10 * 52)).toBeGreaterThanOrEqual(49);
+  });
+});
+
+describe("fmtSets", () => {
+  it("groups identical sets and never multiplies weight", () => {
+    const s = (weight: number, reps: number) => ({ weight, reps });
+    expect(fmtSets([s(135, 10), s(135, 10), s(135, 10)], "lb")).toBe("3×10 · 135 lb");
+    expect(fmtSets([s(180, 10), s(180, 10), s(270, 10)], "lb")).toBe("2×10 · 180 lb, 1×10 · 270 lb");
+    expect(fmtSets([s(0, 15), s(0, 15)], "lb")).toBe("2×15");
   });
 });

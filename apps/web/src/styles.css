@@ -2514,6 +2514,11 @@ textarea::placeholder {
   width: 12px;
   height: 12px;
 }
+.wc-sub {
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 2px;
+}
 .wc-ex {
   margin-top: 10px;
   display: grid;

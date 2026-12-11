@@ -6,6 +6,7 @@ import {
   SCORED,
   dateOf,
   exerciseInfo,
+  fmtSets,
   fmtWeight,
   fromUnit,
   nextGoals,
@@ -671,14 +672,18 @@ function WorkoutCard({
         ) : null}
         <span className="wc-d">{today ? ago(w.date, today) : `${w.minutes ? `${w.minutes} min` : ""}`}</span>
       </div>
+      {big ? null : (
+        <div className="wc-sub">
+          {w.exercises.length} exercise{w.exercises.length === 1 ? "" : "s"} ·{" "}
+          {w.exercises.reduce((n, e) => n + e.sets.length, 0)} sets
+        </div>
+      )}
       <div className="wc-ex">
         {w.exercises.map((e, i) => (
           <div key={i} className="wc-row">
             <span>{exName(e.exercise, e.muscle)}</span>
             <span className="sets">
-              {e.sets
-                .map((s) => (s.weight ? `${fmtWeight(s.weight, unit)}×${s.reps}` : `${s.reps}`))
-                .join("  ")}
+              {fmtSets(e.sets, unit)}
             </span>
           </div>
         ))}
