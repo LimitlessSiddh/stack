@@ -122,7 +122,7 @@ export function WorkoutSheet({
       const out = await saveWorkoutApi({ ...built, addToRecord: record && canRecord }, w?.id);
       onSaved(
         out,
-        out.recorded ? "Saved and added to your Record" : w ? "Workout saved" : "Workout logged",
+        out.recorded ? "Saved and counted for the day" : w ? "Workout saved" : "Workout logged",
         out.recorded,
       );
       onClose();
@@ -298,13 +298,13 @@ export function WorkoutSheet({
                 onChange={(e) => setRecord(e.target.checked)}
               />
               {locked
-                ? "Day is locked, Record unchanged"
+                ? "Day is locked, not counted"
                 : Number(minutes) > 0
-                  ? `Add ${minutes} min to Exercise on the Record`
-                  : "Add minutes to count it on the Record"}
+                  ? `Count ${minutes} min toward Exercise`
+                  : "Add minutes to count it for the day"}
             </label>
           ) : (
-            <span className="wrec off">On your Record</span>
+            <span className="wrec off">Counted for the day</span>
           )}
           <button className="btn primary" onClick={save} disabled={busy || !exs.length}>
             {w ? "Save" : "Log workout"}

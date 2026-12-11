@@ -53,10 +53,11 @@ const Brand = () => (
   </div>
 );
 
-type Page = "record" | "plan" | "journey" | "ideas" | "content" | "health";
+type Page = "overview" | "today" | "journey" | "ideas" | "content" | "health";
+/** Old links (#plan, #record) still land on the renamed pages. */
 const pageFromHash = (): Page =>
-  location.hash === "#plan"
-    ? "plan"
+  location.hash === "#today" || location.hash === "#plan"
+    ? "today"
     : location.hash === "#journey"
       ? "journey"
       : location.hash === "#ideas"
@@ -65,7 +66,7 @@ const pageFromHash = (): Page =>
           ? "content"
           : location.hash === "#health"
             ? "health"
-            : "record";
+            : "overview";
 
 /** Which page is open, kept in the URL hash so a refresh stays put. */
 function usePage() {
@@ -77,7 +78,7 @@ function usePage() {
   }, []);
   const setPage = (p: Page) => {
     setPageState(p);
-    history.replaceState(null, "", p === "record" ? location.pathname : `#${p}`);
+    history.replaceState(null, "", p === "overview" ? location.pathname : `#${p}`);
   };
   return { page, setPage };
 }
@@ -166,7 +167,7 @@ export function App() {
   const n = [h.ex, h.work, h.grat].filter(Boolean).length;
   const r = todayDay?.result;
   const goToday = () => {
-    setPage("record");
+    setPage("overview");
     setSelected(null);
     setMonth(null);
   };
@@ -178,18 +179,18 @@ export function App() {
           <Brand />
           <nav className="nav" aria-label="Pages">
             <button
-              className={page === "record" ? "on" : ""}
-              aria-current={page === "record" ? "page" : undefined}
-              onClick={() => setPage("record")}
+              className={page === "overview" ? "on" : ""}
+              aria-current={page === "overview" ? "page" : undefined}
+              onClick={() => setPage("overview")}
             >
-              Record
+              Overview
             </button>
             <button
-              className={page === "plan" ? "on" : ""}
-              aria-current={page === "plan" ? "page" : undefined}
-              onClick={() => setPage("plan")}
+              className={page === "today" ? "on" : ""}
+              aria-current={page === "today" ? "page" : undefined}
+              onClick={() => setPage("today")}
             >
-              Plan
+              Today
             </button>
             <button
               className={page === "journey" ? "on" : ""}
@@ -242,7 +243,7 @@ export function App() {
             </button>
           </div>
         </header>
-        {page === "plan" ? (
+        {page === "today" ? (
           <PlanPage today={today} onSaved={toast.show} />
         ) : page === "journey" ? (
           <JourneyPage onSaved={toast.show} />
@@ -254,7 +255,7 @@ export function App() {
           <HealthPage onSaved={toast.show} />
         ) : (
           <>
-            <NowStrip today={today} onOpen={() => setPage("plan")} onSaved={toast.show} />
+            <NowStrip today={today} onOpen={() => setPage("today")} onSaved={toast.show} />
             <RecordRow s={o.stats} />
             <main className="main">
               <div>
