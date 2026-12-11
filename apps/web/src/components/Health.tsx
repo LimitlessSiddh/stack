@@ -6,6 +6,7 @@ import {
   SCORED,
   dateOf,
   exerciseInfo,
+  fmtSets,
   fmtWeight,
   fromUnit,
   nextGoals,
@@ -629,7 +630,7 @@ function TodayPanel({ data, onOpen }: { data: FitnessOut; onOpen: (s: SheetStart
       {recent.length ? (
         <div className="recent">
           <div className="rh">Recent</div>
-          {recent.slice(0, 3).map((w) => (
+          {recent.slice(0, 2).map((w) => (
             <WorkoutCard
               key={w.id}
               w={w}
@@ -643,17 +644,6 @@ function TodayPanel({ data, onOpen }: { data: FitnessOut; onOpen: (s: SheetStart
       ) : null}
     </>
   );
-}
-
-/** The heaviest set of a workout, as lifted (no multiplying). Ties go to more reps. */
-function topSet(w: Workout) {
-  type Ex = Workout["exercises"][number];
-  let best: { exercise: string; muscle: Ex["muscle"]; weight: number; reps: number } | null = null;
-  for (const e of w.exercises)
-    for (const x of e.sets)
-      if (x.weight && (!best || x.weight > best.weight || (x.weight === best.weight && x.reps > best.reps)))
-        best = { exercise: e.exercise, muscle: e.muscle, weight: x.weight, reps: x.reps };
-  return best;
 }
 
 function WorkoutCard({
@@ -672,7 +662,6 @@ function WorkoutCard({
   onClick: () => void;
 }) {
   const sets = w.exercises.reduce((n, e) => n + e.sets.length, 0);
-  const top = topSet(w);
   return (
     <button className={`wcard${big ? " big" : ""}`} onClick={onClick}>
       <div className="wc-h">
@@ -685,25 +674,19 @@ function WorkoutCard({
         ) : null}
         <span className="wc-d">{today ? ago(w.date, today) : `${w.minutes ? `${w.minutes} min` : ""}`}</span>
       </div>
-      {big ? (
-        <div className="wc-ex">
-          {w.exercises.map((e, i) => (
-            <div key={i} className="wc-row">
-              <span>{exName(e.exercise, e.muscle)}</span>
-              <span className="sets">
-                {e.sets
-                  .map((s) => (s.weight ? `${fmtWeight(s.weight, unit)}×${s.reps}` : `${s.reps}`))
-                  .join("  ")}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : (
+      {big ? null : (
         <div className="wc-sub">
           {w.exercises.length} exercise{w.exercises.length === 1 ? "" : "s"} · {sets} sets
-          {top ? ` · ${exName(top.exercise, top.muscle)} ${fmtWeight(top.weight, unit)}×${top.reps}` : ""}
         </div>
       )}
+      <div className="wc-ex">
+        {w.exercises.map((e, i) => (
+          <div key={i} className="wc-row">
+            <span>{exName(e.exercise, e.muscle)}</span>
+            <span className="sets">{fmtSets(e.sets, unit)}</span>
+          </div>
+        ))}
+      </div>
     </button>
   );
 }
