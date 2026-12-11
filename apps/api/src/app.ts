@@ -31,6 +31,12 @@ import {
   customId,
   fitnessStats,
   focusStats,
+  activityMap,
+  focusActivityProblem,
+  focusCustomId,
+  focusSessionProblem,
+  scoreSessions,
+  FOCUS_ACTIVITIES,
   workoutProblem,
   workoutReports,
   PLAN_KINDS,
@@ -53,6 +59,12 @@ import {
   startDate,
   updateIdea,
   deleteWeighIn,
+  addFocusSession,
+  archiveFocusActivity,
+  deleteFocusSession,
+  listFocusActivities,
+  listFocusSessions,
+  saveFocusActivity,
   deleteWorkout,
   getProfile,
   listWeighIns,
@@ -404,7 +416,18 @@ export function buildApp(opts: AppOptions): FastifyInstance {
       workouts,
       weighIns,
       stats: fitnessStats(workouts, weighIns, profile, today),
-      focus: focusStats(loadDays(db).values(), start, today),
+      ...focusOut(today, start),
+    };
+  };
+
+  /** Focus: the stat, the quick options (built-in + your own) and recent sessions with what each earned. */
+  const focusOut = (today: string, start: string) => {
+    const custom = listFocusActivities(db, { archived: true });
+    const sessions = listFocusSessions(db);
+    return {
+      focus: focusStats(loadDays(db).values(), start, today, sessions, custom),
+      focusActivities: [...FOCUS_ACTIVITIES, ...custom.filter((a) => !a.archived)],
+      focusSessions: scoreSessions(sessions, custom, start, today).slice(0, 30),
     };
   };
 
@@ -489,6 +512,50 @@ export function buildApp(opts: AppOptions): FastifyInstance {
 
   app.delete<{ Params: { date: string } }>("/api/fitness/weigh-ins/:date", async (req, reply) => {
     if (!deleteWeighIn(db, req.params.date)) return reply.code(404).send({ error: "No weigh-in that day." });
+    return fitnessOut();
+  });
+
+  /* ---------- focus training: Health only, never changes a day's result ---------- */
+
+  const FocusSessionSchema = z.object({
+    date: z.string().optional(),
+    activity: z.string().max(60),
+    minutes: z.number(),
+  });
+  app.post("/api/fitness/focus/sessions", async (req, reply) => {
+    const { today } = ctx();
+    const body = FocusSessionSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "That session doesn't look right." });
+    const s = { ...body.data, date: body.data.date ?? today };
+    if (!isDateKey(s.date)) return reply.code(400).send({ error: "That isn't a real date." });
+    const acts = activityMap(listFocusActivities(db));
+    const bad = focusSessionProblem(s, today, acts);
+    if (bad) return reply.code(400).send({ error: bad });
+    const id = addFocusSession(db, s);
+    return { id, ...fitnessOut() };
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/fitness/focus/sessions/:id", async (req, reply) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || !deleteFocusSession(db, id))
+      return reply.code(404).send({ error: "That session is gone." });
+    return fitnessOut();
+  });
+
+  app.post("/api/fitness/focus/activities", async (req, reply) => {
+    const body = z.object({ name: z.string().max(200), minMinutes: z.number() }).safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "That activity doesn't look right." });
+    const bad = focusActivityProblem(body.data, listFocusActivities(db));
+    if (bad) return reply.code(400).send({ error: bad });
+    const name = body.data.name.trim().replace(/\s+/g, " ");
+    const id = focusCustomId(name);
+    saveFocusActivity(db, { id, name, minMinutes: body.data.minMinutes });
+    return { id, ...fitnessOut() };
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/fitness/focus/activities/:id", async (req, reply) => {
+    if (!archiveFocusActivity(db, req.params.id))
+      return reply.code(404).send({ error: "That activity is gone." });
     return fitnessOut();
   });
 

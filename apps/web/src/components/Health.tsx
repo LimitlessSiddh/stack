@@ -30,6 +30,7 @@ import {
 } from "../api.js";
 import { MONTHS } from "../format.js";
 import { BodyFigure } from "./BodyFigure.js";
+import { FocusBand } from "./FocusBand.js";
 import { WorkoutSheet, type SheetStart } from "./WorkoutSheet.js";
 
 const short = (key: string) => {
@@ -134,6 +135,7 @@ export function HealthPage({ onSaved }: { onSaved: (msg: string) => void }) {
           <TodayPanel data={data} onOpen={setSheet} />
         </aside>
       </main>
+      <FocusBand data={data} onDone={(out, msg) => done(out, msg)} />
       <section className="hlow">
         <Progress s={s} weighIns={data.weighIns} unit={unit} id={chartId} onPick={setChart} />
         <aside className="panel">
@@ -244,20 +246,23 @@ function Bar({ v, tone }: { v: number; tone?: string }) {
   );
 }
 
-/** Focus: one level for every day with 4+ hours of work. Green once today has levelled up. */
+/** Focus: grows with 4h work days and focus training (10 XP a level). Green once today has earned XP. */
 function FocusRow({ f }: { f: FocusState }) {
   const flag = f.today
-    ? "+1 today"
-    : f.todayHours > 0
-      ? `${f.todayHours} of ${RULES.workHours}h today`
-      : f.streak > 1
-        ? `${f.streak}-day streak`
-        : `${RULES.workHours}h of work = +1`;
+    ? `+1 today${f.todayTraining ? ` · +${f.todayTraining} XP` : ""}`
+    : f.todayTraining
+      ? `+${f.todayTraining} XP today`
+      : f.todayHours > 0
+        ? `${f.todayHours} of ${RULES.workHours}h today`
+        : f.streak > 1
+          ? `${f.streak}-day streak`
+          : `${RULES.workHours}h of work = +1`;
+  const fresh = f.todayXp > 0;
   return (
     <div className={`srow static focus${f.today ? " up" : ""}`}>
       <span className="sname">Focus</span>
-      <span className={`sflag ${f.today ? "fresh" : ""}`}>{flag}</span>
-      <Bar v={f.level} tone={f.today ? "fresh" : ""} />
+      <span className={`sflag ${fresh ? "fresh" : ""}`}>{flag}</span>
+      <Bar v={f.level + f.intoLevel / 10} tone={fresh ? "fresh" : ""} />
       <b className="sval">{f.level}</b>
     </div>
   );

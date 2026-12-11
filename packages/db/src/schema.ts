@@ -156,3 +156,28 @@ export const planBlocks = sqliteTable(
   },
   (t) => [index("plan_blocks_date").on(t.date)],
 );
+
+/** Your own focus activities (the built-in ones live in packages/core FOCUS_ACTIVITIES). Removed ones are archived, not deleted. */
+export const focusActivities = sqliteTable("focus_activities", {
+  /** "c:<name>" */
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  /** a session shorter than this earns no XP */
+  minMinutes: integer("min_minutes").notNull(),
+  archived: integer("archived", { mode: "boolean" }).notNull().default(false),
+  createdAt: text("created_at").notNull(),
+});
+
+/** Focus training sessions on the Health page. Kept apart from `days`: they never change a day's result. */
+export const focusSessions = sqliteTable(
+  "focus_sessions",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    date: text("date").notNull(),
+    /** a built-in id ("reading") or "c:<name>" */
+    activity: text("activity").notNull(),
+    minutes: integer("minutes").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("focus_sessions_date").on(t.date)],
+);
