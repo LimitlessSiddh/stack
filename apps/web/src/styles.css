@@ -4860,7 +4860,7 @@ button.bc:active {
   margin-top: auto;
 }
 .wpane > :nth-last-child(2) {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 /* recent focus sessions on one line too, matching recent workouts */
 .hrail .fhist .frow {
@@ -4880,4 +4880,66 @@ button.bc:active {
   .rpane[hidden] {
     display: none;
   }
+}
+
+/* the Workout tab fills the Focus tab's height and never grows the row */
+.wc-more {
+  font-size: 13px;
+  color: var(--mute);
+}
+.wc-top {
+  min-width: 0;
+  font-size: 13px;
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wc-top + .wc-d {
+  flex: none;
+}
+.recent .wcard {
+  padding: 14px 0;
+}
+@media (min-width: 1181px) {
+  .hrail {
+    display: flex;
+    flex-direction: column;
+  }
+  .rpanes {
+    flex: 1;
+    position: relative;
+  }
+  .rpane.wpane {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+}
+.wpane .wcard.big {
+  padding: 14px 16px;
+  margin-bottom: 0;
+}
+.wpane .recent {
+  margin-top: 20px;
+}
+.wpane .recent .wcard {
+  padding: 11px 0;
+}
+.wpane > .ph {
+  margin-bottom: 16px;
+}
+/* Workout tab boxes use the Focus tiles' look: plain background, thin outline */
+.wpane .wcard.big,
+.wpane > .weigh {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: 12px;
+}
+.wpane .wcard.big {
+  transition: box-shadow 0.15s;
+}
+.wpane .wcard.big:hover {
+  box-shadow: inset 0 0 0 1px var(--faint);
 }
