@@ -132,6 +132,7 @@ describe("journey api", () => {
         title: "4 and 3, fell off on the weekend",
         good: "Won Mon to Thu.",
         bad: "Weekend fell off.",
+        tips: ["Plan the weekend"],
         themes: ["Stack"],
         shipped: ["Vault"],
       },
@@ -141,6 +142,7 @@ describe("journey api", () => {
     const w1 = r.weeks[1];
     expect(w1.recap.title).toBe("4 and 3, fell off on the weekend");
     expect([w1.recap.good, w1.recap.bad]).toEqual(["Won Mon to Thu.", "Weekend fell off."]);
+    expect(w1.recap.tips).toEqual(["Plan the weekend"]);
     expect(w1.report.raw).toBe(REPORT.raw);
     expect(r.weeks[0].recap).toBeNull();
     expect(r.shipped).toBe(1);

@@ -3,6 +3,7 @@ CREATE TABLE `week_recaps` (
 	`title` text NOT NULL,
 	`good` text NOT NULL,
 	`bad` text NOT NULL,
+	`tips` text DEFAULT '[]' NOT NULL,
 	`themes` text DEFAULT '[]' NOT NULL,
 	`shipped` text DEFAULT '[]' NOT NULL,
 	`hash` text DEFAULT '' NOT NULL,

@@ -227,6 +227,7 @@ export const weekRecaps = sqliteTable("week_recaps", {
   /** what didn't, same voice */
   bad: text("bad").notNull(),
   /** JSON arrays of strings */
+  tips: text("tips").notNull().default("[]"),
   themes: text("themes").notNull().default("[]"),
   shipped: text("shipped").notNull().default("[]"),
   hash: text("hash").notNull().default(""),

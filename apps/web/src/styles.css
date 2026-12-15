@@ -4669,6 +4669,34 @@ button.bc:active {
   margin: 0;
   font-size: 18px;
 }
+.jr-tips {
+  margin-bottom: 40px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background: var(--fill);
+}
+.jr-tips h2 {
+  margin: 0 0 12px;
+}
+.jr-tips ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.jr-tips li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.jr-tips li svg {
+  flex: none;
+  position: relative;
+  top: 2px;
+}
 .jr-mark {
   width: 8px;
   height: 8px;

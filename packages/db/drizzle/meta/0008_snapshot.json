@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "bca01d72-570a-467d-92ce-00ca53f9f191",
+  "id": "7b761336-8451-44df-ad5b-a57babb3687a",
   "prevId": "e5cbda02-7c1b-4b6f-9e26-cfa8c7950f9b",
   "tables": {
     "days": {
@@ -732,6 +732,14 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "tips": {
+          "name": "tips",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'[]'"
         },
         "themes": {
           "name": "themes",

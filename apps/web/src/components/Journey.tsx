@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Moon } from "lucide-react";
+import { ArrowRight, Check, Moon } from "lucide-react";
 import { weekRange, type DayResult, type JourneyWeek, type OpenItem } from "@stack/core";
 import { ApiError, useJourney, useTickJourneyItem } from "../api.js";
 import { Ico } from "./Ideas.js";
@@ -136,6 +136,19 @@ function Week({ w }: { w: JourneyWeek }) {
               <p className="jr-summary">{r.bad}</p>
             </section>
           </div>
+          {r.tips.length > 0 && (
+            <section className="jr-tips">
+              <h2 className="jr-lbl">Next week</h2>
+              <ul>
+                {r.tips.map((t) => (
+                  <li key={t}>
+                    <ArrowRight className="i s" strokeWidth={2.2} aria-hidden />
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {(r.themes.length > 0 || r.shipped.length > 0) && (
             <div className="jr-cols">
               <section>
