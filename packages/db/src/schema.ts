@@ -214,3 +214,23 @@ export const journeyItems = sqliteTable(
   },
   (t) => [index("journey_items_week").on(t.week)],
 );
+
+/**
+ * The Sunday-night weekly recap, one per week (keyed by Monday). Written by Claude from the week's days
+ * and Claude Code work. `hash` fingerprints the week's days, so a changed day means write it again.
+ */
+export const weekRecaps = sqliteTable("week_recaps", {
+  week: text("week").primaryKey(),
+  title: text("title").notNull(),
+  /** what went well, a few sentences in Siddh's voice */
+  good: text("good").notNull(),
+  /** what didn't, same voice */
+  bad: text("bad").notNull(),
+  /** JSON arrays of strings */
+  tips: text("tips").notNull().default("[]"),
+  themes: text("themes").notNull().default("[]"),
+  shipped: text("shipped").notNull().default("[]"),
+  hash: text("hash").notNull().default(""),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});

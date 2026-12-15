@@ -8,8 +8,8 @@ import { REPO_ROOT } from "@stack/db";
  * Background jobs on the Mac, run by launchd (built into macOS, free).
  *
  * - app: keeps Stack running at http://localhost:8788, starts at login, restarts if it stops.
- * - nightly: 11:30 PM and 4:10 AM, and at login. Writes Claude's summaries for days that changed and backs up
- *   the database. launchd runs a missed time when the Mac wakes, so a Mac asleep at 11:30 catches up.
+ * - nightly: 11:30 PM and 4:10 AM, and at login. Writes Claude's summaries for days that changed, the weekly
+ *   recap on Sunday night (recap.ts), and backs up the database. launchd runs a missed time when the Mac wakes, so a Mac asleep at 11:30 catches up.
  * - lastcall: 8 PM and 11 PM. Tells your phone what's left to win today (see lastcall.ts).
  */
 export const LABEL_PREFIX = "com.stack";

@@ -63,6 +63,7 @@ import {
   deleteJourney,
   getJourney,
   listJourney,
+  listRecaps,
   saveJourney,
   setJourneyItemDone,
   addIdea,
@@ -612,12 +613,13 @@ export function buildApp(opts: AppOptions): FastifyInstance {
   const journeyOut = () => {
     const { today, start } = ctx();
     const reports = listJourney(db);
+    const recaps = listRecaps(db);
     return {
       today,
       start,
-      weeks: journeyWeeks(loadDays(db), reports, start, today),
+      weeks: journeyWeeks(loadDays(db), reports, start, today, recaps),
       open: openItems(reports, start),
-      shipped: shippedCount(reports),
+      shipped: shippedCount(recaps),
       rules: JOURNEY_RULES,
     };
   };

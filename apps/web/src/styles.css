@@ -4644,14 +4644,74 @@ button.bc:active {
 .jr-segs i.on {
   background: var(--ink);
 }
-.jr-sum,
-.jr-raw {
+.jr-sum {
   animation: jr-rise 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @keyframes jr-rise {
   from {
     opacity: 0;
     transform: translateY(4px);
+  }
+}
+.jr-gb {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px;
+  margin-bottom: 40px;
+}
+.jr-gb h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.jr-gb .jr-summary {
+  margin: 0;
+  font-size: 18px;
+}
+.jr-tips {
+  margin-bottom: 40px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background: var(--fill);
+}
+.jr-tips h2 {
+  margin: 0 0 12px;
+}
+.jr-tips ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.jr-tips li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.jr-tips li svg {
+  flex: none;
+  position: relative;
+  top: 2px;
+}
+.jr-mark {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.jr-mark.w {
+  background: var(--win);
+}
+.jr-mark.l {
+  background: var(--loss);
+}
+@media (max-width: 720px) {
+  .jr-gb {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
   }
 }
 .jr-summary {
@@ -4708,16 +4768,6 @@ button.bc:active {
 }
 .jr-list .ok {
   color: var(--win);
-}
-.jr-raw {
-  margin: 0;
-  padding: 24px 28px;
-  border-radius: 16px;
-  background: var(--fill);
-  font-size: 17px;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  max-width: 62ch;
 }
 .jr-empty p {
   margin: 0 0 8px;
@@ -4857,7 +4907,6 @@ button.bc:active {
 }
 @media (prefers-reduced-motion: reduce) {
   .jr-sum,
-  .jr-raw,
   .jr-obj.done .jr-box svg {
     animation: none;
   }

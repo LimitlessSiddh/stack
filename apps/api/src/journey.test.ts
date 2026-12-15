@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { openDb, setSetting } from "@stack/db";
+import { openDb, saveRecap, setSetting } from "@stack/db";
 import { buildApp } from "./app.js";
 
 const REPORT = {
@@ -55,7 +55,8 @@ describe("journey api", () => {
       "Chest to level 5",
     ]);
     expect(r.json().open).toHaveLength(2);
-    expect(r.json().shipped).toBe(2);
+    // shipped counts the Sunday recaps now, not hand-sent reports
+    expect(r.json().shipped).toBe(0);
   });
 
   it("shows the week's record and work hours from the Record", async () => {
@@ -119,5 +120,32 @@ describe("journey api", () => {
     const r = await app.inject({ method: "PATCH", url: "/api/journey/items/999", payload: { done: true } });
     expect(r.json().error).toBe("That item is gone.");
     expect((await app.inject({ method: "DELETE", url: "/api/journey/2026-12-07" })).statusCode).toBe(404);
+  });
+
+  it("shows the Sunday recap as the week's summary and keeps an old report apart", async () => {
+    const { app, db } = setup();
+    await put(app, "2026-12-07", REPORT);
+    saveRecap(
+      db,
+      "2026-12-07",
+      {
+        title: "4 and 3, fell off on the weekend",
+        good: "Won Mon to Thu.",
+        bad: "Weekend fell off.",
+        tips: ["Plan the weekend"],
+        themes: ["Stack"],
+        shipped: ["Vault"],
+      },
+      "h",
+    );
+    const r = (await app.inject("/api/journey")).json();
+    const w1 = r.weeks[1];
+    expect(w1.recap.title).toBe("4 and 3, fell off on the weekend");
+    expect([w1.recap.good, w1.recap.bad]).toEqual(["Won Mon to Thu.", "Weekend fell off."]);
+    expect(w1.recap.tips).toEqual(["Plan the weekend"]);
+    expect(w1.report.raw).toBe(REPORT.raw);
+    expect(r.weeks[0].recap).toBeNull();
+    expect(r.shipped).toBe(1);
+    expect(r.open).toHaveLength(2);
   });
 });

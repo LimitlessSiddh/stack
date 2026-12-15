@@ -57,6 +57,13 @@
       "when": 1797294421906,
       "tag": "0007_monday_weeks",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797298628001,
+      "tag": "0008_weekly_recaps",
+      "breakpoints": true
     }
   ]
 }

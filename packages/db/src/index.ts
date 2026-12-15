@@ -23,7 +23,13 @@ import {
   type Workout,
   type WorkoutExercise,
 } from "@stack/core";
-import { mergeOpen, type JourneyInput, type JourneyReport } from "@stack/core";
+import {
+  mergeOpen,
+  type JourneyInput,
+  type JourneyReport,
+  type RecapText,
+  type WeekRecap,
+} from "@stack/core";
 import * as schema from "./schema.js";
 
 export * from "./schema.js";
@@ -606,4 +612,48 @@ export function setJourneyItemDone(db: Db, id: number, done: boolean): string | 
 
 export function deleteJourney(db: Db, week: string): boolean {
   return db.delete(schema.journeyWeeks).where(eq(schema.journeyWeeks.week, week)).run().changes > 0;
+}
+
+/* ---------- weekly recap ---------- */
+
+const recapOut = (r: typeof schema.weekRecaps.$inferSelect): WeekRecap & { hash: string } => ({
+  week: r.week,
+  title: r.title,
+  good: r.good,
+  bad: r.bad,
+  tips: parseList(r.tips),
+  themes: parseList(r.themes),
+  shipped: parseList(r.shipped),
+  hash: r.hash,
+  createdAt: r.createdAt,
+  updatedAt: r.updatedAt,
+});
+
+/** Every recap, newest first. */
+export function listRecaps(db: Db): (WeekRecap & { hash: string })[] {
+  return db.select().from(schema.weekRecaps).orderBy(desc(schema.weekRecaps.week)).all().map(recapOut);
+}
+
+export function getRecap(db: Db, week: string): (WeekRecap & { hash: string }) | undefined {
+  const r = db.select().from(schema.weekRecaps).where(eq(schema.weekRecaps.week, week)).get();
+  return r ? recapOut(r) : undefined;
+}
+
+/** Save a week's recap, replacing any earlier one. */
+export function saveRecap(db: Db, week: string, t: RecapText, hash: string): void {
+  const updatedAt = nowIso();
+  const row = {
+    title: t.title,
+    good: t.good,
+    bad: t.bad,
+    tips: JSON.stringify(t.tips),
+    themes: JSON.stringify(t.themes),
+    shipped: JSON.stringify(t.shipped),
+    hash,
+    updatedAt,
+  };
+  db.insert(schema.weekRecaps)
+    .values({ week, ...row, createdAt: updatedAt })
+    .onConflictDoUpdate({ target: schema.weekRecaps.week, set: row })
+    .run();
 }

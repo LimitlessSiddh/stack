@@ -3,9 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Background jobs on the Mac: Claude's nightly summary, Last call phone alerts, database backups and the launchd schedule.",
+  "description": "Background jobs on the Mac: Claude's nightly summary and Sunday weekly recap, Last call phone alerts, database backups and the launchd schedule.",
   "scripts": {
     "summary": "tsx src/cli.ts summary",
+    "recap": "tsx src/cli.ts recap",
     "nightly": "tsx src/cli.ts nightly",
     "backup": "tsx src/cli.ts backup",
     "schedule": "tsx src/cli.ts schedule",

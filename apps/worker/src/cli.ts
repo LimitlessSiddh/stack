@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { isDateKey, logicalToday } from "@stack/core";
+import { isDateKey, isWeekKey, logicalToday } from "@stack/core";
 import { eq, jobRuns, lastRun, openDb, schema } from "@stack/db";
 import { backup } from "./backup.js";
 import { defaultPaths, install, notify, remove, restartApp, status, trimLog } from "./schedule.js";
 import { NTFY_SERVER, ensureTopic, runLastCall } from "./lastcall.js";
+import { writeRecaps } from "./recap.js";
 import { writeSummaries } from "./summary.js";
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -36,6 +37,19 @@ async function nightly() {
     notes.push(`summaries failed: ${(e as Error).message}`);
   }
   try {
+    // after the day summaries, so Sunday's own bullets are in the week's recap
+    const r = await writeRecaps(db);
+    if (r.written.length) notes.push(`recap ${r.written.join(", ")}`);
+    if (r.problem) {
+      ok = false;
+      notes.push(`recap: ${r.problem}`);
+      if (scheduled) notify("Stack", `Weekly recap didn't write: ${r.problem}`);
+    }
+  } catch (e) {
+    ok = false;
+    notes.push(`recap failed: ${(e as Error).message}`);
+  }
+  try {
     notes.push(`backup ${await backup(db)}`);
   } catch (e) {
     ok = false;
@@ -65,6 +79,18 @@ async function main() {
           ? run.written.map((w) => `${w.date}: ${w.source}`).join("\n")
           : "Nothing to write.",
       );
+      if (run.problem) console.log(`Problem: ${run.problem}`);
+      return;
+    }
+    case "recap": {
+      const db = openDb();
+      const week = rest.find(isDateKey);
+      if (week && !isWeekKey(week)) return console.log("Use the week's Monday, YYYY-MM-DD.");
+      const run = await writeRecaps(db, {
+        weeks: week ? [week] : undefined,
+        force: rest.includes("--force"),
+      });
+      console.log(run.written.length ? `Wrote ${run.written.join(", ")}` : "Nothing to write.");
       if (run.problem) console.log(`Problem: ${run.problem}`);
       return;
     }
@@ -129,7 +155,7 @@ async function main() {
     }
     default:
       console.log(
-        "Commands: nightly | summary [YYYY-MM-DD] [--force] | backup | lastcall [setup|test] | schedule [install|remove|restart|status] | health",
+        "Commands: nightly | summary [YYYY-MM-DD] [--force] | recap [Monday] [--force] | backup | lastcall [setup|test] | schedule [install|remove|restart|status] | health",
       );
   }
 }
