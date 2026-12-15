@@ -132,8 +132,10 @@ export function recapPrompt(f: RecapFacts): string {
     '  "themes": ["2 to 6 things he worked on, 1 to 4 words each"],',
     '  "shipped": ["things finished or merged this week, short, only if the facts show it"],',
     `  "title": "written LAST, after good and bad: his title for the week, under ${JOURNEY_RULES.maxTitle} characters,`,
-    "  no quotes. It must match what good and bad say: if the week was mixed, show both sides; if it was mostly",
-    '  good or mostly bad, say that. Never name something the good or bad text does not mention."',
+    "  no quotes. Name the 1 to 3 specific things he worked on or built that week, the real project and feature",
+    "  names (made-up example of the shape: Shipped the podcast page and studied for the bio exam). Not the win/loss record, no numbers of days won or",
+    '  lost, no vague words like solid week or grind. It must match what good and bad say and name only things they mention."',
+
     "}",
   ];
   const fixed = head.join("\n").length + tail.join("\n").length;
