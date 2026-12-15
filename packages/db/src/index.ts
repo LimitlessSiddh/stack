@@ -9,7 +9,12 @@ import {
   DEFAULT_PROFILE,
   syncStage,
   type DayLog,
+<<<<<<< HEAD
   type RunningTimer,
+=======
+  type Nudge,
+  type NudgePick,
+>>>>>>> 4d9f32d (Add the weekly Idea to Making pick: rules, storage, job and API)
   type Entry,
   type FitnessProfile,
   type FocusActivity,
@@ -669,5 +674,41 @@ export function saveRecap(db: Db, week: string, t: RecapText, hash: string): voi
   db.insert(schema.weekRecaps)
     .values({ week, ...row, createdAt: updatedAt })
     .onConflictDoUpdate({ target: schema.weekRecaps.week, set: row })
+    .run();
+}
+
+/* ---------- Idea to Making nudge ---------- */
+
+export function getNudge(db: Db, week: string): Nudge | undefined {
+  const r = db.select().from(schema.ideaNudges).where(eq(schema.ideaNudges.week, week)).get();
+  return r
+    ? {
+        week: r.week,
+        picks: JSON.parse(r.picks) as NudgePick[],
+        index: r.idx,
+        status: r.status,
+        source: r.source,
+      }
+    : undefined;
+}
+
+/** Save a week's picks fresh (open, first pick showing). */
+export function saveNudge(db: Db, week: string, picks: NudgePick[], source: Nudge["source"]): void {
+  const now = nowIso();
+  const row = { picks: JSON.stringify(picks), idx: 0, status: "open" as const, source, updatedAt: now };
+  db.insert(schema.ideaNudges)
+    .values({ week, ...row, createdAt: now })
+    .onConflictDoUpdate({ target: schema.ideaNudges.week, set: row })
+    .run();
+}
+
+export function setNudge(db: Db, week: string, patch: { index?: number; status?: Nudge["status"] }): void {
+  db.update(schema.ideaNudges)
+    .set({
+      ...(patch.index !== undefined ? { idx: patch.index } : {}),
+      ...(patch.status ? { status: patch.status } : {}),
+      updatedAt: nowIso(),
+    })
+    .where(eq(schema.ideaNudges.week, week))
     .run();
 }

@@ -14,6 +14,7 @@
     "build": "pnpm --filter @stack/web build",
     "summary": "pnpm --filter @stack/worker run summary",
     "recap": "pnpm --filter @stack/worker run recap",
+    "nudge": "pnpm --filter @stack/worker run nudge",
     "nightly": "pnpm --filter @stack/worker run nightly",
     "backup": "pnpm --filter @stack/worker run backup",
     "lastcall": "pnpm --filter @stack/worker run lastcall",

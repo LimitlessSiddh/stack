@@ -7,6 +7,7 @@
   "scripts": {
     "summary": "tsx src/cli.ts summary",
     "recap": "tsx src/cli.ts recap",
+    "nudge": "tsx src/cli.ts nudge",
     "nightly": "tsx src/cli.ts nightly",
     "backup": "tsx src/cli.ts backup",
     "schedule": "tsx src/cli.ts schedule",

@@ -234,3 +234,19 @@ export const weekRecaps = sqliteTable("week_recaps", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
+
+/**
+ * The weekly Idea to Making nudge, one per week (keyed by Monday). `picks` is a JSON array of
+ * { ideaId, step }, best first; `idx` is the one showing (Swap moves it on).
+ */
+export const ideaNudges = sqliteTable("idea_nudges", {
+  week: text("week").primaryKey(),
+  picks: text("picks").notNull(),
+  idx: integer("idx").notNull().default(0),
+  status: text("status", { enum: ["open", "accepted", "skipped"] })
+    .notNull()
+    .default("open"),
+  source: text("source", { enum: ["claude", "auto"] }).notNull(),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
