@@ -126,6 +126,21 @@ export const patchIdea = (id: number, patch: IdeaPatch) =>
 export const dropIdea = (id: number) => call<{ ok: true }>(`/api/ideas/${id}`, { method: "DELETE" });
 
 /** After an idea changes: refresh the Ideas and Content pages and the open day. The record never changes. */
+/* ---------- Idea to Making nudge ---------- */
+
+export interface NudgeOut {
+  week: string;
+  status: "open" | "accepted" | "skipped";
+  source: "claude" | "auto";
+  idea: Idea | null;
+  step: string | null;
+  left: number;
+}
+export const useNudge = () =>
+  useQuery({ queryKey: ["nudge"], queryFn: () => call<{ nudge: NudgeOut | null }>("/api/nudge") });
+export const nudgeAct = (what: "accept" | "swap" | "skip" | "reopen") =>
+  call<{ nudge: NudgeOut | null }>(`/api/nudge/${what}`, { method: "POST" });
+
 export function useRefreshIdeas() {
   const qc = useQueryClient();
   return () => {
