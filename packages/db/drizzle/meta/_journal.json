@@ -57,6 +57,13 @@
       "when": 1797294421906,
       "tag": "0007_monday_weeks",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797296279633,
+      "tag": "0008_sweet_wilson_fisk",
+      "breakpoints": true
     }
   ]
 }

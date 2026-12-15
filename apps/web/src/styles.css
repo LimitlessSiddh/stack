@@ -4644,8 +4644,7 @@ button.bc:active {
 .jr-segs i.on {
   background: var(--ink);
 }
-.jr-sum,
-.jr-raw {
+.jr-sum {
   animation: jr-rise 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @keyframes jr-rise {
@@ -4653,6 +4652,10 @@ button.bc:active {
     opacity: 0;
     transform: translateY(4px);
   }
+}
+.jr-sum > .jr-lbl {
+  display: block;
+  margin-bottom: 12px;
 }
 .jr-summary {
   margin: 0 0 40px;
@@ -4708,16 +4711,6 @@ button.bc:active {
 }
 .jr-list .ok {
   color: var(--win);
-}
-.jr-raw {
-  margin: 0;
-  padding: 24px 28px;
-  border-radius: 16px;
-  background: var(--fill);
-  font-size: 17px;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  max-width: 62ch;
 }
 .jr-empty p {
   margin: 0 0 8px;
@@ -4857,7 +4850,6 @@ button.bc:active {
 }
 @media (prefers-reduced-motion: reduce) {
   .jr-sum,
-  .jr-raw,
   .jr-obj.done .jr-box svg {
     animation: none;
   }

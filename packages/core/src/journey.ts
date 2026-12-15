@@ -9,6 +9,7 @@
 import { addDays, dateOf, isDateKey, weekStart } from "./dates.js";
 import { totals } from "./rules.js";
 import { dayViews, weekRecord } from "./stats.js";
+import type { WeekRecap } from "./recap.js";
 import type { DayLog, DayResult } from "./types.js";
 
 export const JOURNEY_RULES = {
@@ -82,6 +83,9 @@ export interface JourneyWeek {
   /** each day's result, Monday to Sunday */
   days: DayResult[];
   effort: WeekEffort;
+  /** the Sunday-night recap (title, summary, worked on, shipped) */
+  recap: WeekRecap | null;
+  /** an older report Siddh sent by hand; kept, not shown as the week's summary */
   report: JourneyReport | null;
 }
 
@@ -211,11 +215,13 @@ export function journeyWeeks(
   reports: readonly JourneyReport[],
   start: string,
   today: string,
+  recaps: readonly WeekRecap[] = [],
 ): JourneyWeek[] {
   const first = weekStart(start);
   const last = weekStart(today);
   if (first > last) return [];
   const byWeek = new Map(reports.map((r) => [r.week, r]));
+  const recapOf = new Map(recaps.map((r) => [r.week, r]));
   const out: JourneyWeek[] = [];
   for (let w = last; w >= first; w = addDays(w, -7)) {
     out.push({
@@ -226,6 +232,7 @@ export function journeyWeeks(
       current: w === last,
       days: dayViews(logs, start, today, w, addDays(w, 6)).map((v) => v.result),
       effort: weekEffort(logs, start, today, w),
+      recap: recapOf.get(w) ?? null,
       report: byWeek.get(w) ?? null,
     });
   }
@@ -249,6 +256,6 @@ export function openItems(reports: readonly JourneyReport[], start: string): Ope
     );
 }
 
-/** Shipped items across all reports. */
-export const shippedCount = (reports: readonly JourneyReport[]): number =>
+/** Shipped items across all recaps. */
+export const shippedCount = (reports: readonly { shipped: readonly string[] }[]): number =>
   reports.reduce((n, r) => n + r.shipped.length, 0);

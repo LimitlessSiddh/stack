@@ -13,6 +13,7 @@
     "start": "pnpm --filter @stack/web build && pnpm --filter @stack/api start",
     "build": "pnpm --filter @stack/web build",
     "summary": "pnpm --filter @stack/worker run summary",
+    "recap": "pnpm --filter @stack/worker run recap",
     "nightly": "pnpm --filter @stack/worker run nightly",
     "backup": "pnpm --filter @stack/worker run backup",
     "lastcall": "pnpm --filter @stack/worker run lastcall",

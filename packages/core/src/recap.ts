@@ -1,0 +1,178 @@
+/**
+ * The weekly recap: written by Claude every Sunday night from two things only.
+ *   1. What Stack recorded each day that week (pillars, diary, nightly bullets, ideas, workouts, focus).
+ *   2. The work Siddh did with Claude that week (Claude Code sessions on the Mac and the PRs they opened).
+ * The week's record and hours are decided in code (journey.ts weekEffort) and handed to Claude as fixed
+ * facts. The recap is words only.
+ */
+import { addDays, dateOf, weekStart } from "./dates.js";
+import { JOURNEY_RULES, weekLabel, weekRange, type WeekEffort } from "./journey.js";
+import { factBullets } from "./summary.js";
+import type { DayLog, DayResult } from "./types.js";
+
+/** A saved recap. Same shape the Journey page already shows: title, summary, worked on, shipped. */
+export interface WeekRecap {
+  /** the week's Monday */
+  week: string;
+  title: string;
+  summary: string;
+  themes: string[];
+  shipped: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type RecapText = Pick<WeekRecap, "title" | "summary" | "themes" | "shipped">;
+
+export interface RecapDay {
+  log: DayLog | undefined;
+  date: string;
+  result: DayResult;
+  ideas: string[];
+  workouts: string[];
+  focus: string[];
+}
+
+/** One Claude Code session (or project thread) that week, read from the Mac's local transcripts. */
+export interface ClaudeSession {
+  /** the folder it ran in, e.g. "stack" */
+  project: string;
+  /** days it was active, YYYY-MM-DD */
+  days: string[];
+  minutes: number;
+  /** the task it was given (a project thread's brief), when there is one */
+  task: string;
+  /** what Siddh typed, word for word, oldest first */
+  said: string[];
+  prs: { url: string; title: string; merged: boolean }[];
+}
+
+export interface RecapFacts {
+  week: string;
+  effort: WeekEffort;
+  days: RecapDay[];
+  work: ClaudeSession[];
+}
+
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const cut = (s: string, n: number) => {
+  const t = s.replace(/\s+/g, " ").trim();
+  return t.length > n ? `${t.slice(0, n - 1)}…` : t;
+};
+const RESULT: Partial<Record<DayResult, string>> = {
+  won: "WON",
+  lost: "LOST",
+  nolog: "LOST (nothing logged)",
+  rest: "REST DAY",
+  live: "in progress",
+  before: "before the journey started",
+};
+
+// ponytail: hard cap so a huge week can't blow past the CLI's argument limit; trims Claude work first
+const MAX_PROMPT = 60_000;
+
+function dayBlock(d: RecapDay): string[] {
+  const out = [`${DOW[dateOf(d.date).getDay()]} ${d.date}: ${RESULT[d.result] ?? d.result}`];
+  if (d.log) {
+    out.push(...factBullets(d.log).map((b) => `  - ${b}`));
+    if (d.log.diary.trim()) out.push(`  - Diary (his words): """${cut(d.log.diary, 1500)}"""`);
+    if (d.log.summary?.length) out.push(`  - Nightly summary: ${d.log.summary.join(" ")}`);
+  }
+  for (const w of d.workouts) out.push(`  - Workout: ${w}`);
+  for (const f of d.focus) out.push(`  - Focus: ${f}`);
+  for (const i of d.ideas) out.push(`  - Idea saved: ${cut(i, 200)}`);
+  return out;
+}
+
+function sessionBlock(s: ClaudeSession): string[] {
+  const out = [`- [${s.project}] ${s.days.map((d) => DOW[dateOf(d).getDay()]).join("/")}, ~${s.minutes} min`];
+  if (s.task) out.push(`  Task: ${cut(s.task, 300)}`);
+  for (const q of s.said.slice(0, 4)) out.push(`  Siddh: "${cut(q, 200)}"`);
+  for (const p of s.prs) out.push(`  PR ${p.merged ? "merged" : "opened"}: ${p.title || p.url}`);
+  return out;
+}
+
+/** The prompt for the Sunday recap. Numbers are facts from code; Claude only writes words. */
+export function recapPrompt(f: RecapFacts): string {
+  const e = f.effort;
+  const head = [
+    "You write the weekly recap in Siddh's personal life log, Stack. He wins a day by doing all three:",
+    "a workout (20+ min), 4+ hours of work, and one act of gratitude.",
+    "",
+    `Week: ${weekLabel(f.week)} (${weekRange(f.week)}, Monday to Sunday).`,
+    `Record (decided in code, use exactly, never recompute): ${e.wins} won, ${e.losses} lost, ${e.rest} rest.`,
+    `Work hours logged: ${e.workHours} of a ${e.hoursGoal} h goal.`,
+    "",
+    "WHAT STACK RECORDED, DAY BY DAY:",
+    ...f.days.flatMap(dayBlock),
+    "",
+    "WORK HE DID WITH CLAUDE THIS WEEK (Claude Code sessions on his Mac, with his own messages):",
+  ];
+  const tail = [
+    "",
+    "Write the recap AS SIDDH, in first person, like he's texting a friend about his week.",
+    "Voice: casual, plain words, short sentences, contractions. Copy how he actually talks in his diary and",
+    "messages above. No em dashes, no emoji, no hype words (crushed, journey, momentum, leveled up, grind),",
+    "no corporate words, no advice, nothing that sounds like an AI wrote it.",
+    "Blend both sources: what he did each day in Stack and what he built or figured out with Claude.",
+    "Be specific: name the real projects, numbers and moments. Only say what the facts above show.",
+    "",
+    "Reply with JSON only:",
+    "{",
+    `  "title": "his title for the week, under ${JOURNEY_RULES.maxTitle} characters, no quotes",`,
+    '  "summary": "4 to 5 sentences",',
+    '  "themes": ["2 to 6 things he worked on, 1 to 4 words each"],',
+    '  "shipped": ["things finished or merged this week, short, only if the facts show it"]',
+    "}",
+  ];
+  const fixed = head.join("\n").length + tail.join("\n").length;
+  const work: string[] = [];
+  let used = fixed;
+  // longest sessions first, so a cap drops the small stuff
+  for (const s of [...f.work].sort((a, b) => b.minutes - a.minutes)) {
+    const lines = sessionBlock(s);
+    const size = lines.join("\n").length + 1;
+    if (used + size > MAX_PROMPT) break;
+    work.push(...lines);
+    used += size;
+  }
+  if (!work.length) work.push("(none found)");
+  return [...head, ...work, ...tail].join("\n");
+}
+
+const clean = (s: unknown) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : "");
+const list = (v: unknown, max: number, len: number) =>
+  Array.isArray(v) ? [...new Set(v.map(clean).filter(Boolean))].slice(0, max).map((s) => cut(s, len)) : [];
+
+/** Pull the recap out of Claude's reply, trimmed to what the Journey page can hold. Null if unusable. */
+export function parseRecap(reply: string): RecapText | null {
+  const m = reply.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  let j: Record<string, unknown>;
+  try {
+    j = JSON.parse(m[0]) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  const R = JOURNEY_RULES;
+  const title = cut(clean(j.title).replace(/^["']|["']$/g, ""), R.maxTitle);
+  const summary = clean(j.summary).replace(/\s*[—–]\s*/g, ", ");
+  if (!title || !summary) return null;
+  return {
+    title,
+    summary: cut(summary, R.maxSummary),
+    themes: list(j.themes, 6, R.maxTheme),
+    shipped: list(j.shipped, R.maxShipped, R.maxItem),
+  };
+}
+
+/**
+ * Which weeks the nightly run should recap: this week from 11 PM on its Sunday, and last week (a catch-up
+ * when the Mac slept through Sunday night, or a redo when days changed after the recap).
+ */
+export function recapWeeks(today: string, hour: number, start: string): string[] {
+  const mon = weekStart(today);
+  const out = [addDays(mon, -7)];
+  if (dateOf(today).getDay() === 0 && hour >= 23) out.push(mon);
+  return out.filter((w) => w >= weekStart(start));
+}

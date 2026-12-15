@@ -14,8 +14,11 @@ import { loadDays, saveSummary, type Db } from "@stack/db";
 /** Asks Claude for bullets. Throws with a plain reason when it can't. */
 export type Writer = (prompt: string) => Promise<string[]>;
 
+/** Asks Claude and gets its reply text back. Throws with a plain reason when it can't. */
+export type TextWriter = (prompt: string) => Promise<string>;
+
 /** Run the Claude Code CLI signed in with your own plan. No API key, no per-call cost. */
-export function claudeWriter(timeoutMs = 120_000): Writer {
+export function claudeText(timeoutMs = 120_000): TextWriter {
   return (prompt) =>
     new Promise((resolve, reject) => {
       const child = spawn("claude", ["-p", prompt, "--output-format", "json"], {
@@ -54,11 +57,18 @@ export function claudeWriter(timeoutMs = 120_000): Writer {
             new Error(code === null ? "Claude took too long" : `Claude failed: ${detail.slice(0, 200)}`),
           );
         }
-        const bullets = parseBullets(result);
-        if (!bullets) return reject(new Error("Claude's reply had no bullets"));
-        resolve(bullets);
+        resolve(result);
       });
     });
+}
+
+export function claudeWriter(timeoutMs = 120_000): Writer {
+  const ask = claudeText(timeoutMs);
+  return async (prompt) => {
+    const bullets = parseBullets(await ask(prompt));
+    if (!bullets) throw new Error("Claude's reply had no bullets");
+    return bullets;
+  };
 }
 
 /** Days that need a (new) summary: anything changed since its last summary in the lookback window. */

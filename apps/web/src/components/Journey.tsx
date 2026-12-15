@@ -1,14 +1,15 @@
 import { useState } from "react";
-
-/** 33.5 → "33.5h" */
-const hrs = (h: number) => `${Math.round(h * 10) / 10}h`;
-import { Check, MessageCircle } from "lucide-react";
+import { Check, Moon } from "lucide-react";
 import { weekRange, type DayResult, type JourneyWeek, type OpenItem } from "@stack/core";
 import { ApiError, useJourney, useTickJourneyItem } from "../api.js";
 import { Ico } from "./Ideas.js";
 
+/** 33.5 → "33.5h" */
+const hrs = (h: number) => `${Math.round(h * 10) / 10}h`;
+
 const PIP: Partial<Record<DayResult, string>> = { won: "w", lost: "l", nolog: "l", rest: "r" };
-const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** Monday first: weeks run Monday to Sunday */
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const PIP_NAME: Partial<Record<DayResult, string>> = {
   won: "won",
   lost: "lost",
@@ -51,7 +52,7 @@ function WorkBar({ hours, goal }: { hours: number; goal: number }) {
 function Slot({ w, on, pick }: { w: JourneyWeek; on: boolean; pick: () => void }) {
   return (
     <button
-      className={`jr-slot${on ? " on" : ""}${w.report ? "" : " miss"}`}
+      className={`jr-slot${on ? " on" : ""}${w.recap ? "" : " miss"}`}
       aria-current={on ? "true" : undefined}
       onClick={pick}
     >
@@ -59,7 +60,7 @@ function Slot({ w, on, pick }: { w: JourneyWeek; on: boolean; pick: () => void }
         <span className="jr-slot-l">{w.label}</span>
         <span className="jr-mono">{weekRange(w.week)}</span>
       </span>
-      <span className="jr-slot-t">{w.report?.title ?? (w.current ? "This week" : "No report yet")}</span>
+      <span className="jr-slot-t">{w.recap?.title ?? (w.current ? "This week" : "No recap yet")}</span>
       <span className="jr-row">
         <Pips days={w.days} />
         <span className="jr-mono">
@@ -87,15 +88,14 @@ function Objective({ o, tick }: { o: OpenItem; tick: (o: OpenItem) => void }) {
 }
 
 function Week({ w }: { w: JourneyWeek }) {
-  const [view, setView] = useState<"sum" | "raw">("sum");
-  const r = w.report;
+  const r = w.recap;
   return (
     <main className="jr-main">
       <header>
         <p className="jr-lbl">
           {w.label} · {weekRange(w.week)}
         </p>
-        <h1>{r?.title ?? (w.current ? "This week" : "No report yet")}</h1>
+        <h1>{r?.title ?? (w.current ? "This week" : "No recap yet")}</h1>
       </header>
       <div className="jr-hud">
         <div>
@@ -110,79 +110,51 @@ function Week({ w }: { w: JourneyWeek }) {
       </div>
       {!r ? (
         <section className="jr-empty">
-          <p>No report for this week yet.</p>
+          <p>No recap for this week yet.</p>
           <p className="jr-note">
-            <Ico I={MessageCircle} cls="i s" />
+            <Ico I={Moon} cls="i s" />
             {w.current
-              ? "Send Claude your weekly report when the week ends."
-              : "Send Claude the report any time. The record above is already counted."}
+              ? "Your recap writes itself Sunday night, from your days and your Claude work."
+              : "It writes on the next nightly run. The record above is already counted."}
           </p>
         </section>
       ) : (
-        <>
-          <div className="jr-row">
-            <span className="jr-lbl">{view === "sum" ? "Summary" : "Your report, word for word"}</span>
-            <div className="seg sm" role="tablist" aria-label="Show">
-              <button
-                role="tab"
-                aria-selected={view === "sum"}
-                className={view === "sum" ? "on" : ""}
-                onClick={() => setView("sum")}
-              >
-                Summary
-              </button>
-              <button
-                role="tab"
-                aria-selected={view === "raw"}
-                className={view === "raw" ? "on" : ""}
-                onClick={() => setView("raw")}
-              >
-                My words
-              </button>
-            </div>
-          </div>
-          {view === "sum" ? (
-            <div className="jr-sum" key="sum">
-              <p className="jr-summary">{r.summary}</p>
-              {(r.themes.length > 0 || r.shipped.length > 0) && (
-                <div className="jr-cols">
-                  <section>
-                    <div className="jr-row jr-col-h">
-                      <h2 className="jr-lbl">Worked on</h2>
-                      <span className="jr-mono">{r.themes.length}</span>
-                    </div>
-                    <ul className="jr-list">
-                      {r.themes.map((t) => (
-                        <li key={t}>
-                          <i className="jr-dot" aria-hidden />
-                          {t}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                  <section>
-                    <div className="jr-row jr-col-h">
-                      <h2 className="jr-lbl">Shipped</h2>
-                      <span className="jr-mono">{r.shipped.length}</span>
-                    </div>
-                    <ul className="jr-list">
-                      {r.shipped.map((x) => (
-                        <li key={x}>
-                          <Check className="i s ok" strokeWidth={2.2} aria-hidden />
-                          {x}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
+        <div className="jr-sum">
+          <span className="jr-lbl">Summary</span>
+          <p className="jr-summary">{r.summary}</p>
+          {(r.themes.length > 0 || r.shipped.length > 0) && (
+            <div className="jr-cols">
+              <section>
+                <div className="jr-row jr-col-h">
+                  <h2 className="jr-lbl">Worked on</h2>
+                  <span className="jr-mono">{r.themes.length}</span>
                 </div>
-              )}
+                <ul className="jr-list">
+                  {r.themes.map((t) => (
+                    <li key={t}>
+                      <i className="jr-dot" aria-hidden />
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section>
+                <div className="jr-row jr-col-h">
+                  <h2 className="jr-lbl">Shipped</h2>
+                  <span className="jr-mono">{r.shipped.length}</span>
+                </div>
+                <ul className="jr-list">
+                  {r.shipped.map((x) => (
+                    <li key={x}>
+                      <Check className="i s ok" strokeWidth={2.2} aria-hidden />
+                      {x}
+                    </li>
+                  ))}
+                </ul>
+              </section>
             </div>
-          ) : (
-            <blockquote className="jr-raw" key="raw">
-              {r.raw}
-            </blockquote>
           )}
-        </>
+        </div>
       )}
     </main>
   );
@@ -202,8 +174,8 @@ export function JourneyPage({ onSaved }: { onSaved: (msg: string) => void }) {
         <p>Weeks show up here from your first day on.</p>
       </section>
     );
-  // default: the newest week with a report, else this week
-  const cur = weeks.find((w) => w.week === picked) ?? weeks.find((w) => w.report) ?? weeks[0]!;
+  // default: the newest week with a recap, else this week
+  const cur = weeks.find((w) => w.week === picked) ?? weeks.find((w) => w.recap) ?? weeks[0]!;
   const tick = (o: OpenItem) =>
     tickItem(o.id!, !o.done)
       .then(() => onSaved(o.done ? "Back on the list" : "Done. Nice."))
