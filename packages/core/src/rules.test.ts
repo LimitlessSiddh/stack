@@ -10,6 +10,7 @@ import {
   logicalToday,
   parseBullets,
   restDaysUsed,
+  weekStart,
   totals,
   validateDay,
   weekRecord,
@@ -90,6 +91,12 @@ describe("the 4 AM cutoff", () => {
     expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
     expect(addDays("2028-03-01", -1)).toBe("2028-02-29");
   });
+  it("starts weeks on Monday and ends them on Sunday", () => {
+    expect(weekStart("2026-12-07")).toBe("2026-12-07"); // Monday
+    expect(weekStart("2026-12-13")).toBe("2026-12-07"); // Sunday belongs to the week before it
+    expect(weekStart("2026-12-14")).toBe("2026-12-14");
+    expect(weekStart("2027-01-01")).toBe("2026-12-28"); // across the new year
+  });
   it("checks date keys", () => {
     expect(isDateKey("2026-02-30")).toBe(false);
     expect(isDateKey("2026-12-06")).toBe(true);
@@ -126,14 +133,16 @@ describe("record and streaks", () => {
     const s = computeStats(new Map(), "2026-12-06", "2026-12-06");
     expect(s).toMatchObject({ wins: 0, losses: 0, streak: 0, winRate: 0 });
   });
-  it("finds a perfect week with a rest day in it", () => {
+  it("finds a perfect Monday-to-Sunday week with a rest day in it", () => {
     const logs = new Map<string, DayLog>();
     for (let i = 0; i < 7; i++) {
-      const d = addDays("2026-11-29", i);
+      const d = addDays("2026-11-30", i);
       logs.set(d, i === 3 ? log(d, [], { rest: "Travel" }) : log(d, WIN));
     }
-    const views = dayViews(logs, "2026-11-29", "2026-12-06", "2026-11-29", "2026-12-05");
-    expect(weekRecord(views, "2026-11-29")).toMatchObject({ wins: 6, losses: 0, perfect: true });
+    const views = dayViews(logs, "2026-11-30", "2026-12-07", "2026-11-30", "2026-12-06");
+    expect(weekRecord(views, "2026-11-30")).toMatchObject({ wins: 6, losses: 0, perfect: true });
+    // Mon Nov 30 to Sun Dec 6 is one week, not split across two
+    expect(computeStats(logs, "2026-11-30", "2026-12-07").perfectWeeks).toBe(1);
   });
   it("counts rest days per month", () => {
     const ls = [log("2026-12-02", [], { rest: "Sick" }), log("2026-11-30", [], { rest: "Sick" })];

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { addDays, dateOf, keyOf } from "@stack/core";
+import { dateOf, keyOf, weekStart } from "@stack/core";
 import { useDays } from "../api.js";
 import { MONTHS } from "../format.js";
 import type { PeekTarget } from "./Peek.js";
@@ -8,7 +8,7 @@ import type { PeekTarget } from "./Peek.js";
 export function YearStrip({ today, onPeek }: { today: string; onPeek: (t: PeekTarget | null) => void }) {
   const year = dateOf(today).getFullYear();
   const jan1 = keyOf(new Date(year, 0, 1));
-  const from = addDays(jan1, -dateOf(jan1).getDay());
+  const from = weekStart(jan1);
   const to = keyOf(new Date(year, 11, 31));
   const { data } = useDays(from, to);
   const box = useRef<HTMLDivElement>(null);

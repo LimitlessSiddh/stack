@@ -1,5 +1,5 @@
 /**
- * The weekly journey log. Each week (Sunday to Saturday, the same weeks as the Record) can hold one
+ * The weekly journey log. Each week (Monday to Sunday, the same weeks as the Record) can hold one
  * report: Siddh's own words, word for word, plus Claude's short summary (title, themes, what shipped,
  * what's still open). Claude writes the summary in chat when Siddh sends the report; no AI runs here.
  *
@@ -35,7 +35,7 @@ export interface JourneyItem {
 
 /** One week's report, as saved. */
 export interface JourneyReport {
-  /** the week's Sunday, YYYY-MM-DD */
+  /** the week's Monday, YYYY-MM-DD */
   week: string;
   title: string;
   /** Claude's short summary of the report, a few sentences */
@@ -73,20 +73,20 @@ export interface JourneyWeek {
   week: string;
   /** Week 1 is the week the journey started in */
   no: number;
-  /** "Dec · Week 1": the month of the week's Sunday and which Sunday of that month it is */
+  /** "Dec · Week 1": the month of the week's Monday and which Monday of that month it is */
   label: string;
-  /** the week's Saturday */
+  /** the week's Sunday */
   end: string;
   /** true while the week is still going */
   current: boolean;
-  /** each day's result, Sunday to Saturday */
+  /** each day's result, Monday to Sunday */
   days: DayResult[];
   effort: WeekEffort;
   report: JourneyReport | null;
 }
 
-/** True when the key is a real date and a Sunday. */
-export const isWeekKey = (key: string): boolean => isDateKey(key) && dateOf(key).getDay() === 0;
+/** True when the key is a real date and a Monday. */
+export const isWeekKey = (key: string): boolean => isDateKey(key) && weekStart(key) === key;
 
 /** Week number, counted from the week the journey started in (that week is 1). */
 export const weekNo = (week: string, start: string): number =>
@@ -94,13 +94,13 @@ export const weekNo = (week: string, start: string): number =>
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** "Dec · Week 1" for the first Sunday in December. Weeks belong to the month their Sunday is in. */
+/** "Dec · Week 1" for the first Monday in December. Weeks belong to the month their Monday is in. */
 export function weekLabel(week: string): string {
   const d = dateOf(week);
   return `${MONTHS[d.getMonth()]} · Week ${Math.ceil(d.getDate() / 7)}`;
 }
 
-/** "Dec 20 – 26", or "Dec 27 – Jan 2" when the week runs into the next month. */
+/** "Dec 21 – 27", or "Dec 28 – Jan 3" when the week runs into the next month. */
 export function weekRange(week: string): string {
   const a = dateOf(week);
   const b = dateOf(addDays(week, 6));
@@ -112,7 +112,7 @@ export function weekRange(week: string): string {
 
 /** Which weeks can hold a report: from the first week of the journey up to this week. */
 export function weekProblem(week: string, start: string, today: string): string | null {
-  if (!isWeekKey(week)) return "Weeks start on a Sunday. Use that day's date.";
+  if (!isWeekKey(week)) return "Weeks start on a Monday. Use that day's date.";
   if (week < weekStart(start)) return "That week is before your journey started.";
   if (week > weekStart(today)) return "That week hasn't started yet.";
   return null;

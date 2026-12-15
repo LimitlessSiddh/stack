@@ -37,7 +37,7 @@ const log = (date: string, entries: Entry[], extra: Partial<DayLog> = {}): DayLo
 });
 const map = (...ls: DayLog[]) => new Map(ls.map((l) => [l.date, l]));
 
-const START = "2026-12-07"; // a Monday; week 1 is Sunday Dec 6 to Saturday Dec 12
+const START = "2026-12-07"; // a Monday; week 1 is Monday Dec 7 to Sunday Dec 13
 const INPUT: JourneyInput = {
   title: "Stack goes live",
   summary: "Stack went live this week. Focus training is next.",
@@ -59,48 +59,50 @@ const report = (week: string, open: { text: string; done?: boolean }[], shipped 
 });
 
 describe("journey weeks", () => {
-  it("runs Sunday to Saturday, like the Record", () => {
-    expect(isWeekKey("2026-12-06")).toBe(true);
-    expect(isWeekKey("2026-12-07")).toBe(false);
+  it("runs Monday to Sunday, like the Record", () => {
+    expect(isWeekKey("2026-12-07")).toBe(true);
+    expect(isWeekKey("2026-12-06")).toBe(false);
+    expect(isWeekKey("2026-12-13")).toBe(false);
     expect(isWeekKey("2026-02-30")).toBe(false);
   });
 
-  it("labels weeks by month and Sunday, like Dec · Week 1", () => {
-    expect(weekLabel("2026-12-06")).toBe("Dec · Week 1");
-    expect(weekLabel("2026-12-27")).toBe("Dec · Week 4");
-    expect(weekLabel("2027-01-03")).toBe("Jan · Week 1");
-    expect(weekLabel("2027-01-31")).toBe("Jan · Week 5");
-    expect(weekRange("2026-12-20")).toBe("Dec 20 – 26");
-    expect(weekRange("2026-12-27")).toBe("Dec 27 – Jan 2");
+  it("labels weeks by month and Monday, like Dec · Week 1", () => {
+    expect(weekLabel("2026-12-07")).toBe("Dec · Week 1");
+    expect(weekLabel("2026-12-28")).toBe("Dec · Week 4");
+    expect(weekLabel("2027-01-04")).toBe("Jan · Week 1");
+    expect(weekLabel("2027-03-29")).toBe("Mar · Week 5");
+    expect(weekRange("2026-12-21")).toBe("Dec 21 – 27");
+    expect(weekRange("2026-12-28")).toBe("Dec 28 – Jan 3");
   });
 
   it("numbers weeks from the week the journey started", () => {
-    expect(weekNo("2026-12-06", START)).toBe(1);
-    expect(weekNo("2026-12-13", START)).toBe(2);
+    expect(weekNo("2026-12-07", START)).toBe(1);
+    expect(weekNo("2026-12-14", START)).toBe(2);
     // across the new year and a clock change
-    expect(weekNo("2027-03-14", START)).toBe(15);
+    expect(weekNo("2027-03-15", START)).toBe(15);
   });
 
   it("only takes weeks from the journey's first week to this week", () => {
     const today = "2026-12-16";
-    expect(weekProblem("2026-12-06", START, today)).toBeNull();
-    expect(weekProblem("2026-12-13", START, today)).toBeNull();
-    expect(weekProblem("2026-12-14", START, today)).toMatch(/Sunday/);
-    expect(weekProblem("2026-11-29", START, today)).toMatch(/before/);
-    expect(weekProblem("2026-12-20", START, today)).toMatch(/hasn't started/);
+    expect(weekProblem("2026-12-07", START, today)).toBeNull();
+    expect(weekProblem("2026-12-14", START, today)).toBeNull();
+    expect(weekProblem("2026-12-13", START, today)).toMatch(/Monday/);
+    expect(weekProblem("2026-11-30", START, today)).toMatch(/before/);
+    expect(weekProblem("2026-12-21", START, today)).toMatch(/hasn't started/);
   });
 
   it("lists every week newest first, and keeps missed weeks as gaps", () => {
-    const weeks = journeyWeeks(map(), [report("2026-12-06", [])], START, "2026-12-22");
+    const weeks = journeyWeeks(map(), [report("2026-12-07", [])], START, "2026-12-22");
     expect(weeks.map((w) => [w.week, w.no, !!w.report])).toEqual([
-      ["2026-12-20", 3, false],
-      ["2026-12-13", 2, false],
-      ["2026-12-06", 1, true],
+      ["2026-12-21", 3, false],
+      ["2026-12-14", 2, false],
+      ["2026-12-07", 1, true],
     ]);
     expect(weeks[0]!.current).toBe(true);
-    expect(weeks[0]!.end).toBe("2026-12-26");
-    expect(weeks[0]!.days).toEqual(["nolog", "nolog", "live", "future", "future", "future", "future"]);
-    expect(weeks[2]!.days[0]).toBe("before");
+    expect(weeks[0]!.end).toBe("2026-12-27");
+    expect(weeks[0]!.days).toEqual(["nolog", "live", "future", "future", "future", "future", "future"]);
+    // week 1 starts on the journey's first day: no "before" days in it
+    expect(weeks[2]!.days).not.toContain("before");
     expect(journeyWeeks(map(), [], "2027-01-01", "2026-12-22")).toEqual([]);
   });
 });
@@ -113,25 +115,25 @@ describe("effort next to results", () => {
       log("2026-12-09", [], { rest: "sick" }),
       log("2026-12-10", WIN),
     );
-    // Dec 6 is before the start; Dec 11 has nothing logged: a loss; Dec 12 is today: live
-    expect(weekEffort(logs, START, "2026-12-12", "2026-12-06")).toEqual({
+    // Dec 11 has nothing logged: a loss; Dec 12 is today: live; Dec 13 is still to come
+    expect(weekEffort(logs, START, "2026-12-12", "2026-12-07")).toEqual({
       wins: 2,
       losses: 2,
       rest: 1,
       workHours: 13.5,
-      // 7 days, minus Dec 6 (before the start) and the rest day: 5 days x 4h
-      hoursGoal: 20,
+      // 7 days, minus the rest day: 6 days x 4h
+      hoursGoal: 24,
     });
   });
 
   it("asks for 4 hours on every day of a full week", () => {
-    expect(weekEffort(map(), START, "2026-12-22", "2026-12-13").hoursGoal).toBe(28);
+    expect(weekEffort(map(), START, "2026-12-22", "2026-12-14").hoursGoal).toBe(28);
   });
 
   it("never changes a win, a loss or a streak", () => {
     const logs = map(log("2026-12-07", WIN), log("2026-12-08", WIN), log("2026-12-10", WIN));
     const before = computeStats(logs, START, "2026-12-12");
-    const reports = [report("2026-12-06", [{ text: "a" }, { text: "b", done: true }])];
+    const reports = [report("2026-12-07", [{ text: "a" }, { text: "b", done: true }])];
     journeyWeeks(logs, reports, START, "2026-12-12");
     openItems(reports, START);
     expect(computeStats(logs, START, "2026-12-12")).toEqual(before);
@@ -168,7 +170,7 @@ describe("saving a report", () => {
   });
 
   it("keeps ticked items ticked when a week is sent again", () => {
-    const old = report("2026-12-06", [{ text: "Focus training", done: true }, { text: "Edit sketch" }]).open;
+    const old = report("2026-12-07", [{ text: "Focus training", done: true }, { text: "Edit sketch" }]).open;
     const next = mergeOpen(old, ["focus training", "Post sketch"]);
     expect(next).toEqual([
       { text: "focus training", done: true, doneAt: "2026-12-20T10:00:00Z" },
@@ -180,13 +182,13 @@ describe("saving a report", () => {
 describe("still open", () => {
   it("lists open items from every week, oldest first, without the done ones", () => {
     const reports = [
-      report("2026-12-13", [{ text: "Post sketch" }]),
-      report("2026-12-06", [{ text: "Focus training", done: true }, { text: "Chest level 5" }]),
+      report("2026-12-14", [{ text: "Post sketch" }]),
+      report("2026-12-07", [{ text: "Focus training", done: true }, { text: "Chest level 5" }]),
     ];
     expect(openItems(reports, START).map((i) => [i.text, i.no, i.label])).toEqual([
       ["Chest level 5", 1, "Dec · Week 1"],
       ["Post sketch", 2, "Dec · Week 2"],
     ]);
-    expect(shippedCount([report("2026-12-06", [], ["a", "b"]), report("2026-12-13", [], ["c"])])).toBe(3);
+    expect(shippedCount([report("2026-12-07", [], ["a", "b"]), report("2026-12-14", [], ["c"])])).toBe(3);
   });
 });
