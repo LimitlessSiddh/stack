@@ -22,6 +22,7 @@ import type {
   WorkoutReport,
   LiftProgress,
   BodyGoal,
+  RunningTimer,
 } from "@stack/core";
 
 export interface DayOut {
@@ -75,6 +76,25 @@ export const useDay = (date: string) =>
 
 export const saveDay = (date: string, body: { entries: Entry[]; diary: string }) =>
   call<DayOut>(`/api/days/${date}`, { method: "PUT", body: JSON.stringify(body) });
+export const fetchDay = (date: string) => call<DayOut>(`/api/days/${date}`);
+
+/* work timer: lives on the server, so a refresh or restart keeps it running */
+export const useTimer = () =>
+  useQuery({
+    queryKey: ["timer"],
+    queryFn: () => call<{ timer: RunningTimer | null }>("/api/timer"),
+    refetchInterval: 30_000,
+  });
+export interface TimerStopped {
+  label: string;
+  logged: { date: string; minutes: number }[];
+  capped: boolean;
+}
+export const startTimer = (label: string) =>
+  call<{ timer: RunningTimer }>("/api/timer/start", { method: "POST", body: JSON.stringify({ label }) });
+export const stopTimer = () => call<TimerStopped>("/api/timer/stop", { method: "POST" });
+export const discardTimer = () => call<{ timer: null }>("/api/timer", { method: "DELETE" });
+
 export const setRest = (date: string, reason: string) =>
   call<DayOut>(`/api/days/${date}/rest`, { method: "PUT", body: JSON.stringify({ reason }) });
 export const clearRest = (date: string) => call<DayOut>(`/api/days/${date}/rest`, { method: "DELETE" });

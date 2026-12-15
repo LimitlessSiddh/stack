@@ -9,6 +9,7 @@ import { HealthPage } from "./components/Health.js";
 import { IdeasPage, type IdeasHandle } from "./components/Ideas.js";
 import { JourneyPage } from "./components/Journey.js";
 import { NowStrip } from "./components/NowStrip.js";
+import { TimerPill } from "./components/WorkTimer.js";
 import { PlanPage } from "./components/Plan.js";
 import { Peek, type PeekTarget } from "./components/Peek.js";
 import { RecordRow } from "./components/RecordRow.js";
@@ -224,6 +225,7 @@ export function App() {
             </button>
           </nav>
           <div className="tools">
+            <TimerPill onOpen={goToday} />
             <button className={`today-chip${r === "won" ? " won" : ""}`} onClick={goToday}>
               <span className="pips" aria-hidden>
                 {[h.ex, h.work, h.grat].map((on, i) => (

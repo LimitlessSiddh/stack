@@ -68,9 +68,15 @@ export function timerLabelProblem(label: string): string | null {
  * Adds timed minutes to a day's entries: onto the work entry with the same name, or as a new one.
  * Never goes over the per-entry or per-day limits. Returns the minutes that fit (0 = none).
  */
-export function addTimed(entries: Entry[], label: string, minutes: number): { entries: Entry[]; added: number } {
+export function addTimed(
+  entries: Entry[],
+  label: string,
+  minutes: number,
+): { entries: Entry[]; added: number } {
   const workMin = entries.reduce((s, e) => (e.pillar === "work" ? s + Math.round(e.amount * 60) : s), 0);
-  const i = entries.findIndex((e) => e.pillar === "work" && e.label.trim().toLowerCase() === label.toLowerCase());
+  const i = entries.findIndex(
+    (e) => e.pillar === "work" && e.label.trim().toLowerCase() === label.toLowerCase(),
+  );
   const own = i >= 0 ? Math.round(entries[i]!.amount * 60) : 0;
   const room = Math.min(RULES.maxWorkHoursPerDay * 60 - workMin, RULES.maxWorkHoursPerEntry * 60 - own);
   const added = Math.max(0, Math.min(minutes, room));

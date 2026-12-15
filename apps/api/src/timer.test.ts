@@ -68,9 +68,13 @@ describe("work timer api", () => {
 
   it("refuses a second timer, a blank name, and a stop with nothing running", async () => {
     const { app } = setup();
-    expect((await app.inject({ method: "POST", url: "/api/timer/start", payload: { label: "" } })).statusCode).toBe(400);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/timer/start", payload: { label: "" } })).statusCode,
+    ).toBe(400);
     await app.inject({ method: "POST", url: "/api/timer/start", payload: { label: "Flow" } });
-    expect((await app.inject({ method: "POST", url: "/api/timer/start", payload: { label: "X" } })).statusCode).toBe(409);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/timer/start", payload: { label: "X" } })).statusCode,
+    ).toBe(409);
     await app.inject({ method: "DELETE", url: "/api/timer" });
     expect((await app.inject("/api/timer")).json().timer).toBeNull();
     expect((await app.inject({ method: "POST", url: "/api/timer/stop" })).statusCode).toBe(409);

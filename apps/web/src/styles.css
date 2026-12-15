@@ -672,6 +672,7 @@ h3.sec span:last-child {
   color: var(--winink);
 }
 .goalbar {
+  display: flex;
   height: 4px;
   border-radius: 4px;
   background: var(--fill2);
@@ -5253,5 +5254,150 @@ button.bc:active {
   .top .nav button {
     padding: 0 2px;
     font-size: 13px;
+  }
+}
+
+/* work timer: one tap starts, Stop puts the time on the Work pillar */
+.goalbar b {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  opacity: 0.35;
+  transition: width 1s linear;
+}
+.wt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.wt:not(.on) {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.wt .adds {
+  flex-basis: 100%;
+}
+.wt-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mute);
+  flex: none;
+}
+.wt.on {
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--fill2);
+}
+.wt-l {
+  display: grid;
+  flex: 1;
+  line-height: 1.25;
+}
+.wt-l .tt {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-clock {
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.wt-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+  flex: none;
+  animation: wt-beat 2s ease-in-out infinite;
+}
+@keyframes wt-beat {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wt-dot {
+    animation: none;
+  }
+}
+.wt-x {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--mute);
+}
+.wt-x:hover {
+  background: var(--fill2);
+  color: var(--ink);
+}
+.wt-own {
+  display: flex;
+  gap: 8px;
+  flex-basis: 100%;
+}
+.wt-own input {
+  flex: 1;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 13px;
+}
+.wt-own input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.wt .btn.sm.primary {
+  background: var(--ink);
+}
+.wt-err {
+  flex-basis: 100%;
+}
+.wt:has(.wt-err) {
+  flex-wrap: wrap;
+}
+.wt-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px 0 14px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 14px;
+  font-weight: 500;
+  max-width: 240px;
+}
+.wt-pill .tt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-pill .wt-dot {
+  background: var(--bg);
+}
+.wt-pill .wt-clock {
+  font-size: 14px;
+}
+.wt-pill:active {
+  transform: scale(0.97);
+}
+@media (max-width: 640px) {
+  .wt-pill .tt {
+    display: none;
   }
 }
