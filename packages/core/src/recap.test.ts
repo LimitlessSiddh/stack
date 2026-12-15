@@ -53,6 +53,9 @@ describe("weekly recap prompt", () => {
     expect(p).toContain('"good"');
     expect(p).toContain('"bad"');
     expect(p).toContain('"tips"');
+    // the title is asked for last, so it's written to match the good and bad text
+    expect(p.indexOf('"title"')).toBeGreaterThan(p.indexOf('"bad"'));
+    expect(p).toContain("must match what good and bad say");
   });
 
   it("says when there's no Claude work, and caps a huge week", () => {

@@ -124,14 +124,16 @@ export function recapPrompt(f: RecapFacts): string {
     "",
     "Reply with JSON only:",
     "{",
-    `  "title": "his title for the week, under ${JOURNEY_RULES.maxTitle} characters, no quotes",`,
     '  "good": "what he did good this week, 2 to 3 sentences, real wins and specifics",',
     '  "bad": "what he did bad this week, 2 to 3 sentences, honest about misses, no beating himself up",',
     '  "tips": ["2 to 4 tips for next week, each one short line under 100 characters: what to focus on and',
     "  which of this week's mistakes not to repeat, tied to what actually happened (e.g. the day or pillar he",
     '  missed), plain and doable, written to himself"],',
     '  "themes": ["2 to 6 things he worked on, 1 to 4 words each"],',
-    '  "shipped": ["things finished or merged this week, short, only if the facts show it"]',
+    '  "shipped": ["things finished or merged this week, short, only if the facts show it"],',
+    `  "title": "written LAST, after good and bad: his title for the week, under ${JOURNEY_RULES.maxTitle} characters,`,
+    "  no quotes. It must match what good and bad say: if the week was mixed, show both sides; if it was mostly",
+    '  good or mostly bad, say that. Never name something the good or bad text does not mention."',
     "}",
   ];
   const fixed = head.join("\n").length + tail.join("\n").length;
