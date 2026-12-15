@@ -17,7 +17,7 @@ const PIP_NAME: Partial<Record<DayResult, string>> = {
   live: "today",
 };
 
-/** Seven squares, Sunday to Saturday: green won, red lost, outlined rest. */
+/** Seven squares, Monday to Sunday: green won, red lost, outlined rest. */
 function Pips({ days }: { days: DayResult[] }) {
   const said = days.map((d, i) => (PIP_NAME[d] ? `${DAY_NAMES[i]} ${PIP_NAME[d]}` : "")).filter(Boolean);
   return (

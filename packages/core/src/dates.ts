@@ -32,7 +32,7 @@ export function daysBetween(a: string, b: string): string[] {
   return out;
 }
 
-/** Sunday of the week that holds this day (weeks run Sunday to Saturday). */
+/** Monday of the week that holds this day (weeks run Monday to Sunday). */
 export function weekStart(key: string): string {
-  return addDays(key, -dateOf(key).getDay());
+  return addDays(key, -((dateOf(key).getDay() + 6) % 7));
 }

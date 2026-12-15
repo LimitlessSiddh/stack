@@ -183,7 +183,7 @@ export const focusSessions = sqliteTable(
 );
 
 /**
- * Weekly journey reports, one per week (keyed by the week's Sunday). `raw` is what Siddh sent, word
+ * Weekly journey reports, one per week (keyed by the week's Monday). `raw` is what Siddh sent, word
  * for word; the rest is Claude's summary. Kept apart from `days`: a report never changes a result.
  */
 export const journeyWeeks = sqliteTable("journey_weeks", {

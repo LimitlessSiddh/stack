@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { addDays, dateOf, hits, keyOf, weekRecord, type DayView } from "@stack/core";
+import { addDays, dateOf, hits, keyOf, weekRecord, weekStart, type DayView } from "@stack/core";
 import { useDays, type DayOut } from "../api.js";
 import { MONTHS, WEEKDAYS } from "../format.js";
 import type { PeekTarget } from "./Peek.js";
@@ -8,14 +8,14 @@ export function gridRange(month: Date) {
   const first = keyOf(new Date(month.getFullYear(), month.getMonth(), 1));
   const last = keyOf(new Date(month.getFullYear(), month.getMonth() + 1, 0));
   return {
-    from: addDays(first, -dateOf(first).getDay()),
-    to: addDays(last, 6 - dateOf(last).getDay()),
+    from: weekStart(first),
+    to: addDays(weekStart(last), 6),
     first,
     last,
   };
 }
 
-const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export function Calendar(props: {
   month: Date;

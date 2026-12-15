@@ -100,23 +100,23 @@ export interface WeekRecord {
   perfect: boolean;
 }
 
-export function weekRecord(views: DayView[], sunday: string): WeekRecord {
+export function weekRecord(views: DayView[], monday: string): WeekRecord {
   const byDate = new Map(views.map((v) => [v.date, v.result]));
   let wins = 0;
   let losses = 0;
   let rest = 0;
   for (let i = 0; i < 7; i++) {
-    const r = byDate.get(addDays(sunday, i));
+    const r = byDate.get(addDays(monday, i));
     if (r === "won") wins++;
     else if (r === "lost" || r === "nolog") losses++;
     else if (r === "rest") rest++;
   }
-  return { start: sunday, wins, losses, perfect: wins > 0 && losses === 0 && wins + rest === 7 };
+  return { start: monday, wins, losses, perfect: wins > 0 && losses === 0 && wins + rest === 7 };
 }
 
 function countPerfectWeeks(views: DayView[]): number {
-  const sundays = new Set(views.map((v) => weekStart(v.date)));
+  const mondays = new Set(views.map((v) => weekStart(v.date)));
   let n = 0;
-  for (const s of sundays) if (weekRecord(views, s).perfect) n++;
+  for (const s of mondays) if (weekRecord(views, s).perfect) n++;
   return n;
 }

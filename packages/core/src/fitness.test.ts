@@ -116,7 +116,7 @@ describe("fitnessStats", () => {
   it("counts week streaks against the target", () => {
     const ws: Workout[] = [];
     let id = 1;
-    // four workouts in each of the 3 weeks before today's week (weeks start Sunday)
+    // four workouts in each of the 3 weeks before today's week (weeks start Monday)
     for (const d of ["2026-02-08", "2026-02-15", "2026-02-22"])
       for (let i = 1; i <= 4; i++)
         ws.push(wk(id++, `2026-02-${String(Number(d.slice(8)) + i).padStart(2, "0")}`, "bench", 135, 5));

@@ -50,6 +50,13 @@
       "when": 1796950440284,
       "tag": "0006_sad_bloodstrike",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797294421906,
+      "tag": "0007_monday_weeks",
+      "breakpoints": true
     }
   ]
 }
