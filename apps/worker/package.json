@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Background jobs on the Mac: Claude's nightly summary, database backups and the launchd schedule.",
+  "description": "Background jobs on the Mac: Claude's nightly summary, Last call phone alerts, database backups and the launchd schedule.",
   "scripts": {
     "summary": "tsx src/cli.ts summary",
     "nightly": "tsx src/cli.ts nightly",
     "backup": "tsx src/cli.ts backup",
     "schedule": "tsx src/cli.ts schedule",
     "health": "tsx src/cli.ts health",
+    "lastcall": "tsx src/cli.ts lastcall",
     "seed:demo": "DATABASE_PATH=data/demo.db tsx src/seed-demo.ts",
     "typecheck": "tsc -p tsconfig.json"
   },

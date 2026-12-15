@@ -41,7 +41,7 @@ Miss one and the day is **lost**. A past day with nothing logged is a loss too.
 | `packages/db`   | SQLite (Drizzle + better-sqlite3) at `data/stack.db`                   |
 | `apps/api`      | Fastify server on port 8788. Also serves the built web app             |
 | `apps/web`      | React + Vite UI                                                        |
-| `apps/worker`   | Nightly summaries, backups, launchd schedule, health check             |
+| `apps/worker`   | Nightly summaries, Last call alerts, backups, launchd, health check    |
 
 ## Commands
 
@@ -54,6 +54,10 @@ pnpm schedule install # run the app and nightly jobs with launchd (macOS)
 pnpm health           # check jobs, last nightly run, summaries and the app
 pnpm summary [date] [--force]
 pnpm backup
+pnpm lastcall setup   # print the private ntfy topic to subscribe to on your phone
+pnpm lastcall test    # send today's Last call to your phone now
 ```
+
+Last call: at 8 PM and 11 PM, if today isn't won, your phone gets one line saying what's left (free [ntfy](https://ntfy.sh) app, no account). Won days and rest days get nothing.
 
 Schema changes: edit `packages/db/src/schema.ts`, then `pnpm --filter @stack/db generate`. Never edit generated SQL.
