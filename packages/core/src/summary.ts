@@ -1,7 +1,11 @@
 import { RULES, hits, totals } from "./rules.js";
 import type { DayLog, Entry } from "./types.js";
 
-export const fmtHours = (h: number) => `${Math.round(h * 10) / 10} h`;
+/** Hours as "1.5 h"; timed work that isn't a half-hour step reads "1 h 23" instead of "1.4 h". */
+export function fmtHours(h: number): string {
+  const m = Math.round(h * 60);
+  return m % 30 ? fmtMinutes(m) : `${m / 60} h`;
+}
 export function fmtMinutes(m: number): string {
   if (m < 60) return `${m} min`;
   const h = Math.floor(m / 60);

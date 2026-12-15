@@ -56,6 +56,10 @@ import {
   PLAN_RULES,
   planItems,
   planProblem,
+  addTimed,
+  splitTimed,
+  timerEnd,
+  timerLabelProblem,
   type DayLog,
 } from "@stack/core";
 import {
@@ -96,6 +100,8 @@ import {
   getPlan,
   savePlan,
   setBlockDone,
+  getTimer,
+  setTimer,
   type Db,
 } from "@stack/db";
 
@@ -337,6 +343,45 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     if (bad) return reply.code(400).send({ error: bad });
     if (loadDay(db, date)) setRest(db, date, null, { edited: isLocked(date, today) });
     return dayOut(date, loadDay(db, date) ?? empty(date), start, today);
+  });
+
+  /* ---------- work timer: start, stop, and the time lands on the Work pillar ---------- */
+
+  app.get("/api/timer", async () => ({ timer: getTimer(db) }));
+
+  app.post("/api/timer/start", async (req, reply) => {
+    const body = z.object({ label: z.string().max(200) }).safeParse(req.body);
+    const bad = body.success ? timerLabelProblem(body.data.label) : "Name what you're working on.";
+    if (bad || !body.success) return reply.code(400).send({ error: bad });
+    if (getTimer(db)) return reply.code(409).send({ error: "A timer is already running. Stop it first." });
+    const label = body.data.label.trim().replace(/\s+/g, " ");
+    setTimer(db, { label, startedAt: now().toISOString() });
+    return { timer: getTimer(db) };
+  });
+
+  /**
+   * Stop: the time goes onto the Work pillar of the day(s) it ran in, split at the 4 AM lock.
+   * Time before a lock was worked while that day was open, so it never marks the day "edited".
+   */
+  app.post("/api/timer/stop", async (_req, reply) => {
+    const t = getTimer(db);
+    if (!t) return reply.code(409).send({ error: "No timer is running." });
+    const { end, capped } = timerEnd(t, now());
+    const logged: { date: string; minutes: number }[] = [];
+    for (const c of splitTimed(new Date(t.startedAt), end)) {
+      const log = loadDay(db, c.date) ?? empty(c.date);
+      const r = addTimed(log.entries, t.label, c.minutes);
+      if (r.added) saveDay(db, c.date, { entries: r.entries, diary: log.diary }, { edited: false });
+      logged.push({ date: c.date, minutes: r.added });
+    }
+    setTimer(db, null);
+    return { timer: null, label: t.label, logged, capped };
+  });
+
+  /** Throw away a running timer without logging anything. */
+  app.delete("/api/timer", async () => {
+    setTimer(db, null);
+    return { timer: null };
   });
 
   /* ---------- ideas: words only, they never change a day's result ---------- */

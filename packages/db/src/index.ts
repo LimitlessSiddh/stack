@@ -9,6 +9,7 @@ import {
   DEFAULT_PROFILE,
   syncStage,
   type DayLog,
+  type RunningTimer,
   type Entry,
   type FitnessProfile,
   type FocusActivity,
@@ -163,6 +164,19 @@ export function setSetting(db: Db, key: string, value: string): void {
     .values({ key, value })
     .onConflictDoUpdate({ target: schema.settings.key, set: { value } })
     .run();
+}
+
+const TIMER_KEY = "work_timer";
+
+/** The running work timer, if any. Kept in settings so it survives refreshes and restarts. */
+export function getTimer(db: Db): RunningTimer | null {
+  const v = getSetting(db, TIMER_KEY);
+  return v ? (JSON.parse(v) as RunningTimer) : null;
+}
+
+export function setTimer(db: Db, t: RunningTimer | null): void {
+  if (t) setSetting(db, TIMER_KEY, JSON.stringify(t));
+  else db.delete(schema.settings).where(eq(schema.settings.key, TIMER_KEY)).run();
 }
 
 /** Your first day: set once, the first time the app opens. */

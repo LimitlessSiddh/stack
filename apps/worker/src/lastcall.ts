@@ -5,13 +5,25 @@ import {
   RULES,
   callDue,
   lastCall,
+  liveMinutes,
   logicalToday,
   monthOf,
   restDaysUsed,
   type CallKind,
   type LastCall,
 } from "@stack/core";
-import { REPO_ROOT, desc, eq, getSetting, loadDay, loadDays, schema, setSetting, type Db } from "@stack/db";
+import {
+  REPO_ROOT,
+  desc,
+  eq,
+  getSetting,
+  getTimer,
+  loadDay,
+  loadDays,
+  schema,
+  setSetting,
+  type Db,
+} from "@stack/db";
 
 /**
  * Sends Last call to your phone through ntfy (free app, no account): https://ntfy.sh
@@ -69,7 +81,14 @@ export async function runLastCall(db: Db, opts: CallOptions = {}): Promise<strin
   const date = logicalToday(now);
   if (!opts.force && alreadySent(db, date, kind)) return `${date} ${kind}: already sent`;
   const used = restDaysUsed(loadDays(db, `${monthOf(date)}-01`, `${monthOf(date)}-31`).values(), date);
-  const msg = lastCall(date, loadDay(db, date), kind, Math.max(0, RULES.restDaysPerMonth - used), now);
+  const msg = lastCall(
+    date,
+    loadDay(db, date),
+    kind,
+    Math.max(0, RULES.restDaysPerMonth - used),
+    now,
+    liveMinutes(getTimer(db), date, now),
+  );
   const note = (s: string) => `${date} ${kind}: ${s}`;
   const record = (ok: boolean, n: string) =>
     db
