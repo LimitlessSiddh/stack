@@ -222,7 +222,10 @@ export const journeyItems = sqliteTable(
 export const weekRecaps = sqliteTable("week_recaps", {
   week: text("week").primaryKey(),
   title: text("title").notNull(),
-  summary: text("summary").notNull(),
+  /** what went well, a few sentences in Siddh's voice */
+  good: text("good").notNull(),
+  /** what didn't, same voice */
+  bad: text("bad").notNull(),
   /** JSON arrays of strings */
   themes: text("themes").notNull().default("[]"),
   shipped: text("shipped").notNull().default("[]"),

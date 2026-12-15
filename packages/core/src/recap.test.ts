@@ -50,6 +50,8 @@ describe("weekly recap prompt", () => {
     expect(p).toContain('Siddh: "ok great now put all my ideas in"');
     expect(p).toContain("PR merged: Add an ideas vault");
     expect(p).toContain("first person");
+    expect(p).toContain('"good"');
+    expect(p).toContain('"bad"');
   });
 
   it("says when there's no Claude work, and caps a huge week", () => {
@@ -69,17 +71,19 @@ describe("weekly recap prompt", () => {
 describe("parseRecap", () => {
   it("reads the JSON, trims to the page's limits and drops em dashes", () => {
     const r = parseRecap(
-      `Here you go:\n{"title":"${"t".repeat(90)}","summary":"Went 4 and 3 — not bad.","themes":["Stack","Stack","Tutoring"],"shipped":["Ideas vault"]}`,
+      `Here you go:\n{"title":"${"t".repeat(90)}","good":"Won Mon to Thu — felt locked in.","bad":"Weekend fell off.","themes":["Stack","Stack","Tutoring"],"shipped":["Ideas vault"]}`,
     );
     expect(r?.title).toHaveLength(JOURNEY_RULES.maxTitle);
-    expect(r?.summary).toBe("Went 4 and 3, not bad.");
+    expect(r?.good).toBe("Won Mon to Thu, felt locked in.");
+    expect(r?.bad).toBe("Weekend fell off.");
     expect(r?.themes).toEqual(["Stack", "Tutoring"]);
     expect(r?.shipped).toEqual(["Ideas vault"]);
   });
 
-  it("refuses replies with no title or summary", () => {
+  it("refuses replies missing the title, the good or the bad", () => {
     expect(parseRecap("no json")).toBeNull();
-    expect(parseRecap('{"title":"x"}')).toBeNull();
+    expect(parseRecap('{"title":"x","good":"y"}')).toBeNull();
+    expect(parseRecap('{"good":"y","bad":"z"}')).toBeNull();
     expect(parseRecap("{bad json}")).toBeNull();
   });
 });

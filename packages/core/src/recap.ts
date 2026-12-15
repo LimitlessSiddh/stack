@@ -10,19 +10,22 @@ import { JOURNEY_RULES, weekLabel, weekRange, type WeekEffort } from "./journey.
 import { factBullets } from "./summary.js";
 import type { DayLog, DayResult } from "./types.js";
 
-/** A saved recap. Same shape the Journey page already shows: title, summary, worked on, shipped. */
+/** A saved recap: title, what went well, what didn't, worked on, shipped. */
 export interface WeekRecap {
   /** the week's Monday */
   week: string;
   title: string;
-  summary: string;
+  /** what I did good, 2 to 3 sentences */
+  good: string;
+  /** what I did bad, 2 to 3 sentences */
+  bad: string;
   themes: string[];
   shipped: string[];
   createdAt: string;
   updatedAt: string;
 }
 
-export type RecapText = Pick<WeekRecap, "title" | "summary" | "themes" | "shipped">;
+export type RecapText = Pick<WeekRecap, "title" | "good" | "bad" | "themes" | "shipped">;
 
 export interface RecapDay {
   log: DayLog | undefined;
@@ -120,7 +123,8 @@ export function recapPrompt(f: RecapFacts): string {
     "Reply with JSON only:",
     "{",
     `  "title": "his title for the week, under ${JOURNEY_RULES.maxTitle} characters, no quotes",`,
-    '  "summary": "4 to 5 sentences",',
+    '  "good": "what he did good this week, 2 to 3 sentences, real wins and specifics",',
+    '  "bad": "what he did bad this week, 2 to 3 sentences, honest about misses, no beating himself up",',
     '  "themes": ["2 to 6 things he worked on, 1 to 4 words each"],',
     '  "shipped": ["things finished or merged this week, short, only if the facts show it"]',
     "}",
@@ -156,11 +160,14 @@ export function parseRecap(reply: string): RecapText | null {
   }
   const R = JOURNEY_RULES;
   const title = cut(clean(j.title).replace(/^["']|["']$/g, ""), R.maxTitle);
-  const summary = clean(j.summary).replace(/\s*[—–]\s*/g, ", ");
-  if (!title || !summary) return null;
+  const text = (v: unknown) => cut(clean(v).replace(/\s*[—–]\s*/g, ", "), R.maxSummary);
+  const good = text(j.good);
+  const bad = text(j.bad);
+  if (!title || !good || !bad) return null;
   return {
     title,
-    summary: cut(summary, R.maxSummary),
+    good,
+    bad,
     themes: list(j.themes, 6, R.maxTheme),
     shipped: list(j.shipped, R.maxShipped, R.maxItem),
   };

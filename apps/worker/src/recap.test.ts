@@ -9,7 +9,8 @@ const WIN = [
 ];
 const REPLY = JSON.stringify({
   title: "Solid week",
-  summary: "Went 1 and 6. Gym on Monday was good.",
+  good: "Gym on Monday was good.",
+  bad: "Went 1 and 6.",
   themes: ["Flow"],
   shipped: [],
 });

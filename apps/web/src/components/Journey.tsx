@@ -120,8 +120,22 @@ function Week({ w }: { w: JourneyWeek }) {
         </section>
       ) : (
         <div className="jr-sum">
-          <span className="jr-lbl">Summary</span>
-          <p className="jr-summary">{r.summary}</p>
+          <div className="jr-gb">
+            <section>
+              <h2 className="jr-lbl">
+                <i className="jr-mark w" aria-hidden />
+                What I did good
+              </h2>
+              <p className="jr-summary">{r.good}</p>
+            </section>
+            <section>
+              <h2 className="jr-lbl">
+                <i className="jr-mark l" aria-hidden />
+                What I did bad
+              </h2>
+              <p className="jr-summary">{r.bad}</p>
+            </section>
+          </div>
           {(r.themes.length > 0 || r.shipped.length > 0) && (
             <div className="jr-cols">
               <section>

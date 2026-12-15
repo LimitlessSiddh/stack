@@ -619,7 +619,8 @@ export function deleteJourney(db: Db, week: string): boolean {
 const recapOut = (r: typeof schema.weekRecaps.$inferSelect): WeekRecap & { hash: string } => ({
   week: r.week,
   title: r.title,
-  summary: r.summary,
+  good: r.good,
+  bad: r.bad,
   themes: parseList(r.themes),
   shipped: parseList(r.shipped),
   hash: r.hash,
@@ -642,7 +643,8 @@ export function saveRecap(db: Db, week: string, t: RecapText, hash: string): voi
   const updatedAt = nowIso();
   const row = {
     title: t.title,
-    summary: t.summary,
+    good: t.good,
+    bad: t.bad,
     themes: JSON.stringify(t.themes),
     shipped: JSON.stringify(t.shipped),
     hash,

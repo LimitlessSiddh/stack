@@ -4653,9 +4653,38 @@ button.bc:active {
     transform: translateY(4px);
   }
 }
-.jr-sum > .jr-lbl {
-  display: block;
-  margin-bottom: 12px;
+.jr-gb {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px;
+  margin-bottom: 40px;
+}
+.jr-gb h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.jr-gb .jr-summary {
+  margin: 0;
+  font-size: 18px;
+}
+.jr-mark {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.jr-mark.w {
+  background: var(--win);
+}
+.jr-mark.l {
+  background: var(--loss);
+}
+@media (max-width: 720px) {
+  .jr-gb {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
 }
 .jr-summary {
   margin: 0 0 40px;
