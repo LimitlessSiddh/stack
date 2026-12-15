@@ -4,6 +4,7 @@ import { isDateKey, logicalToday } from "@stack/core";
 import { eq, jobRuns, lastRun, openDb, schema } from "@stack/db";
 import { backup } from "./backup.js";
 import { defaultPaths, install, notify, remove, restartApp, status, trimLog } from "./schedule.js";
+import { NTFY_SERVER, ensureTopic, runLastCall } from "./lastcall.js";
 import { writeSummaries } from "./summary.js";
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -69,6 +70,22 @@ async function main() {
     }
     case "backup":
       return console.log(`Saved ${await backup(openDb())}`);
+    case "lastcall": {
+      const db = openDb();
+      if (rest[0] === "setup")
+        return console.log(
+          `In the ntfy app, subscribe to this topic:\n${ensureTopic(db)}\n(server ${NTFY_SERVER})`,
+        );
+      try {
+        console.log(`[${stamp()}] ${await runLastCall(db, { force: rest[0] === "test" })}`);
+      } catch (e) {
+        if (scheduled) notify("Stack", `Last call didn't reach your phone: ${(e as Error).message}`);
+        throw e;
+      } finally {
+        if (scheduled) trimLog(join(defaultPaths().logDir, "lastcall.log"));
+      }
+      return;
+    }
     case "schedule": {
       const sub = rest[0] ?? "status";
       if (sub === "install") return console.log(install().join("\n"));
@@ -104,11 +121,15 @@ async function main() {
       } catch {
         lines.push("App: not running");
       }
+      const lc = lastRun(db, "lastcall");
+      lines.push(
+        lc ? `Last call: ${lc.startedAt} ${lc.ok ? "ok" : "PROBLEM"}: ${lc.note ?? ""}` : "Last call: never",
+      );
       return console.log(lines.join("\n"));
     }
     default:
       console.log(
-        "Commands: nightly | summary [YYYY-MM-DD] [--force] | backup | schedule [install|remove|restart|status] | health",
+        "Commands: nightly | summary [YYYY-MM-DD] [--force] | backup | lastcall [setup|test] | schedule [install|remove|restart|status] | health",
       );
   }
 }

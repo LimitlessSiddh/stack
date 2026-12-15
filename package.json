@@ -15,6 +15,7 @@
     "summary": "pnpm --filter @stack/worker run summary",
     "nightly": "pnpm --filter @stack/worker run nightly",
     "backup": "pnpm --filter @stack/worker run backup",
+    "lastcall": "pnpm --filter @stack/worker run lastcall",
     "schedule": "pnpm --filter @stack/worker run schedule",
     "health": "pnpm --filter @stack/worker run health",
     "db:migrate": "pnpm --filter @stack/db migrate",

@@ -10,11 +10,17 @@ import { REPO_ROOT } from "@stack/db";
  * - app: keeps Stack running at http://localhost:8788, starts at login, restarts if it stops.
  * - nightly: 11:30 PM and 4:10 AM, and at login. Writes Claude's summaries for days that changed and backs up
  *   the database. launchd runs a missed time when the Mac wakes, so a Mac asleep at 11:30 catches up.
+ * - lastcall: 8 PM and 11 PM. Tells your phone what's left to win today (see lastcall.ts).
  */
 export const LABEL_PREFIX = "com.stack";
 export const NIGHTLY_TIMES: [number, number][] = [
   [23, 30],
   [4, 10],
+];
+
+export const LAST_CALL_TIMES: [number, number][] = [
+  [20, 0],
+  [23, 0],
 ];
 
 export interface JobSpec {
@@ -58,6 +64,13 @@ export function jobSpecs(p: Paths): JobSpec[] {
       times: NIGHTLY_TIMES,
       runAtLoad: true,
       log: join(p.logDir, "nightly.log"),
+    },
+    {
+      label: `${LABEL_PREFIX}.lastcall`,
+      args: [p.node, ...tsx, join(p.repo, "apps/worker/src/cli.ts"), "lastcall", "--scheduled"],
+      times: LAST_CALL_TIMES,
+      runAtLoad: false,
+      log: join(p.logDir, "lastcall.log"),
     },
   ];
 }
