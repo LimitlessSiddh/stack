@@ -9,12 +9,9 @@ import {
   DEFAULT_PROFILE,
   syncStage,
   type DayLog,
-<<<<<<< HEAD
   type RunningTimer,
-=======
   type Nudge,
   type NudgePick,
->>>>>>> 4d9f32d (Add the weekly Idea to Making pick: rules, storage, job and API)
   type Entry,
   type FitnessProfile,
   type FocusActivity,
