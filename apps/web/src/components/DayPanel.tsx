@@ -11,10 +11,11 @@ import {
   type Pillar,
   type WorkoutReport as WorkoutReportData,
 } from "@stack/core";
-import { ApiError, clearRest, saveDay, setRest, useDay, useRefresh, type DayOut } from "../api.js";
+import { ApiError, clearRest, fetchDay, saveDay, setRest, useDay, useRefresh, type DayOut } from "../api.js";
 import { fmtHours, fmtMinutes, list, longDate } from "../format.js";
 import { DayIdeas } from "./Ideas.js";
 import { WorkoutReport } from "./WorkoutReport.js";
+import { WorkTimer, useLiveWork } from "./WorkTimer.js";
 
 const ICON: Record<Pillar, LucideIcon> = { ex: Activity, work: Briefcase, grat: Heart };
 const NAME: Record<Pillar, string> = { ex: "Exercise", work: "Work", grat: "Gratitude" };
@@ -130,6 +131,7 @@ export function DayPanel({
         isToday={date === today}
         onDone={() => setEditing(false)}
         onWon={onWon}
+        onSaved={onSaved}
         ideas={<DayIdeas date={date} ideas={data.ideas} onSaved={onSaved} />}
       />
     );
@@ -252,6 +254,7 @@ function Editor({
   isToday,
   onDone,
   onWon,
+  onSaved,
   ideas,
 }: {
   day: DayOut & { restLeft: number };
@@ -259,6 +262,7 @@ function Editor({
   isToday: boolean;
   onDone: () => void;
   onWon: (d: string) => void;
+  onSaved: (msg: string) => void;
   ideas: ReactNode;
 }) {
   const refresh = useRefresh();
@@ -276,6 +280,16 @@ function Editor({
   const panel = useRef<HTMLDivElement>(null);
   const wasWon = useRef(day.result === "won");
 
+  const live = useLiveWork(day.date);
+  /** After the timer stops: pull the day back in, since the server just added to its Work pillar. */
+  const reload = async (msg: string) => {
+    const d = await fetchDay(day.date);
+    setDraft({ entries: d.log?.entries ?? [], diary: d.log?.diary ?? "" });
+    if (d.result === "won" && !wasWon.current) onWon(day.date);
+    wasWon.current = d.result === "won";
+    refresh();
+    onSaved(msg);
+  };
   const flush = async () => {
     const body = pending.current;
     if (!body) return;
@@ -401,6 +415,12 @@ function Editor({
     work: t.workHours / RULES.workHours,
     grat: 0,
   };
+  // the running timer, drawn after what's logged
+  const livePct: Record<Pillar, number> = {
+    ex: 0,
+    work: isToday ? live / 60 / RULES.workHours : 0,
+    grat: 0,
+  };
   const miss = [
     !h.ex && `${Math.max(0, RULES.exerciseMinutes - t.exMinutes)} more min of exercise`,
     !h.work && `${fmtHours(Math.max(0, RULES.workHours - t.workHours))} more work`,
@@ -431,7 +451,18 @@ function Editor({
           {p !== "grat" && (
             <div className={`goalbar${h[p] ? " hit" : ""}`}>
               <i style={{ width: `${Math.min(100, pct[p] * 100)}%` }} />
+              {livePct[p] > 0 && (
+                <b style={{ width: `${Math.min(100 - Math.min(100, pct[p] * 100), livePct[p] * 100)}%` }} />
+              )}
             </div>
+          )}
+          {p === "work" && isToday && (
+            <WorkTimer
+              today={day.date}
+              labels={entries.filter((e) => e.pillar === "work").map((e) => e.label)}
+              beforeStop={flush}
+              afterStop={reload}
+            />
           )}
           {entries.some((e) => e.pillar === p) ? (
             <div className="entries">

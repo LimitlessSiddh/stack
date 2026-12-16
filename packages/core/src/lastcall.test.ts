@@ -60,3 +60,12 @@ describe("last call", () => {
     expect(lastCall("2026-12-14", day([], "Sick"), "final", 1, at(23))).toBeNull();
   });
 });
+
+describe("last call with the work timer running", () => {
+  it("counts the running timer toward work", () => {
+    const m = lastCall("2026-12-14", day([gym, prayer, work(3)]), "first", 2, at(20), 30);
+    expect(m!.title).toBe("0.5 h work left to win today");
+    expect(m!.body).toContain("Work 3.5 h of 4 ✗ (timer running)");
+    expect(lastCall("2026-12-14", day([gym, prayer, work(3)]), "first", 2, at(20), 60)).toBeNull();
+  });
+});

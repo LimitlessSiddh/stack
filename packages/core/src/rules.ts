@@ -111,7 +111,9 @@ export function validateDay(input: DayInput): string[] {
       workTotal += e.amount;
       if (e.amount <= 0 || e.amount > RULES.maxWorkHoursPerEntry)
         errs.push(`One work entry can be 0.5 to ${RULES.maxWorkHoursPerEntry} hours.`);
-      if (Math.round(e.amount * 2) !== e.amount * 2) errs.push("Work hours go in half-hour steps.");
+      // half-hour steps by hand, whole minutes from the work timer
+      if (Math.abs(e.amount * 60 - Math.round(e.amount * 60)) > 1e-6)
+        errs.push("Work time goes in whole minutes.");
     }
     if (
       e.pillar === "ex" &&

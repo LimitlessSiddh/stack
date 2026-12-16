@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LastCall } from "@stack/core";
-import { getSetting, openDb, saveDay, setRest } from "@stack/db";
+import { getSetting, openDb, saveDay, setRest, setTimer } from "@stack/db";
 import { runLastCall } from "./lastcall.js";
 import { jobSpecs, plist } from "./schedule.js";
 
@@ -29,6 +29,14 @@ describe("last call job", () => {
     expect(sent.map((s) => s.msg.title)).toEqual(["3 h work left to win today", "Final call: 3 h work left"]);
     expect(sent[0]!.topic).toMatch(/^stack-[0-9a-f]{24}$/);
     expect(sent[1]!.topic).toBe(getSetting(db, "ntfy_topic"));
+  });
+
+  it("counts a running work timer", async () => {
+    const { db, sent, send } = setup();
+    saveDay(db, "2026-12-14", { entries: PART, diary: "" }, { edited: false });
+    setTimer(db, { label: "Flow", startedAt: at(18).toISOString() });
+    await runLastCall(db, { now: at(20), send });
+    expect(sent[0]!.msg.title).toBe("1 h work left to win today");
   });
 
   it("skips the 8 PM call when the Mac wakes after 11 PM", async () => {

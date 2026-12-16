@@ -29,16 +29,23 @@ function untilLock(date: string, now: Date): string {
   return h >= 1 ? `${h} h until the 4 AM lock.` : "Under an hour until the 4 AM lock.";
 }
 
-/** The message for this day, or null when there's nothing to save (won or rest day). */
+/**
+ * The message for this day, or null when there's nothing to save (won or rest day).
+ * @param timerMinutes what a running work timer has added to this day so far
+ */
 export function lastCall(
   date: string,
   log: DayLog | undefined,
   kind: CallKind,
   restLeft: number,
   now: Date,
+  timerMinutes = 0,
 ): LastCall | null {
   if (log?.rest) return null;
-  const entries = log?.entries ?? [];
+  const entries = [
+    ...(log?.entries ?? []),
+    ...(timerMinutes > 0 ? [{ pillar: "work" as const, label: "Timer", amount: timerMinutes / 60 }] : []),
+  ];
   if (entries.length && isWon(entries)) return null;
   const final = kind === "final";
   const lock = final ? untilLock(date, now) : "";
@@ -67,7 +74,7 @@ export function lastCall(
   const rows = [
     `Workout ${t.exMinutes ? `${t.exMinutes} min` : "missing"} ${tick(t.exMinutes >= RULES.exerciseMinutes)}`,
     `Gratitude ${t.gratCount ? "done" : "missing"} ${tick(t.gratCount >= RULES.gratitudeCount)}`,
-    `Work ${hours(t.workHours)} of ${RULES.workHours} ${tick(t.workHours >= RULES.workHours)}`,
+    `Work ${hours(t.workHours)} of ${RULES.workHours} ${tick(t.workHours >= RULES.workHours)}${timerMinutes > 0 ? " (timer running)" : ""}`,
   ];
   return {
     title: final ? `Final call: ${what} left` : `${what[0]!.toUpperCase()}${what.slice(1)} left to win today`,

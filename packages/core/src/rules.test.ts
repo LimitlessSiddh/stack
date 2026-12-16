@@ -160,9 +160,10 @@ describe("validation", () => {
     expect(validateDay({ entries: [work("A", 12), work("B", 12)], diary: "" })).toContain(
       "A day can have up to 20 hours of work.",
     );
-    expect(validateDay({ entries: [work("Flow", 1.25)], diary: "" })).toContain(
-      "Work hours go in half-hour steps.",
+    expect(validateDay({ entries: [work("Flow", 1.255)], diary: "" })).toContain(
+      "Work time goes in whole minutes.",
     );
+    expect(validateDay({ entries: [work("Flow", 83 / 60)], diary: "" })).toEqual([]);
     expect(validateDay({ entries: [ex("Walk", 2)], diary: "" })).not.toEqual([]);
   });
 });
