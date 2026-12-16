@@ -5285,24 +5285,6 @@ button.bc:active {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-/* this week's pick: one idea from the vault, with a first step */
-.wp {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 16px 16px 16px 20px;
-  margin-bottom: 16px;
-  border-radius: 16px;
-  background: var(--fill);
-  flex-wrap: wrap;
-}
-.wp-body {
-  display: grid;
-  gap: 4px;
-  flex: 1;
-  min-width: 260px;
-}
-.wp-k {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -5401,6 +5383,50 @@ button.bc:active {
   max-width: 240px;
 }
 .wt-pill .tt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wt-pill .wt-dot {
+  background: var(--bg);
+}
+.wt-pill .wt-clock {
+  font-size: 14px;
+}
+.wt-pill:active {
+  transform: scale(0.97);
+}
+@media (max-width: 640px) {
+  .wt-pill .tt {
+    display: none;
+  }
+}
+
+/* this week's pick: one idea from the vault, with a first step */
+.wp {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 16px 16px 20px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: var(--fill);
+  flex-wrap: wrap;
+}
+.wp-body {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 260px;
+}
+.wp-k {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mute);
+  flex: none;
+}
 .wp-t {
   font-size: 19px;
   font-weight: 500;
@@ -5433,18 +5459,6 @@ button.bc:active {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.wt-pill .wt-dot {
-  background: var(--bg);
-}
-.wt-pill .wt-clock {
-  font-size: 14px;
-}
-.wt-pill:active {
-  transform: scale(0.97);
-}
-@media (max-width: 640px) {
-  .wt-pill .tt {
-    display: none;
 .wp-n {
   font-weight: 500;
   flex: none;
