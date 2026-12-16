@@ -60,6 +60,10 @@ import {
   splitTimed,
   timerEnd,
   timerLabelProblem,
+  currentPick,
+  nudgePool,
+  weekStart,
+  withFirstStep,
   type DayLog,
 } from "@stack/core";
 import {
@@ -102,6 +106,8 @@ import {
   setBlockDone,
   getTimer,
   setTimer,
+  getNudge,
+  setNudge,
   type Db,
 } from "@stack/db";
 
@@ -382,6 +388,80 @@ export function buildApp(opts: AppOptions): FastifyInstance {
   app.delete("/api/timer", async () => {
     setTimer(db, null);
     return { timer: null };
+  });
+
+  /* ---------- Idea to Making nudge: one content idea a week, with a first step ---------- */
+
+  const nudgeOut = () => {
+    const week = weekStart(ctx().today);
+    const n = getNudge(db, week);
+    if (!n) return { nudge: null };
+    const ideas = listIdeas(db);
+    const c = n.status === "open" ? currentPick(n, ideas) : null;
+    const accepted =
+      n.status === "accepted" ? ideas.find((i) => i.id === n.picks[n.index]?.ideaId) : undefined;
+    return {
+      nudge: {
+        week,
+        status: n.status,
+        source: n.source,
+        idea: c?.idea ?? accepted ?? null,
+        step: c?.pick.step ?? n.picks[n.index]?.step ?? null,
+        /** how many picks are left to swap between, this one included */
+        left: c?.left ?? 0,
+      },
+    };
+  };
+  const openNudge = (reply: { code: (n: number) => { send: (b: unknown) => unknown } }) => {
+    const week = weekStart(ctx().today);
+    const n = getNudge(db, week);
+    const c = n?.status === "open" ? currentPick(n, listIdeas(db)) : null;
+    if (!n || !c) return { error: reply.code(409).send({ error: "No pick waiting this week." }) } as const;
+    return { n, c, week } as const;
+  };
+
+  app.get("/api/nudge", async () => nudgeOut());
+
+  /** Move the pick to Making, with its first step on top of its notes. */
+  app.post("/api/nudge/accept", async (_req, reply) => {
+    const o = openNudge(reply);
+    if ("error" in o) return o.error;
+    updateIdea(db, o.c.idea.id, { stage: "making", details: withFirstStep(o.c.idea.details, o.c.pick.step) });
+    setNudge(db, o.week, { index: o.n.picks.indexOf(o.c.pick), status: "accepted" });
+    return nudgeOut();
+  });
+
+  /** Show the next pick (wraps around). */
+  app.post("/api/nudge/swap", async (_req, reply) => {
+    const o = openNudge(reply);
+    if ("error" in o) return o.error;
+    const live = new Set(nudgePool(listIdeas(db)).map((i) => i.id));
+    const at = o.n.picks.indexOf(o.c.pick);
+    for (let k = 1; k <= o.n.picks.length; k++) {
+      const i = (at + k) % o.n.picks.length;
+      if (live.has(o.n.picks[i]!.ideaId)) {
+        setNudge(db, o.week, { index: i });
+        break;
+      }
+    }
+    return nudgeOut();
+  });
+
+  /** Not this week. A new pick comes next Monday. */
+  app.post("/api/nudge/skip", async (_req, reply) => {
+    const o = openNudge(reply);
+    if ("error" in o) return o.error;
+    setNudge(db, o.week, { status: "skipped" });
+    return nudgeOut();
+  });
+
+  /** Undo a skip. */
+  app.post("/api/nudge/reopen", async (_req, reply) => {
+    const week = weekStart(ctx().today);
+    if (getNudge(db, week)?.status !== "skipped")
+      return reply.code(409).send({ error: "Nothing to bring back." });
+    setNudge(db, week, { status: "open" });
+    return nudgeOut();
   });
 
   /* ---------- ideas: words only, they never change a day's result ---------- */

@@ -28,6 +28,7 @@ import {
   type IdeaPatch,
   type IdeaStage,
 } from "@stack/core";
+import { WeekPick } from "./WeekPick.js";
 import { ApiError, dropIdea, patchIdea, postIdea, useIdeas, useRefreshIdeas } from "../api.js";
 import { MONTHS } from "../format.js";
 import { Ico, ideaDate } from "./Ideas.js";
@@ -408,6 +409,7 @@ export const ContentPage = forwardRef<ContentHandle, { today: string; onSaved: (
             New idea
           </button>
         </div>
+        <WeekPick onSaved={onSaved} />
         {err && (
           <p className="err" role="alert">
             {err}

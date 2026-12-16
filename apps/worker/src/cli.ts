@@ -5,6 +5,7 @@ import { eq, jobRuns, lastRun, openDb, schema } from "@stack/db";
 import { backup } from "./backup.js";
 import { defaultPaths, install, notify, remove, restartApp, status, trimLog } from "./schedule.js";
 import { NTFY_SERVER, ensureTopic, runLastCall } from "./lastcall.js";
+import { writeNudge } from "./nudge.js";
 import { writeRecaps } from "./recap.js";
 import { writeSummaries } from "./summary.js";
 
@@ -50,6 +51,14 @@ async function nightly() {
     notes.push(`recap failed: ${(e as Error).message}`);
   }
   try {
+    // after the recap; a no-op once this week (or, Sunday night, next week) has its pick
+    const n = await writeNudge(db);
+    if (n.note !== "already picked") notes.push(`nudge ${n.week}: ${n.note}`);
+  } catch (e) {
+    ok = false;
+    notes.push(`nudge failed: ${(e as Error).message}`);
+  }
+  try {
     notes.push(`backup ${await backup(db)}`);
   } catch (e) {
     ok = false;
@@ -93,6 +102,10 @@ async function main() {
       console.log(run.written.length ? `Wrote ${run.written.join(", ")}` : "Nothing to write.");
       if (run.problem) console.log(`Problem: ${run.problem}`);
       return;
+    }
+    case "nudge": {
+      const n = await writeNudge(openDb(), { force: rest.includes("--force") });
+      return console.log(`${n.week}: ${n.note}`);
     }
     case "backup":
       return console.log(`Saved ${await backup(openDb())}`);
@@ -155,7 +168,7 @@ async function main() {
     }
     default:
       console.log(
-        "Commands: nightly | summary [YYYY-MM-DD] [--force] | recap [Monday] [--force] | backup | lastcall [setup|test] | schedule [install|remove|restart|status] | health",
+        "Commands: nightly | summary [YYYY-MM-DD] [--force] | recap [Monday] [--force] | nudge [--force] | backup | lastcall [setup|test] | schedule [install|remove|restart|status] | health",
       );
   }
 }
