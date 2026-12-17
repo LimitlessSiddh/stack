@@ -11,6 +11,7 @@ import { REPO_ROOT } from "@stack/db";
  * - nightly: 11:30 PM and 4:10 AM, and at login. Writes Claude's summaries for days that changed, the weekly
  *   recap on Sunday night (recap.ts), and backs up the database. launchd runs a missed time when the Mac wakes, so a Mac asleep at 11:30 catches up.
  * - lastcall: 8 PM and 11 PM. Tells your phone what's left to win today (see lastcall.ts).
+ * - widget: every 10 minutes. Keeps the iPhone widget's "what's left to win today" fresh (see widget.ts).
  */
 export const LABEL_PREFIX = "com.stack";
 export const NIGHTLY_TIMES: [number, number][] = [
@@ -27,6 +28,8 @@ export interface JobSpec {
   label: string;
   args: string[];
   times?: [number, number][];
+  /** run every this many seconds */
+  interval?: number;
   keepAlive?: boolean;
   runAtLoad: boolean;
   log: string;
@@ -72,6 +75,13 @@ export function jobSpecs(p: Paths): JobSpec[] {
       runAtLoad: false,
       log: join(p.logDir, "lastcall.log"),
     },
+    {
+      label: `${LABEL_PREFIX}.widget`,
+      args: [p.node, ...tsx, join(p.repo, "apps/worker/src/cli.ts"), "widget", "--scheduled"],
+      interval: 600,
+      runAtLoad: true,
+      log: join(p.logDir, "widget.log"),
+    },
   ];
 }
 
@@ -105,6 +115,7 @@ export function plist(j: JobSpec, p: Paths): string {
       );
     lines.push(`  </array>`);
   }
+  if (j.interval) lines.push(`  <key>StartInterval</key><integer>${j.interval}</integer>`);
   if (j.keepAlive)
     lines.push(`  <key>KeepAlive</key><true/>`, `  <key>ThrottleInterval</key><integer>10</integer>`);
   lines.push(

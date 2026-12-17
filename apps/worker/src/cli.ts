@@ -6,6 +6,7 @@ import { backup } from "./backup.js";
 import { defaultPaths, install, notify, remove, restartApp, status, trimLog } from "./schedule.js";
 import { NTFY_SERVER, ensureTopic, runLastCall } from "./lastcall.js";
 import { writeNudge } from "./nudge.js";
+import { runWidgetPush, setWidgetTopic } from "./widget.js";
 import { writeRecaps } from "./recap.js";
 import { writeSummaries } from "./summary.js";
 
@@ -125,6 +126,21 @@ async function main() {
       }
       return;
     }
+    case "widget": {
+      const db = openDb();
+      if (rest[0] === "setup") {
+        setWidgetTopic(db, rest[1] ?? "");
+        return console.log("Widget topic saved.");
+      }
+      try {
+        const note = await runWidgetPush(db, { force: rest.includes("--force") });
+        // every 10 minutes: keep the log to real sends and problems
+        if (!scheduled || note !== "no change") console.log(`[${stamp()}] widget: ${note}`);
+      } finally {
+        if (scheduled) trimLog(join(defaultPaths().logDir, "widget.log"));
+      }
+      return;
+    }
     case "schedule": {
       const sub = rest[0] ?? "status";
       if (sub === "install") return console.log(install().join("\n"));
@@ -168,7 +184,7 @@ async function main() {
     }
     default:
       console.log(
-        "Commands: nightly | summary [YYYY-MM-DD] [--force] | recap [Monday] [--force] | nudge [--force] | backup | lastcall [setup|test] | schedule [install|remove|restart|status] | health",
+        "Commands: nightly | summary [YYYY-MM-DD] [--force] | recap [Monday] [--force] | nudge [--force] | backup | lastcall [setup|test] | widget [setup <topic>] [--force] | schedule [install|remove|restart|status] | health",
       );
   }
 }
