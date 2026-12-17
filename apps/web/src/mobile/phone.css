@@ -9,7 +9,7 @@
   --m-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --m-bar: light-dark(rgba(255, 255, 255, 0.86), rgba(10, 10, 10, 0.82));
   --m-scrim: light-dark(rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0.6));
-  --m-sheet: light-dark(#fff, #1c1c1e);
+  --m-sheet: light-dark(#fff, var(--fill));
   min-height: 100dvh;
   background: var(--bg);
   color: var(--ink);
@@ -19,7 +19,7 @@
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
 }
-.m-app button {
+.m-app :where(button) {
   font: inherit;
   color: inherit;
   background: none;
@@ -29,7 +29,7 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.m-app button:disabled {
+.m-app :where(button):disabled {
   opacity: 0.35;
   cursor: default;
 }
@@ -350,15 +350,15 @@
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--m-top) var(--m-pad) 96px;
+  padding: 0 var(--m-pad) 96px;
 }
 .m-navbar {
   position: sticky;
-  top: calc(-1 * var(--m-top));
+  top: 0;
   z-index: 2;
   margin: 0 calc(-1 * var(--m-pad));
-  padding: 0 var(--m-pad) 0 8px;
-  height: 44px;
+  padding: var(--m-top) var(--m-pad) 0 8px;
+  height: calc(44px + var(--m-top));
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
@@ -414,6 +414,9 @@
   transition: transform 0.5s var(--m-ease);
   outline: none;
 }
+.m-sheet:focus-visible {
+  outline: none;
+}
 .m-sheet.tall {
   height: calc(100dvh - var(--m-top) - 10px);
 }
@@ -441,6 +444,9 @@
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
+}
+.m-sheet-bar > .m-textbtn {
+  justify-self: start;
 }
 .m-sheet-title {
   font-size: 17px;
@@ -496,4 +502,19 @@
   .m-toast {
     transition: none;
   }
+}
+
+/* status bar backdrop: content scrolls under a blurred strip, like iOS */
+.m-app::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--m-top);
+  z-index: 30;
+  background: var(--m-bar);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  pointer-events: none;
 }

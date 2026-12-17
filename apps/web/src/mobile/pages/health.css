@@ -1,0 +1,1490 @@
+/* Health on the phone (mh- prefix, all under .mh so they win over the shell's button reset). */
+
+.mh .mh-seg {
+  margin: -2px 0 0;
+}
+.mh .mh-wait {
+  height: 60vh;
+}
+.mh .mh-err {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--loss);
+}
+.mh .mh-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+}
+.mh .mh-sec {
+  margin-top: 22px;
+}
+.mh .mh-sec.sm {
+  margin-top: 20px;
+}
+.mh .mh-secsub {
+  margin: 2px 0 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--mute);
+}
+.mh .mh-h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.mh .mh-h2row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.mh .mh-h2row > span {
+  font-size: 15px;
+  color: var(--mute);
+}
+.mh .mh-h2row.spread {
+  justify-content: space-between;
+}
+.mh .mh-h2row.spread > span {
+  font-size: 13px;
+  line-height: 16px;
+}
+.mh .mh-ti {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.mh .mh-anchor {
+  scroll-margin-top: calc(var(--m-top) + 8px);
+}
+.mh .mh-read .win {
+  color: var(--win);
+}
+
+.mh /* segmented level bars */
+.mh-segs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+.mh .mh-segs i {
+  flex: 1;
+  background: var(--fill2);
+  position: relative;
+  overflow: hidden;
+}
+.mh .mh-segs b {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--ink);
+}
+.mh .mh-segs.win b {
+  background: var(--win);
+}
+.mh .mh-segs.loss b {
+  background: var(--loss);
+}
+.mh .mh-segs.thin {
+  gap: 2px;
+}
+
+.mh /* ---------- hero: your character + four numbers ---------- */
+
+.mh-hero {
+  margin-top: 16px;
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+}
+.mh .mh-figbox {
+  width: 104px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mh .mh-fig {
+  display: block;
+  width: 89px;
+  height: 196px;
+  overflow: visible;
+}
+.mh .mh-pad {
+  fill: none;
+  stroke: var(--ink);
+  stroke-opacity: 0.18;
+}
+.mh .mh-pad.dash {
+  stroke-opacity: 0.1;
+  stroke-dasharray: 2 4;
+}
+.mh .mh-column {
+  fill: var(--ink);
+  fill-opacity: 0.035;
+}
+.mh .mh-body path {
+  fill: var(--ink);
+  fill-opacity: 0.04;
+  stroke: var(--ink);
+  stroke-opacity: 0.75;
+  stroke-width: 1;
+}
+.mh .mh-zone path {
+  fill: var(--ink);
+  fill-opacity: calc(var(--a) * 0.3);
+  stroke: var(--ink);
+  stroke-opacity: 0.22;
+  stroke-width: 0.8;
+}
+.mh .mh-zone.fresh path {
+  fill: var(--win);
+  fill-opacity: 0.28;
+  stroke: var(--win);
+  stroke-opacity: 0.9;
+}
+.mh .mh-zone.cold path {
+  fill: var(--loss);
+  fill-opacity: 0.2;
+  stroke: var(--loss);
+  stroke-opacity: 0.7;
+}
+.mh .mh-sweep {
+  fill: var(--ink);
+  opacity: 0.16;
+  pointer-events: none;
+}
+.mh .mh-beam {
+  animation: mh-scan 3.6s linear infinite;
+}
+@keyframes mh-scan {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-520px);
+  }
+}
+.mh .mh-tiles {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: 1fr 1fr;
+}
+.mh .mh-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+  padding: 4px 0 10px;
+  border-bottom: 0.5px solid var(--line);
+}
+.mh .mh-tile:nth-child(even) {
+  padding-left: 14px;
+  border-left: 0.5px solid var(--line);
+}
+.mh .mh-tile:nth-child(n + 3) {
+  padding-top: 12px;
+  padding-bottom: 2px;
+  border-bottom: 0;
+}
+.mh .mh-tile .k {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mh .mh-tile .k.win {
+  color: var(--win);
+}
+.mh .mh-tile b {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 300;
+  white-space: nowrap;
+}
+.mh .mh-tile .u,
+.mh .mh-facts .u,
+.mh .mh-lrow .u {
+  font-size: 15px;
+  color: var(--mute);
+  margin-left: 3px;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+.mh button.mh-tile:active {
+  opacity: 0.6;
+}
+
+.mh /* ---------- stats ---------- */
+
+.mh-stats {
+  margin-top: 22px;
+}
+.mh .mh-srow {
+  width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.mh .mh-srow + .mh-srow {
+  border-top: 0.5px solid var(--line);
+}
+.mh .mh-srow.tap {
+  height: 44px;
+}
+.mh .mh-srow.tap:active {
+  opacity: 0.6;
+}
+.mh .mh-srow .n {
+  width: 84px;
+  flex: none;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.mh .mh-srow .f {
+  width: 96px;
+  flex: none;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mh .mh-srow .f.win,
+.mh .mh-srow .f.loss {
+  font-weight: 500;
+}
+.mh .mh-srow .f.win {
+  color: var(--win);
+}
+.mh .mh-srow .f.loss {
+  color: var(--loss);
+}
+.mh .mh-srow > b {
+  width: 30px;
+  flex: none;
+  text-align: right;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.mh /* ---------- workout cards ---------- */
+
+.mh-wcard {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--fill);
+}
+.mh .mh-wcard:active {
+  background: var(--fill2);
+}
+.mh .mh-wcard .h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+}
+.mh .mh-wcard .nm {
+  font-size: 17px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mh .mh-wcard .sp,
+.mh .mh-exrow .sp {
+  flex: 1;
+}
+.mh .mh-wcard .d {
+  font-size: 15px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.mh .mh-wcard .h > .m-i {
+  color: var(--faint);
+  margin-left: 2px;
+}
+.mh .mh-wcard .rows {
+  display: block;
+  margin-top: 6px;
+}
+.mh .mh-wcard .r {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  line-height: 20px;
+  padding: 5px 0;
+}
+.mh .mh-wcard .en {
+  color: var(--mute);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mh .mh-wcard .r .m-num {
+  white-space: nowrap;
+}
+.mh .mh-wcard .more {
+  display: block;
+  padding-top: 4px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.mh .mh-wcard .sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+}
+.mh .mh-wcard:not(.big) {
+  padding: 12px 16px;
+  border-radius: 16px;
+}
+.mh .mh-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.mh .mh-prtag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--winbg);
+  color: var(--win);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+.mh .mh-empty,
+.mh .mh-pempty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--fill);
+}
+.mh .mh-empty span,
+.mh .mh-pempty span {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--mute);
+}
+.mh .mh-empty .m-chip,
+.mh .mh-pempty .m-chip {
+  margin-top: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 22px;
+}
+.mh .mh-pempty {
+  margin-top: 14px;
+}
+
+.mh /* weigh-in row */
+.mh-weigh {
+  width: 100%;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-radius: 16px;
+  background: var(--fill);
+  text-align: left;
+}
+.mh .mh-weigh:active {
+  background: var(--fill2);
+}
+.mh .mh-weigh > .m-i:first-child {
+  color: var(--mute);
+}
+.mh .mh-weigh > .m-i:last-child {
+  color: var(--faint);
+}
+.mh .mh-weigh .t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mh .mh-weigh .t b {
+  font-size: 17px;
+  font-weight: 500;
+}
+.mh .mh-weigh .t span {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.mh /* ---------- progress ---------- */
+
+.mh-pchips {
+  margin-top: 12px;
+}
+.mh .mh-pchips .m-chip {
+  min-height: 36px;
+  font-size: 14px;
+}
+.mh .mh-facts {
+  margin: 14px 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 0.5px solid var(--line);
+  border-bottom: 0.5px solid var(--line);
+}
+.mh .mh-facts > div {
+  padding: 10px 0;
+  min-width: 0;
+}
+.mh .mh-facts > div + div {
+  padding-left: 12px;
+  border-left: 0.5px solid var(--line);
+}
+.mh .mh-facts dt {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mh .mh-facts dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 300;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mh .mh-facts .u {
+  font-size: 13px;
+}
+.mh .mh-facts dd.win {
+  color: var(--win);
+}
+.mh .mh-facts dd.loss {
+  color: var(--loss);
+}
+.mh .mh-facts.big {
+  margin-top: 12px;
+}
+.mh .mh-facts.big > div {
+  padding: 12px 0;
+}
+.mh .mh-facts.big > div + div {
+  padding-left: 12px;
+}
+.mh .mh-facts.big dd {
+  font-size: 34px;
+  line-height: 40px;
+}
+.mh .mh-chart {
+  margin-top: 14px;
+  touch-action: pan-y;
+}
+.mh .mh-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.mh .mh-chart .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.mh .mh-chart .tick {
+  fill: var(--mute);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.mh .mh-chart .goal {
+  stroke: var(--win);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.mh .mh-chart .goaltxt {
+  fill: var(--win);
+  font-size: 11px;
+  font-weight: 600;
+}
+.mh .mh-chart .band {
+  fill: var(--winbg);
+}
+.mh .mh-chart .line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+.mh .mh-chart .dot {
+  fill: var(--ink);
+}
+.mh .mh-chart .dot.pr {
+  fill: var(--win);
+}
+.mh .mh-chart .halo {
+  fill: var(--ink);
+  fill-opacity: 0.15;
+}
+.mh .mh-read {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.mh .mh-read b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.mh .mh-goalfoot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mh .mh-goalfoot .mh-note {
+  flex: 1;
+  margin: 0;
+}
+.mh .mh-goalfoot .m-iconbtn {
+  margin-right: -10px;
+  color: var(--mute);
+}
+
+.mh /* next level-up: cards that scroll sideways */
+.mh-hscroll {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  margin: 10px calc(-1 * var(--m-pad)) 0;
+  padding: 0 var(--m-pad);
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 var(--m-pad);
+}
+.mh .mh-hscroll::-webkit-scrollbar {
+  display: none;
+}
+.mh .mh-ncard {
+  flex: none;
+  width: 156px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--fill);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  scroll-snap-align: start;
+}
+.mh .mh-ncard:active {
+  background: var(--fill2);
+}
+.mh .mh-ncard .k {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mh .mh-ncard b {
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 600;
+  margin: 6px 0 2px;
+  white-space: nowrap;
+}
+
+.mh /* lifts */
+.mh-lifts {
+  margin-top: 4px;
+}
+.mh .mh-lrow {
+  width: 100%;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+.mh .mh-lrow + .mh-lrow {
+  border-top: 0.5px solid var(--line);
+}
+.mh .mh-lrow:active {
+  opacity: 0.6;
+}
+.mh .mh-lrow .t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mh .mh-lrow .t b {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mh .mh-lrow .t span {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+  margin-top: 2px;
+}
+.mh .mh-lrow .v {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 300;
+  white-space: nowrap;
+}
+.mh .mh-lrow .u {
+  font-size: 13px;
+}
+.mh .mh-lrow .c {
+  width: 62px;
+  flex: none;
+  text-align: right;
+  font-size: 15px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.mh .mh-lrow .c.win {
+  color: var(--win);
+  font-weight: 500;
+}
+.mh .mh-lrow .c.loss {
+  color: var(--loss);
+  font-weight: 500;
+}
+
+.mh /* ---------- the workout report (pushed) ---------- */
+
+.mh-navbtn {
+  padding: 0 10px;
+}
+.mh .mh-rdate {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--mute);
+}
+.mh .mh-rtitle {
+  margin: 2px 0 0;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.mh .mh-lvrow {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mh .mh-lvrow + .mh-lvrow {
+  border-top: 0.5px solid var(--line);
+}
+.mh .mh-lvrow .t {
+  width: 96px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+.mh .mh-lvrow .t b {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 500;
+}
+.mh .mh-lvrow .t span,
+.mh .mh-lvrow .mid span {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+}
+.mh .mh-lvrow .mid {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mh .mh-lvrow .mid .mh-segs {
+  flex: none;
+}
+.mh .mh-lvrow .g {
+  width: 52px;
+  flex: none;
+  text-align: right;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 400;
+  color: var(--win);
+}
+.mh .mh-exrow {
+  padding: 12px 0;
+}
+.mh .mh-exrow + .mh-exrow {
+  border-top: 0.5px solid var(--line);
+}
+.mh .mh-exrow .h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mh .mh-exrow .h b {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mh .mh-exrow .m,
+.mh .mh-exrow .was {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.mh .mh-pr {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--win);
+  font-size: 13px;
+  font-weight: 600;
+}
+.mh .mh-exrow .sets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.mh .mh-set {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 500;
+  background: var(--fill);
+}
+.mh .mh-set .x {
+  color: var(--mute);
+}
+.mh .mh-set.pr {
+  background: var(--winbg);
+  color: var(--win);
+}
+
+.mh /* ---------- sheets ---------- */
+
+.mh-sheetsub {
+  margin: -4px 0 14px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+}
+.mh .mh-textbtn {
+  display: block;
+  margin: 14px auto 0;
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 17px;
+  color: var(--mute);
+}
+.mh .mh-bigin {
+  margin-top: 18px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+}
+.mh .mh-bigin input,
+.mh .mh-bigval input {
+  width: 4.2ch;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 56px;
+  line-height: 64px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  text-align: center;
+  outline: none;
+  padding: 0;
+  caret-color: var(--ink);
+}
+.mh .mh-bigin span,
+.mh .mh-bigval span {
+  font-size: 17px;
+  color: var(--mute);
+}
+.mh .mh-bigstep {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mh .mh-bigstep > button {
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background: var(--fill2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.mh .mh-bigstep > output,
+.mh .mh-bigval {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  font-size: 56px;
+  line-height: 64px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  min-width: 0;
+}
+.mh .mh-bigstep > output span {
+  font-size: 17px;
+  color: var(--mute);
+  letter-spacing: 0;
+}
+.mh .mh-bigval input {
+  max-width: 5.2ch;
+  text-align: center;
+}
+.mh .mh-presets {
+  margin-top: 16px;
+  display: flex;
+  gap: 8px;
+}
+.mh .mh-presets .m-chip {
+  flex: 1;
+  justify-content: center;
+  padding: 0 6px;
+  min-height: 40px;
+}
+.mh .mh-earn {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: light-dark(var(--fill), var(--bg));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mh .mh-earn > b {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+  color: var(--mute);
+  min-width: 30px;
+}
+.mh .mh-earn > b.win {
+  color: var(--win);
+}
+.mh .mh-earn .t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mh .mh-earn .t b {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.mh .mh-earn .t span {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+}
+.mh .mh-earn .mh-segs {
+  flex: none;
+  width: 84px;
+}
+.mh .mh-day {
+  margin-top: 16px;
+}
+
+.mh /* log workout */
+.mh-log {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mh .mh-lab {
+  display: block;
+}
+.mh .mh-lab > span {
+  display: block;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+  margin: 0 0 6px 4px;
+}
+.mh .mh-field {
+  width: 100%;
+  height: 50px;
+  border-radius: 12px;
+  background: light-dark(var(--fill), var(--bg));
+  border: 0;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 17px;
+  color: var(--ink);
+  outline: none;
+}
+.mh .mh-field::placeholder {
+  color: var(--faint);
+}
+.mh .mh-field.row {
+  display: flex;
+  align-items: center;
+  padding-right: 4px;
+}
+.mh .mh-field.row .grow {
+  flex: 1;
+}
+.mh .mh-field.row .mh-num {
+  width: 170px;
+  flex: none;
+  background: none;
+}
+.mh .mh-num {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  border-radius: 12px;
+  background: light-dark(var(--fill2), var(--fill2));
+}
+.mh .mh-num > button {
+  width: 40px;
+  height: 44px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--mute);
+}
+.mh .mh-num-v {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+  height: 44px;
+  line-height: 44px;
+  cursor: text;
+}
+.mh .mh-num-v input {
+  max-width: 6.2ch;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-align: right;
+  outline: none;
+}
+.mh .mh-num-v input::placeholder {
+  color: var(--faint);
+}
+.mh .mh-num-v span {
+  font-size: 13px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.mh .mh-repeat .k {
+  display: block;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+  margin: 0 0 6px 4px;
+}
+.mh .mh-exhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 8px 4px -4px;
+}
+.mh .mh-exhead h3 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.mh .mh-date {
+  position: relative;
+  min-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--mute);
+}
+.mh .mh-date input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+}
+.mh .mh-excard {
+  padding: 4px 12px 12px;
+  border-radius: 16px;
+  background: light-dark(var(--fill), var(--bg));
+}
+.mh .mh-excard .h {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mh .mh-excard .h .t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mh .mh-excard .h b {
+  font-size: 17px;
+  font-weight: 500;
+}
+.mh .mh-excard .h .t span {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mh .mh-excard .h .m-iconbtn {
+  margin-right: -10px;
+  color: var(--mute);
+}
+.mh .mh-excard.shut {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.mh .mh-excard.shut b {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mh .mh-excard.shut .m-num {
+  font-size: 15px;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 50%;
+}
+.mh .mh-excard.shut .m-i {
+  color: var(--mute);
+}
+.mh .mh-exmenu {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mh .mh-exmenu button {
+  flex: 1;
+  min-height: 40px;
+  border-radius: 12px;
+  background: var(--fill2);
+  font-size: 15px;
+}
+.mh .mh-setrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.mh .mh-setrow .n {
+  width: 16px;
+  flex: none;
+  font-size: 13px;
+  color: var(--mute);
+  text-align: center;
+}
+.mh .mh-addset,
+.mh .mh-addex {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.mh .mh-addset {
+  margin-top: 12px;
+  height: 44px;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--fill2);
+}
+.mh .mh-addex {
+  height: 50px;
+  border-radius: 14px;
+  background: light-dark(var(--fill), var(--bg));
+  font-size: 17px;
+}
+.mh .mh-switchrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: light-dark(var(--fill), var(--bg));
+}
+.mh .mh-switchrow.off .mh-switchtxt {
+  opacity: 0.6;
+}
+.mh .mh-switchtxt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mh .mh-switchtxt b {
+  font-size: 17px;
+  font-weight: 500;
+}
+.mh .mh-switchtxt span {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+}
+.mh .mh-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  margin: 0;
+  border-radius: 16px;
+  background: var(--fill2);
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.mh .mh-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: transform 0.25s var(--m-ease);
+}
+.mh .mh-switch:checked {
+  background: var(--ink);
+}
+.mh .mh-switch:checked::after {
+  background: var(--bg);
+}
+.mh .mh-switch:checked::after {
+  transform: translateX(20px);
+}
+.mh .mh-switch:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.mh /* exercise picker */
+.mh-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: light-dark(var(--fill), var(--bg));
+  color: var(--mute);
+}
+.mh .mh-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 17px;
+  color: var(--ink);
+  outline: none;
+}
+.mh .mh-own {
+  margin-top: 8px;
+}
+.mh .mh-own .m-chips {
+  margin-top: 4px;
+  margin-bottom: 4px;
+}
+.mh .mh-picklist {
+  margin-top: 6px;
+}
+.mh .mh-pickrow {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  border-bottom: 0.5px solid var(--line);
+}
+.mh .mh-pickrow b {
+  font-weight: 400;
+}
+.mh .mh-own .mh-pickrow b {
+  font-weight: 600;
+}
+.mh .mh-pickrow span {
+  font-size: 15px;
+  color: var(--mute);
+}
+.mh .mh-pickrow:active {
+  opacity: 0.6;
+}
+
+.mh /* ---------- focus ---------- */
+
+.mh-flevel {
+  margin-top: 18px;
+}
+.mh .mh-flevel .top {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.mh .mh-flevel .top b {
+  font-size: 56px;
+  line-height: 56px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+}
+.mh .mh-flevel .top .t {
+  flex: 1;
+  padding-bottom: 6px;
+  font-size: 17px;
+  font-weight: 500;
+}
+.mh .mh-flevel .k {
+  font-size: 15px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.mh .mh-flevel .top .k {
+  padding-bottom: 6px;
+}
+.mh .mh-flevel > .mh-segs {
+  display: flex;
+}
+.mh .mh-flevel .today {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  height: 22px;
+}
+.mh .mh-flevel .today .t {
+  width: 118px;
+  flex: none;
+  font-size: 15px;
+}
+.mh .mh-flevel .today .k {
+  width: 40px;
+  text-align: right;
+}
+.mh .mh-flevel .rule {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+}
+.mh .mh-flevel .rule b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.mh .mh-picks {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.mh .mh-pick {
+  min-height: 56px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--fill);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: left;
+  min-width: 0;
+}
+.mh .mh-pick:active {
+  background: var(--fill2);
+}
+.mh .mh-pick b {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mh .mh-pick span {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+  margin-top: 1px;
+}
+.mh .mh-pick.add {
+  grid-column: 1 / -1;
+  min-height: 48px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--fill2);
+}
+.mh .mh-pick.add span {
+  margin: 0;
+}
+.mh .mh-sessions {
+  margin-top: 4px;
+}
+.mh .mh-sess {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mh .mh-sess + .mh-sess {
+  border-top: 0.5px solid var(--line);
+}
+.mh .mh-sess .t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mh .mh-sess .t b {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 500;
+}
+.mh .mh-sess .t span {
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--mute);
+}
+.mh .mh-sess .x {
+  font-size: 15px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.mh .mh-sess .x.win {
+  color: var(--win);
+  font-weight: 500;
+}
+.mh .mh-sess .m-iconbtn {
+  margin-right: -10px;
+  color: var(--mute);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mh .mh-beam {
+    animation: none;
+    transform: translateY(-520px);
+  }
+}
+
+/* the shell resets every button; give chips back their fill inside Health */
+.mh .m-chip {
+  background: var(--fill2);
+  padding: 0 14px;
+}
+.mh .m-chip.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.mh .m-sheet .m-chip {
+  background: light-dark(var(--fill2), var(--bg));
+}
+.mh .m-sheet .m-chip.on {
+  background: var(--ink);
+}
+.mh .m-sheet .mh-bigstep > button {
+  background: light-dark(var(--fill2), var(--bg));
+}
+.mh .m-sheet .m-seg {
+  background: light-dark(var(--fill2), var(--bg));
+}
+.mh .m-sheet .m-seg button.on {
+  background: light-dark(var(--bg), var(--fill2));
+}

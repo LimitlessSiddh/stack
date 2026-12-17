@@ -202,9 +202,14 @@ export function Sheet({
   const [drag, setDrag] = useState(0);
   const start = useRef<number | null>(null);
   const panel = useRef<HTMLDivElement>(null);
+  // Held in a ref so an inline onClose doesn't re-run the effect (and steal focus) on every render.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
   useEffect(() => {
     if (!open) return;
-    const on = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const on = (e: KeyboardEvent) => e.key === "Escape" && close.current();
     addEventListener("keydown", on);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -213,7 +218,7 @@ export function Sheet({
       removeEventListener("keydown", on);
       document.body.style.overflow = prev;
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!mounted) return null;
   const down = (e: React.PointerEvent) => {
     start.current = e.clientY;

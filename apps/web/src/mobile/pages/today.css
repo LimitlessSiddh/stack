@@ -1,0 +1,380 @@
+/* Today tab: Calendar-style day view and the work timer sheet. mt- prefix. */
+
+.mt-msg {
+  margin: 18px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--mute);
+}
+.mt-msg b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* the day: hours down the side, blocks to the right */
+.mt-day {
+  position: relative;
+  margin-top: 22px;
+  min-height: 400px;
+}
+.mt-in {
+  position: absolute;
+  inset: 10px 0 0;
+}
+.mt-hour {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+}
+.mt-hour span {
+  position: absolute;
+  left: 0;
+  top: -8px;
+  width: 46px;
+  text-align: right;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.mt-hour i {
+  position: absolute;
+  left: 56px;
+  right: 0;
+  top: 0;
+  height: 0.5px;
+  background: var(--line);
+}
+.mt-blocks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* a block */
+.mt-day .mt-b {
+  position: absolute;
+  left: 56px;
+  right: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 8px;
+  overflow: hidden;
+  text-align: left;
+  background: var(--fill2);
+  color: var(--ink);
+}
+.mt-day .mt-b:active {
+  filter: brightness(0.92);
+}
+.mt-day .mt-t {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mt-day .mt-when {
+  flex: none;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.mt-day .mt-tag {
+  flex: none;
+  margin-left: auto;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  line-height: 20px;
+  font-weight: 500;
+  background: var(--bg);
+  color: var(--mute);
+}
+.mt-day .mt-ok {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--win);
+}
+.mt-day .mt-b.xs {
+  padding: 0 8px;
+}
+.mt-day .mt-b.xs .mt-t,
+.mt-day .mt-b.xs .mt-when {
+  font-size: 11px;
+  line-height: 13px;
+}
+.mt-day .mt-b.xs .mt-ok {
+  width: 12px;
+  height: 12px;
+}
+.mt-day .mt-b.tall {
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 10px;
+}
+.mt-day .mt-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mt-day .mt-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.mt-day .mt-b.tall .mt-t {
+  font-size: 15px;
+  line-height: 20px;
+}
+.mt-day .mt-b.tall .mt-when {
+  white-space: normal;
+}
+
+/* done and over: quiet */
+.mt-day .mt-b.done,
+.mt-day .mt-b.past {
+  background: var(--fill);
+  color: var(--mute);
+}
+.mt-day .mt-b.done .mt-tag,
+.mt-day .mt-b.past .mt-tag {
+  background: var(--fill2);
+}
+/* under way: outlined in ink */
+.mt-day .mt-b.now {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  z-index: 2;
+}
+/* free time: open, nothing to tick */
+.mt-day .mt-b.free {
+  background: none;
+  box-shadow: inset 0 0 0 0.5px var(--faint);
+  color: var(--mute);
+}
+.mt-day .mt-b.free .mt-t {
+  font-weight: 500;
+}
+/* meals: always blocked, hatched */
+.mt-day .mt-b.meal {
+  background: repeating-linear-gradient(135deg, var(--line) 0 1.5px, transparent 1.5px 7px);
+  box-shadow: inset 0 0 0 0.5px var(--fill2);
+  color: var(--mute);
+}
+.mt-day .mt-b.meal .mt-t {
+  font-weight: 500;
+}
+.mt-day .mt-b.meal .mt-when {
+  margin-left: auto;
+}
+
+/* now: a line in ink with the time on the left */
+.mt-now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  /* under the blocks, like Calendar; the chip sits clear of them */
+  z-index: 0;
+  pointer-events: none;
+}
+.mt-now span {
+  position: absolute;
+  left: 0;
+  top: -10px;
+  width: 50px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 11px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: center;
+}
+.mt-now i {
+  position: absolute;
+  left: 50px;
+  right: 0;
+  top: -0.75px;
+  height: 1.5px;
+  background: var(--ink);
+}
+
+/* timer sheet */
+.mt-run {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 4px;
+}
+.mt-label {
+  max-width: 100%;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 18px;
+  background: var(--fill);
+  font-size: 17px;
+  line-height: 36px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mt-clock {
+  margin: 14px 0 0;
+  font-size: clamp(64px, 21vw, 84px);
+  line-height: 1.05;
+  font-weight: 300;
+  letter-spacing: -0.045em;
+}
+.mt-counts {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--mute);
+  text-align: center;
+}
+.mt-counts b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.mt-bar {
+  margin-top: 14px;
+  width: 200px;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--mute) 25%, transparent);
+  overflow: hidden;
+  display: flex;
+}
+.mt-bar i {
+  background: var(--mute);
+}
+.mt-bar b {
+  background: var(--ink);
+}
+.mt-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+.mt-input {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+  outline: none;
+}
+.mt-input::placeholder {
+  color: var(--mute);
+}
+.mt-err {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--mute);
+  text-align: center;
+}
+.mt-work {
+  margin-top: 24px;
+}
+.mt-work-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+}
+.mt-work-h > span {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.mt-work ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mt-work li {
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 0.5px solid var(--line);
+}
+.mt-work li:last-child {
+  border-bottom: 0.5px solid var(--line);
+}
+.mt-ic {
+  width: 20px;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  color: var(--mute);
+}
+.mt-what {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mt-what > span {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mt-what small {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--mute);
+}
+.mt-work .mute {
+  color: var(--mute);
+}
+.mt-work li.mt-none {
+  font-size: 15px;
+  color: var(--mute);
+}
+.mt-foot {
+  display: grid;
+  grid-template-columns: 128px 1fr;
+  gap: 10px;
+}
+/* the sheet is fill2 in dark mode, so its controls sit on fill */
+.mt-names .m-chip:not(.on) {
+  background: var(--fill);
+}
+.mt-foot .m-big.quiet,
+.mt-foot .m-big.quiet:disabled {
+  background: var(--fill) !important;
+}
+.mt-names .m-chip {
+  padding: 0 14px;
+}
