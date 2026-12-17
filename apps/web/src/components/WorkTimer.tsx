@@ -7,7 +7,7 @@ import { shortDate } from "../format.js";
 import { Ico } from "./Ideas.js";
 
 /** Re-renders every second while a timer runs. */
-function useNow(on: boolean): Date {
+export function useNow(on: boolean): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     if (!on) return;
