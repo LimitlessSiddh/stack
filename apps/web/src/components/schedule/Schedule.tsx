@@ -30,6 +30,14 @@ export function Schedule({ date, plan, items, minute, blockCount, workMinutes, h
   const fresh = useFresh(s.last?.at);
   useUndoKey(s.undo, true);
 
+  // in a narrow window the panel sits above the grid: bring it into view when a block opens
+  const side = useRef<HTMLElement>(null);
+  const open = s.sel ? (s.sel.mode === "edit" ? s.sel.id : "new") : null;
+  useEffect(() => {
+    if (open !== null && matchMedia("(max-width: 960px)").matches)
+      side.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [open]);
+
   const title = (id: number) => blocks.find((b) => b.id === id)?.title ?? "block";
   const newBlock = () => {
     const span = firstOpenSlot(blocks, NEW_LENGTH, Number.isFinite(minute) ? minute : PLAN_RULES.dayStart);
@@ -100,7 +108,7 @@ export function Schedule({ date, plan, items, minute, blockCount, workMinutes, h
           onDelete={(id) => void s.remove(id)}
           onCreate={(span) => s.setSel({ mode: "new", span })}
         />
-        <aside className="sched-side">
+        <aside className="sched-side" ref={side}>
           <Inspector
             sel={s.sel}
             blocks={blocks}

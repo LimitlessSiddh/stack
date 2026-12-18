@@ -121,6 +121,11 @@
   position: absolute;
   left: 8px;
   right: 8px;
+  /* text never leaves its block: details drop out as the block narrows (container queries below) */
+  overflow: clip;
+  overflow-clip-margin: 2px;
+  container-type: inline-size;
+  z-index: 1;
   border-radius: 8px;
   background: var(--fill2);
   box-shadow: inset 0 0 0 1px var(--line);
@@ -423,13 +428,13 @@ button.dg-tick:hover::after {
   }
 }
 
-/* now: an ink line across the lane, a dot on the hour rule */
+/* now: an ink line across open time (it runs under blocks, never over their text), a dot on the rule */
 .dg-now {
   position: absolute;
   left: -4px;
   right: 0;
   height: 0;
-  z-index: 6;
+  z-index: 0;
   pointer-events: none;
 }
 .dg-now::before {
@@ -764,12 +769,38 @@ kbd {
   background: var(--fill2);
 }
 
-@media (max-width: 1100px) {
+/* narrow blocks keep the title and time, then the title alone */
+@container (max-width: 360px) {
+  .dg-line2 .tag {
+    display: none;
+  }
+}
+@container (max-width: 260px) {
+  .dg-line2 .len,
+  .dg-line1 .when {
+    display: none;
+  }
+}
+
+/* narrow windows: the panel sits above the grid instead of beside it */
+@media (max-width: 960px) {
   .sched-body {
-    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
   }
   .sched-side {
-    padding-left: 24px;
+    order: -1;
+    position: static;
+    min-height: 0;
+    padding: 0 0 24px;
+    border-left: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .ins-hints {
+    display: none;
+  }
+  .ins-h:has(+ .ins-hints) {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
