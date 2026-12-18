@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { useTheme } from "./theme.js";
+import { PhoneApp } from "./mobile/PhoneApp.js";
+import { usePhone } from "./mobile/usePhone.js";
 import { Check, Lightbulb, Moon, Sun } from "lucide-react";
 import { dateOf, hits } from "@stack/core";
 import { useDay, useIdeas, useOverview } from "./api.js";
@@ -14,34 +17,6 @@ import { PlanPage } from "./components/Plan.js";
 import { Peek, type PeekTarget } from "./components/Peek.js";
 import { RecordRow } from "./components/RecordRow.js";
 import { YearStrip } from "./components/YearStrip.js";
-
-type Theme = "light" | "dark";
-const systemTheme = (): Theme => (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-const savedTheme = (): Theme | null => {
-  try {
-    const t = localStorage.getItem("stack-theme");
-    return t === "light" || t === "dark" ? t : null;
-  } catch {
-    return null;
-  }
-};
-
-function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => savedTheme() ?? systemTheme());
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-  const toggle = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    try {
-      localStorage.setItem("stack-theme", next);
-    } catch {
-      /* private mode: fine, it just won't be remembered */
-    }
-  };
-  return { theme, toggle };
-}
 
 const Brand = () => (
   <div className="brand">
@@ -96,7 +71,12 @@ function useToast() {
   return { ...msg, show: (text: string) => setMsg((m) => ({ text, n: m.n + 1, on: true })) };
 }
 
+/** Phones get the iPhone layout; everything wider keeps the desktop app. */
 export function App() {
+  return usePhone() ? <PhoneApp /> : <DesktopApp />;
+}
+
+function DesktopApp() {
   const { theme, toggle } = useTheme();
   const { data: o, error } = useOverview();
   // null means "follow today", so the app moves on by itself when 4 AM passes
