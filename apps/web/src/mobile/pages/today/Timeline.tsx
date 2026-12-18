@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Check, Moon, Utensils } from "lucide-react";
 import { planClock, type PlanItem } from "@stack/core";
 import { KIND_NAME, inDay, tickable } from "../../../components/plan-ui.js";
-import { blockBox, blockState, dashRange, hourMarks, nowChip, y } from "./timeline.js";
+import { blockBox, blockState, dashRange, hourMarks, nowChip, y } from "./timelineMath.js";
 
 const key = (b: PlanItem) => `${b.start}-${b.title}`;
 

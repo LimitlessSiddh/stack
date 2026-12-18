@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { IDEA_STAGES, IDEA_STAGE_NAMES, type Idea, type IdeaStage } from "@stack/core";
 import { Segmented } from "../../phone-ui.js";
-import { contentNotes, monthDay, notesIn, stageCounts } from "./board.js";
+import { contentNotes, monthDay, notesIn, stageCounts } from "./boardData.js";
 import { WeekPickCard } from "./WeekPickCard.js";
 
 /** Content: this week's pick, then the notes in one stage as a two-column grid. */

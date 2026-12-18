@@ -1,7 +1,7 @@
 import { CalendarDays } from "lucide-react";
 import { IDEA_STAGES, IDEA_STAGE_NAMES, type Idea } from "@stack/core";
 import { Ico, Segmented, Sheet } from "../../phone-ui.js";
-import { monthDay } from "./board.js";
+import { monthDay } from "./boardData.js";
 import { ConfirmDelete } from "./ConfirmDelete.js";
 import type { useIdeaActions } from "./useIdeaActions.js";
 

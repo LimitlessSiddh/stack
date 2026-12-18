@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PlanItem } from "@stack/core";
-import { blockBox, blockState, dashRange, hourMarks, nowChip, y } from "./timeline.js";
+import { blockBox, blockState, dashRange, hourMarks, nowChip, y } from "./timelineMath.js";
 
 const b = (start: number, end: number, extra: Partial<PlanItem> = {}): PlanItem => ({
   start,
