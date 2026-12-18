@@ -56,6 +56,8 @@ import {
   PLAN_RULES,
   planItems,
   planProblem,
+  withBlock,
+  withEdit,
   addTimed,
   splitTimed,
   timerEnd,
@@ -100,10 +102,13 @@ import {
   saveProfile,
   saveWeighIn,
   saveWorkout,
+  blockDate,
+  deleteBlock,
   deletePlan,
   getPlan,
   savePlan,
   setBlockDone,
+  writeBlocks,
   getTimer,
   setTimer,
   getNudge,
@@ -210,8 +215,23 @@ const PlanBlockSchema = z.object({
 });
 const PlanSchema = z.object({
   dump: z.string().max(PLAN_RULES.maxDump).optional(),
-  blocks: z.array(PlanBlockSchema).max(PLAN_RULES.maxBlocks * 2),
+  // done is optional: Claude leaves it out (ticks are kept by title and start); undo sends it back
+  blocks: z.array(PlanBlockSchema.extend({ done: z.boolean().optional() })).max(PLAN_RULES.maxBlocks * 2),
 });
+/** A block added by hand. */
+const NewBlockSchema = PlanBlockSchema.extend({ done: z.boolean().default(false) });
+/** Any part of a block, changed by hand. At least one field. */
+const BlockPatchSchema = z
+  .object({
+    start: z.number().int(),
+    end: z.number().int(),
+    title: z.string().max(PLAN_RULES.maxTitle * 2),
+    kind: z.enum(PLAN_KINDS),
+    priority: z.number().int().nullable(),
+    done: z.boolean(),
+  })
+  .partial()
+  .refine((p) => Object.keys(p).length > 0);
 const DoneSchema = z.object({ done: z.boolean() });
 const JourneyList = (max: number) =>
   z
@@ -551,13 +571,52 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     return { ok: true };
   });
 
-  /** Tick a block off, or undo it. */
+  /** Add one block by hand. Makes the day's plan if there isn't one yet. */
+  app.post<{ Params: { date: string } }>("/api/plan/:date/blocks", async (req, reply) => {
+    const date = req.params.date;
+    const bad = checkPlanDate(date, ctx().today);
+    if (bad) return reply.code(400).send({ error: bad });
+    const body = NewBlockSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "That block doesn't look right." });
+    const next = withBlock(getPlan(db, date)?.blocks ?? [], body.data);
+    const problem = planProblem(next);
+    if (problem) return reply.code(400).send({ error: problem });
+    const id = writeBlocks(db, date, next);
+    return reply.code(201).send({ ...planOut(date), id });
+  });
+
+  /**
+   * Change a block: tick it off, or move, resize, rename or retype it. Ticking works on any day;
+   * every other change is for today or later, like a new plan.
+   */
   app.patch<{ Params: { id: string } }>("/api/plan/blocks/:id", async (req, reply) => {
     const id = Number(req.params.id);
-    const body = DoneSchema.safeParse(req.body);
+    const body = BlockPatchSchema.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "That change doesn't look right." });
-    const date = Number.isInteger(id) ? setBlockDone(db, id, body.data.done) : undefined;
+    const date = Number.isInteger(id) ? blockDate(db, id) : undefined;
     if (!date) return reply.code(404).send({ error: "That block is gone." });
+    const { done, ...rest } = body.data;
+    if (Object.keys(rest).length === 0) {
+      setBlockDone(db, id, done!);
+      return planOut(date);
+    }
+    const bad = checkPlanDate(date, ctx().today);
+    if (bad) return reply.code(400).send({ error: bad });
+    const next = withEdit(getPlan(db, date)!.blocks, id, body.data);
+    const problem = planProblem(next);
+    if (problem) return reply.code(400).send({ error: problem });
+    writeBlocks(db, date, next);
+    return planOut(date);
+  });
+
+  /** Take a block off the plan. Today or later only. */
+  app.delete<{ Params: { id: string } }>("/api/plan/blocks/:id", async (req, reply) => {
+    const id = Number(req.params.id);
+    const date = Number.isInteger(id) ? blockDate(db, id) : undefined;
+    if (!date) return reply.code(404).send({ error: "That block is gone." });
+    const bad = checkPlanDate(date, ctx().today);
+    if (bad) return reply.code(400).send({ error: bad });
+    deleteBlock(db, id);
     return planOut(date);
   });
 

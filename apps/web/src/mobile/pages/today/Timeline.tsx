@@ -1,15 +1,28 @@
 import { useEffect, useRef } from "react";
 import { Check, Moon, Utensils } from "lucide-react";
-import { planClock, type PlanItem } from "@stack/core";
-import { KIND_NAME, inDay, tickable } from "../../../components/plan-ui.js";
-import { blockBox, blockState, dashRange, hourMarks, nowChip, y } from "./timelineMath.js";
+import { planClock, type PlanBlock, type PlanItem, type Span } from "@stack/core";
+import { KIND_NAME, inDay } from "../../../components/plan-ui.js";
+import { clickSpan } from "../../../components/schedule/grid-math.js";
+import { useGridDrag } from "../../../components/schedule/useGridDrag.js";
+import { HOUR, blockBox, blockState, dashRange, hourMarks, nowChip, y } from "./timelineMath.js";
 
-const key = (b: PlanItem) => `${b.start}-${b.title}`;
+const key = (b: PlanItem) => (b.id != null ? `id-${b.id}` : `${b.kind}-${b.start}-${b.title}`);
 
-function Block({ b, minute, nowBlock, onTick }: Props & { b: PlanItem }) {
-  const { top, height, size } = blockBox(b);
+type BlockProps = {
+  b: PlanItem;
+  minute: number;
+  nowBlock: PlanItem | null;
+  /** where the block sits while it's dragged */
+  at?: Span;
+  picked: boolean;
+  onPress: (e: React.PointerEvent, b: PlanBlock) => void;
+  onPick: (id: number) => void;
+};
+
+function Block({ b, minute, nowBlock, at, picked, onPress, onPick }: BlockProps) {
+  const { top, height, size } = blockBox(at ? { ...b, ...at } : b);
   const style = { top, height };
-  const range = dashRange(b.start, b.end);
+  const range = dashRange(at?.start ?? b.start, at?.end ?? b.end);
   if (b.kind === "meal")
     return (
       <div className="mt-b meal" style={style}>
@@ -45,20 +58,16 @@ function Block({ b, minute, nowBlock, onTick }: Props & { b: PlanItem }) {
         {tag && size === "row" ? <span className="mt-tag">{tag}</span> : null}
       </>
     );
-  const cls = `mt-b ${size} ${state}`;
-  if (!tickable(b))
-    return (
-      <div className={cls} style={style}>
-        {body}
-      </div>
-    );
+  const cls = `mt-b ${size} ${state}${at ? " lifted" : ""}${picked ? " picked" : ""}${b.id == null ? " saving" : ""}`;
   return (
     <button
       className={cls}
       style={style}
-      aria-pressed={b.done}
-      aria-label={`${b.title}, ${range}. ${b.done ? "Done. Tap to undo." : "Tap when done."}`}
-      onClick={() => onTick(b)}
+      disabled={b.id == null}
+      aria-label={`${b.title}, ${range}${b.done ? ", done" : ""}. Tap to edit, hold to move.`}
+      onPointerDown={(e) => b.id != null && onPress(e, b as PlanBlock)}
+      onClick={(e) => e.detail === 0 && b.id != null && onPick(b.id)}
+      onContextMenu={(e) => e.preventDefault()}
     >
       {body}
     </button>
@@ -67,15 +76,50 @@ function Block({ b, minute, nowBlock, onTick }: Props & { b: PlanItem }) {
 
 interface Props {
   items: PlanItem[];
+  blocks: PlanBlock[];
   /** the plan minute now, or -Infinity on another day */
   minute: number;
   /** the block under way, outlined */
   nowBlock: PlanItem | null;
-  onTick: (b: PlanItem) => void;
+  /** the block open in the sheet */
+  pickedId: number | null;
+  /** a new block waiting in the sheet */
+  pending: Span | null;
+  onPick: (id: number) => void;
+  onCreate: (span: Span) => void;
+  onMove: (id: number, span: Span) => void;
 }
 
-/** The day from 9 AM to 2 AM like Calendar's day view: hours down the side, blocks sized by length. */
-export function Timeline({ items, minute, nowBlock, onTick }: Props) {
+/**
+ * The day from 9 AM to 2 AM like Calendar's day view: hours down the side, blocks sized by length.
+ * Tap a block to edit it, hold it to drag it somewhere else, tap open time to add one there.
+ */
+export function Timeline({
+  items,
+  blocks,
+  minute,
+  nowBlock,
+  pickedId,
+  pending,
+  onPick,
+  onCreate,
+  onMove,
+}: Props) {
+  const grid = useRef<HTMLDivElement>(null);
+  const drag = useGridDrag({
+    grid,
+    hourPx: HOUR,
+    blocks,
+    onMove,
+    onPick,
+    onCreate: (span, m) => {
+      const s = span ?? clickSpan(blocks, m);
+      if (s) onCreate(s);
+    },
+  });
+  const d = drag.draft;
+  const moving = d && d.gesture.kind !== "create" ? d.gesture.id : null;
+  const fresh = d?.gesture.kind === "create" ? d.span : pending;
   const showNow = inDay(minute);
   const marks = hourMarks();
   const now = useRef<HTMLSpanElement>(null);
@@ -89,8 +133,12 @@ export function Timeline({ items, minute, nowBlock, onTick }: Props) {
     if (target > 0) scrollTo({ top: target, behavior: "instant" });
   }, [showNow]);
   return (
-    <section className="mt-day" aria-label="Schedule" style={{ height: y(marks.at(-1)!) + 20 }}>
-      <div className="mt-in">
+    <section
+      className={`mt-day${d ? " dragging" : ""}`}
+      aria-label="Schedule"
+      style={{ height: y(marks.at(-1)!) + 20 }}
+    >
+      <div className="mt-in" ref={grid} onPointerDown={drag.onOpen} onContextMenu={(e) => e.preventDefault()}>
         {marks.map((m) => (
           <div className="mt-hour" key={m} style={{ top: y(m) }} aria-hidden>
             <span className="m-num">{planClock(m)}</span>
@@ -100,12 +148,38 @@ export function Timeline({ items, minute, nowBlock, onTick }: Props) {
         <ol className="mt-blocks">
           {items.map((b) => (
             <li key={key(b)}>
-              <Block b={b} items={items} minute={minute} nowBlock={nowBlock} onTick={onTick} />
+              {moving != null && b.id === moving ? (
+                <i className="mt-ghost" style={{ top: y(b.start) + 1, height: y(b.end) - y(b.start) - 2 }} />
+              ) : null}
+              <Block
+                b={b}
+                minute={minute}
+                nowBlock={nowBlock}
+                at={moving != null && b.id === moving ? d!.span : undefined}
+                picked={pickedId != null && b.id === pickedId}
+                onPress={drag.onBlock}
+                onPick={onPick}
+              />
             </li>
           ))}
         </ol>
+        {fresh ? (
+          <div
+            className="mt-b mt-new row"
+            style={{ top: y(fresh.start) + 1, height: Math.max(14, y(fresh.end) - y(fresh.start) - 2) }}
+            aria-hidden
+          >
+            <span className="mt-t">New block</span>
+            <span className="mt-when m-num">{dashRange(fresh.start, fresh.end)}</span>
+          </div>
+        ) : null}
         {showNow && (
-          <div className="mt-now" style={{ top: y(minute) }} role="img" aria-label={`Now, ${planClock(minute)}`}>
+          <div
+            className="mt-now"
+            style={{ top: y(minute) }}
+            role="img"
+            aria-label={`Now, ${planClock(minute)}`}
+          >
             <span ref={now} className="m-num">
               {nowChip(minute)}
             </span>

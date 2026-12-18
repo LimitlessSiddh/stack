@@ -440,7 +440,7 @@ export function savePlan(
   db: Db,
   date: string,
   dump: string | undefined,
-  blocks: Omit<PlanBlock, "id" | "done">[],
+  blocks: (Omit<PlanBlock, "id" | "done"> & { done?: boolean })[],
 ): Plan {
   db.transaction((tx) => {
     const old = tx.select().from(schema.planBlocks).where(eq(schema.planBlocks.date, date)).all();
@@ -461,11 +461,78 @@ export function savePlan(
           title: b.title.trim(),
           kind: b.kind,
           priority: b.priority,
-          done: wasDone.has(`${b.start}|${b.title.trim()}`),
+          done: b.done ?? wasDone.has(`${b.start}|${b.title.trim()}`),
         })
         .run();
   });
   return getPlan(db, date)!;
+}
+
+/** Which day a block is on, or undefined when it's gone. */
+export function blockDate(db: Db, id: number): string | undefined {
+  return db
+    .select({ date: schema.planBlocks.date })
+    .from(schema.planBlocks)
+    .where(eq(schema.planBlocks.id, id))
+    .get()?.date;
+}
+
+/**
+ * Write a day's blocks after a hand edit, in one transaction: rows that changed are updated, new
+ * ones (no id) inserted. The caller has already checked the whole day with planProblem.
+ * Returns the id of the block that was added, if one was.
+ */
+export function writeBlocks(db: Db, date: string, blocks: readonly PlanBlock[]): number | undefined {
+  let added: number | undefined;
+  db.transaction((tx) => {
+    const updatedAt = nowIso();
+    tx.insert(schema.plans)
+      .values({ date, dump: "", updatedAt })
+      .onConflictDoUpdate({ target: schema.plans.date, set: { updatedAt } })
+      .run();
+    const old = new Map(
+      tx
+        .select()
+        .from(schema.planBlocks)
+        .where(eq(schema.planBlocks.date, date))
+        .all()
+        .map((r) => [r.id, r]),
+    );
+    for (const b of blocks) {
+      const row = {
+        start: b.start,
+        end: b.end,
+        title: b.title.trim(),
+        kind: b.kind,
+        priority: b.priority,
+        done: b.done,
+      };
+      if (b.id === undefined) {
+        added = tx
+          .insert(schema.planBlocks)
+          .values({ date, ...row })
+          .returning({ id: schema.planBlocks.id })
+          .get().id;
+        continue;
+      }
+      const was = old.get(b.id);
+      if (!was) continue;
+      if (Object.entries(row).some(([k, v]) => was[k as keyof typeof row] !== v))
+        tx.update(schema.planBlocks).set(row).where(eq(schema.planBlocks.id, b.id)).run();
+    }
+  });
+  return added;
+}
+
+/** Take one block off its day. Returns the day, or undefined when it was already gone. */
+export function deleteBlock(db: Db, id: number): string | undefined {
+  const date = blockDate(db, id);
+  if (!date) return undefined;
+  db.transaction((tx) => {
+    tx.delete(schema.planBlocks).where(eq(schema.planBlocks.id, id)).run();
+    tx.update(schema.plans).set({ updatedAt: nowIso() }).where(eq(schema.plans.date, date)).run();
+  });
+  return date;
 }
 
 /** Tick a block off (or back on). Returns the block's date, or undefined when it's gone. */

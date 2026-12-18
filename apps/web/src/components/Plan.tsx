@@ -1,32 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { MessageCircle } from "lucide-react";
-import {
-  PLAN_RULES,
-  RULES,
-  addDays,
-  planClock,
-  planFocus,
-  planTop,
-  planTotals,
-  type PlanItem,
-  type PlanTotals,
-} from "@stack/core";
+import { RULES, addDays, planClock, planTop, planTotals, type PlanItem, type PlanTotals } from "@stack/core";
 import { ApiError, usePlan, useTickBlock } from "../api.js";
 import { MONTHS, WEEKDAYS } from "../format.js";
 import { dateOf } from "@stack/core";
 import { Ico } from "./Ideas.js";
-import {
-  BlockIcon,
-  KIND_ICON,
-  KIND_NAME,
-  Priority,
-  hours,
-  inDay,
-  minutes,
-  planRange,
-  tickable,
-  usePlanMinute,
-} from "./plan-ui.js";
+import { KIND_ICON, Priority, hours, minutes, tickable, usePlanMinute } from "./plan-ui.js";
+import { Schedule } from "./schedule/Schedule.js";
 
 /** "Thursday, Dec 10" */
 const planDate = (k: string) => {
@@ -55,7 +35,6 @@ export function PlanPage({ today, onSaved }: { today: string; onSaved: (msg: str
   const items = data?.items ?? [];
   const plan = data?.plan ?? null;
   const t = planTotals(items);
-  const focus = planFocus(items, minute);
   const at = date === today ? minute : -Infinity;
   const top = plan ? planTop(plan.blocks) : [];
 
@@ -115,7 +94,7 @@ export function PlanPage({ today, onSaved }: { today: string; onSaved: (msg: str
                 })}
               </ul>
             ) : (
-              <p className="d2">No priorities set. Tell Claude your top 3.</p>
+              <p className="d2">No priorities set. Open a block below to pick your top 3.</p>
             )}
           </section>
           <Pillars t={t} />
@@ -128,31 +107,23 @@ export function PlanPage({ today, onSaved }: { today: string; onSaved: (msg: str
         <section className="plan-empty">
           <h2>Nothing planned yet</h2>
           <p>
-            Send Claude your list {day === "today" ? "now" : "tonight or tomorrow morning"}. Lunch and dinner
-            are already blocked.
+            Drag on the schedule to add a block, or send Claude your list{" "}
+            {day === "today" ? "now" : "tonight or tomorrow morning"}.
           </p>
         </section>
       )}
 
-      <section className="plan-day" aria-label="Schedule">
-        <div className="sched-h">
-          <h2>Schedule</h2>
-          {plan && (
-            <span className="d2">
-              {t.blocks} blocks · Work {hours(t.workMinutes)}h planned
-            </span>
-          )}
-        </div>
-        <DayTrack items={items} minute={at} hl={hl} onHover={setHl} />
-        <BlockGrid
-          items={items}
-          minute={at}
-          nowId={focus.live ? focus.current : null}
-          hl={hl}
-          onHover={setHl}
-          onTick={tick}
-        />
-      </section>
+      <Schedule
+        date={date}
+        plan={plan}
+        items={items}
+        minute={at}
+        blockCount={t.blocks}
+        workMinutes={t.workMinutes}
+        hl={hl}
+        onTick={tick}
+        onSaved={onSaved}
+      />
     </div>
   );
 }
@@ -168,7 +139,7 @@ function Dump({ text }: { text: string }) {
       </p>
       <p className="plan-note">
         <Ico I={MessageCircle} cls="i s" />
-        Text Claude to change it.
+        Edit it below or text Claude.
         {long && (
           <button className="lnk" onClick={() => setOpen(!open)}>
             {open ? "Show less" : "Show all"}
@@ -239,157 +210,5 @@ function Pillars({ t }: { t: PlanTotals }) {
       )}
       <p className="d2">Green is done. Grey is still planned. Your log decides the day.</p>
     </section>
-  );
-}
-
-const SPAN = PLAN_RULES.dayEnd - PLAN_RULES.dayStart;
-/** percent across the day, 9 AM = 0, 2 AM = 100 */
-const pos = (m: number) => ((m - PLAN_RULES.dayStart) / SPAN) * 100;
-/** blocks this long or longer get their title written on the track */
-const LABELLED = 60;
-const same = (a: PlanItem | null, b: PlanItem) => !!a && a.start === b.start && a.title === b.title;
-
-/** The whole day left to right, 9 AM to 2 AM. Hovering a block lights up its card below. */
-export function DayTrack({
-  items,
-  minute,
-  hl,
-  onHover,
-}: {
-  items: PlanItem[];
-  minute: number;
-  hl: PlanItem | null;
-  onHover: (b: PlanItem | null) => void;
-}) {
-  const ticks: number[] = [];
-  for (let m = PLAN_RULES.dayStart; m <= PLAN_RULES.dayEnd; m += 60) ticks.push(m);
-  const showNow = inDay(minute);
-  return (
-    <div className="dtrack" aria-hidden>
-      <div className="dt-lane">
-        {ticks.map((m) => (
-          <i key={m} className="dt-grid" style={{ left: `${pos(m)}%` }} />
-        ))}
-        {items.map((b) => {
-          const now = b.start <= minute && minute < b.end;
-          const cls = [
-            "dt-b",
-            `k-${b.kind}`,
-            b.done ? "is-done" : "",
-            now ? "is-now" : "",
-            same(hl, b) ? "is-hl" : "",
-          ].join(" ");
-          return (
-            <span
-              key={`${b.start}-${b.title}`}
-              className={cls}
-              style={{ left: `${pos(b.start)}%`, width: `calc(${pos(b.end) - pos(b.start)}% - 2px)` }}
-              onMouseEnter={() => onHover(b)}
-              onMouseLeave={() => onHover(null)}
-            >
-              {b.end - b.start >= LABELLED ? (
-                <span className="tt">{b.title}</span>
-              ) : (
-                <Priority n={b.priority} />
-              )}
-            </span>
-          );
-        })}
-        {showNow && (
-          <span className="dt-now" style={{ left: `${pos(minute)}%` }}>
-            <b>{planClock(minute).replace(/ [AP]M$/, "")}</b>
-          </span>
-        )}
-      </div>
-      <div className="dt-ticks">
-        {ticks.map((m, i) => (
-          <span key={m} className={i % 2 ? "odd" : i % 4 ? "even" : ""} style={{ left: `${pos(m)}%` }}>
-            {planClock(m)}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Every block in time order, as cards. Click one to tick it off. */
-export function BlockGrid({
-  items,
-  minute,
-  nowId,
-  hl,
-  onHover,
-  onTick,
-}: {
-  items: PlanItem[];
-  minute: number;
-  nowId: PlanItem | null;
-  hl: PlanItem | null;
-  onHover: (b: PlanItem | null) => void;
-  onTick: (b: PlanItem) => void;
-}) {
-  // keep the live block in view when the row is wider than the screen
-  const row = useRef<HTMLOListElement>(null);
-  const nowKey = nowId ? `${nowId.start}-${nowId.title}` : "";
-  useEffect(() => {
-    const r = row.current;
-    r?.classList.toggle("over", r.scrollWidth > r.clientWidth);
-    const el = r?.querySelector<HTMLElement>(".bc.is-now");
-    // show the block before it too, so you can see what just ended
-    const li = (el?.parentElement?.previousElementSibling ?? el?.parentElement) as HTMLElement | undefined;
-    if (row.current && li)
-      row.current.scrollLeft += li.getBoundingClientRect().left - row.current.getBoundingClientRect().left;
-  }, [nowKey]);
-  return (
-    <ol className="bgrid" ref={row}>
-      {items.map((b) => {
-        const now = nowId === b;
-        const cls = [
-          "bc",
-          `k-${b.kind}`,
-          b.done ? "is-done" : "",
-          now ? "is-now" : "",
-          same(hl, b) ? "is-hl" : "",
-        ].join(" ");
-        const kind = KIND_NAME[b.kind] && b.kind !== "meal" ? KIND_NAME[b.kind] : "";
-        const body = (
-          <>
-            <span className="bc-time">
-              <span>{planRange(b.start, b.end)}</span>
-              <span>{minutes(b.end - b.start)}</span>
-            </span>
-            <span className="bc-t">
-              <Priority n={b.priority} />
-              <span className="tt">{b.title}</span>
-            </span>
-            <span className="bc-k">
-              <BlockIcon b={b} />
-              {b.done ? "Done" : kind || (b.kind === "meal" ? "Blocked" : "Free")}
-              {now && <b className="left">{b.end - minute}m left</b>}
-            </span>
-            {now && (
-              <span
-                className="bar"
-                style={{ width: `${Math.round(((minute - b.start) / (b.end - b.start)) * 100)}%` }}
-              />
-            )}
-          </>
-        );
-        const hover = { onMouseEnter: () => onHover(b), onMouseLeave: () => onHover(null) };
-        return (
-          <li key={`${b.start}-${b.title}`} className={tickable(b) || now ? "" : "lite"}>
-            {tickable(b) ? (
-              <button className={cls} aria-pressed={b.done} onClick={() => onTick(b)} {...hover}>
-                {body}
-              </button>
-            ) : (
-              <div className={cls} {...hover}>
-                {body}
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ol>
   );
 }
