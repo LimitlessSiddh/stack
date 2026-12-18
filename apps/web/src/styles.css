@@ -1105,6 +1105,53 @@ textarea::placeholder {
   color: var(--mute);
 }
 
+/* top bar: only the timer's name gives up room, everything else keeps its size on one line */
+.top {
+  gap: 12px;
+}
+.top .brand,
+.top .pips,
+.top .icon-btn,
+.top .today-chip,
+.top .wt-clock {
+  flex: none;
+  white-space: nowrap;
+}
+.top .tools,
+.top .wt-pill {
+  min-width: 0;
+}
+@media (max-width: 1180px) {
+  .nav button {
+    padding: 0 11px;
+  }
+}
+@media (max-width: 1100px) {
+  .top .wt-pill .tt {
+    display: none;
+  }
+}
+/* too narrow for one row: the page tabs get their own */
+@media (max-width: 1000px) {
+  .top {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 14px 0 12px;
+    row-gap: 12px;
+  }
+  .top .nav {
+    order: 3;
+    width: 100%;
+  }
+  .top .nav button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .top .wt-pill .tt {
+    display: block;
+  }
+}
+
 /* ---------- ideas page ---------- */
 .ideas {
   padding: 28px 0 56px;
