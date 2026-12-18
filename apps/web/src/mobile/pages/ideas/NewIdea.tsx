@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CalendarDays } from "lucide-react";
 import { IDEA_RULES, IDEA_TAGS, IDEA_TAG_NAMES, type IdeaTag } from "@stack/core";
 import { Ico, Sheet } from "../../phone-ui.js";
-import { monthDay } from "./board.js";
+import { monthDay } from "./boardData.js";
 import type { useIdeaActions } from "./useIdeaActions.js";
 
 /** The new idea sheet: type it, pick a tag, Save puts it on today. */

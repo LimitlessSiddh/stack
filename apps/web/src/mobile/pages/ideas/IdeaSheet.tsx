@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarDays, CircleCheck, Star } from "lucide-react";
 import { IDEA_RULES, cleanIdeaText, ideaProblem, type Idea, type IdeaPatch } from "@stack/core";
 import { Ico, Sheet } from "../../phone-ui.js";
-import { monthDay } from "./board.js";
+import { monthDay } from "./boardData.js";
 import { TagChips } from "./NewIdea.js";
 import { ConfirmDelete } from "./ConfirmDelete.js";
 import type { useIdeaActions } from "./useIdeaActions.js";

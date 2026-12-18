@@ -11,7 +11,7 @@ import {
   type IdeaTag,
 } from "@stack/core";
 import { Ico } from "../../phone-ui.js";
-import { monthDay } from "./board.js";
+import { monthDay } from "./boardData.js";
 import type { useIdeaActions } from "./useIdeaActions.js";
 
 /** The vault: search, filter by tag, pinned first, a random pick, then everything newest first. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Idea } from "@stack/core";
-import { contentNotes, monthDay, newestFirst, notesIn, stageCounts } from "./board.js";
+import { contentNotes, monthDay, newestFirst, notesIn, stageCounts } from "./boardData.js";
 
 const idea = (id: number, date: string, over: Partial<Idea> = {}): Idea => ({
   id,
