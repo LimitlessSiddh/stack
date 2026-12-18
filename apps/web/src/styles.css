@@ -83,6 +83,7 @@ svg.s {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   height: 72px;
 }
 .brand {
@@ -101,8 +102,11 @@ svg.s {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 .today-chip {
+  flex: none;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -5177,6 +5181,8 @@ textarea::placeholder {
   font-size: 14px;
   font-weight: 500;
   max-width: 240px;
+  min-width: 0;
+  white-space: nowrap;
 }
 .wt-pill .tt {
   overflow: hidden;
@@ -5187,7 +5193,24 @@ textarea::placeholder {
   background: var(--bg);
 }
 .wt-pill .wt-clock {
+  flex: none;
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+/* smaller windows: the timer pill shows just the clock, so the top bar never wraps */
+@media (max-width: 1240px) {
+  .wt-pill {
+    flex: none;
+  }
+  .wt-pill .tt {
+    display: none;
+  }
+}
+/* narrower still: the today chip keeps just its 3 pips */
+@media (max-width: 1060px) {
+  .today-chip .txt {
+    display: none;
+  }
 }
 .wt-pill:active {
   transform: scale(0.97);
