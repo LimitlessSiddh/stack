@@ -693,23 +693,29 @@ function WorkoutCard({
   onClick: () => void;
 }) {
   const top = big ? null : topLift(w);
+  const prTag = prs ? (
+    <span className="prtag">
+      <Trophy className="i s" strokeWidth={1.75} aria-hidden />
+      {prs} PR{prs > 1 ? "s" : ""}
+    </span>
+  ) : null;
   return (
     <button className={`wcard${big ? " big" : ""}`} onClick={onClick}>
       <div className="wc-h">
         <b>{w.name}</b>
-        {prs ? (
-          <span className="prtag">
-            <Trophy className="i s" strokeWidth={1.75} aria-hidden />
-            {prs} PR{prs > 1 ? "s" : ""}
-          </span>
-        ) : null}
-        {top ? (
-          <span className="wc-top">
-            {exName(top.exercise, top.muscle)} {fmtSets(top.sets, unit)}
-          </span>
-        ) : null}
+        {big ? prTag : null}
         <span className="wc-d">{today ? ago(w.date, today) : `${w.minutes ? `${w.minutes} min` : ""}`}</span>
       </div>
+      {!big && (prs || top) ? (
+        <div className="wc-line">
+          {prTag}
+          {top ? (
+            <span className="wc-top">
+              {exName(top.exercise, top.muscle)} {fmtSets(top.sets, unit)}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {big ? (
         <div className="wc-ex">
           {w.exercises.slice(0, TODAY_LIFTS).map((e, i) => (

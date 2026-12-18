@@ -2506,14 +2506,30 @@ textarea::placeholder {
   gap: 8px;
 }
 .wc-h b {
+  min-width: 0;
   font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* a past workout's second line: PR badge, then its top lift */
+.wc-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  min-width: 0;
 }
 .wc-d {
+  flex: none;
   margin-left: auto;
   font-size: 13px;
   color: var(--mute);
+  white-space: nowrap;
 }
 .prtag {
+  flex: none;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -4716,9 +4732,6 @@ textarea::placeholder {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.wc-top + .wc-d {
-  flex: none;
 }
 .recent .wcard {
   padding: 14px 0;
