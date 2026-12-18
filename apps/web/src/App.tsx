@@ -206,7 +206,11 @@ function DesktopApp() {
           </nav>
           <div className="tools">
             <TimerPill onOpen={goToday} />
-            <button className={`today-chip${r === "won" ? " won" : ""}`} onClick={goToday}>
+            <button
+              className={`today-chip${r === "won" ? " won" : ""}`}
+              onClick={goToday}
+              aria-label={r === "won" ? "Today won" : r === "rest" ? "Rest day" : `Today ${n} of 3`}
+            >
               <span className="pips" aria-hidden>
                 {[h.ex, h.work, h.grat].map((on, i) => (
                   <i key={i} className={`pip${on ? " on" : ""}`} />
