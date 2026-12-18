@@ -207,3 +207,101 @@ export function planTotals(items: readonly PlanItem[]): PlanTotals {
 /** Top 3, in order. */
 export const planTop = (blocks: readonly PlanBlock[]) =>
   blocks.filter((b) => b.priority !== null).sort((a, b) => a.priority! - b.priority!);
+
+/* ---------- editing by hand ---------- */
+
+/** A block without its id or done mark: what you type when you add one. */
+export type BlockDraft = Omit<PlanBlock, "id" | "done">;
+/** What can change on a block. */
+export type BlockPatch = Partial<Omit<PlanBlock, "id">>;
+
+/** Round to the nearest 5-minute mark. */
+export const snapMinute = (m: number) => Math.round(m / PLAN_RULES.step) * PLAN_RULES.step;
+
+/**
+ * Hand a Top 3 spot to one block. Whoever held it gives it up, so picking "1" on a new block just
+ * works instead of failing with "each priority can be used once".
+ */
+function freePriority<T extends { id?: number; priority: number | null }>(
+  blocks: readonly T[],
+  priority: number | null,
+  keep: number | undefined,
+): T[] {
+  if (priority === null) return [...blocks];
+  return blocks.map((b) => (b.priority === priority && b.id !== keep ? { ...b, priority: null } : b));
+}
+
+/** The day with one more block. The new block has no id yet. */
+export function withBlock(blocks: readonly PlanBlock[], draft: BlockDraft & { done?: boolean }): PlanBlock[] {
+  const next: PlanBlock = { ...draft, title: draft.title.trim(), done: draft.done ?? false };
+  return [...freePriority(blocks, draft.priority, undefined), next].sort((a, b) => a.start - b.start);
+}
+
+/** The day with one block changed. Unknown ids leave the day as it was. */
+export function withEdit(blocks: readonly PlanBlock[], id: number, patch: BlockPatch): PlanBlock[] {
+  const base = patch.priority !== undefined ? freePriority(blocks, patch.priority, id) : [...blocks];
+  return base
+    .map((b) => (b.id === id ? { ...b, ...patch, title: (patch.title ?? b.title).trim() } : b))
+    .sort((a, b) => a.start - b.start);
+}
+
+export const withoutBlock = (blocks: readonly PlanBlock[], id: number): PlanBlock[] =>
+  blocks.filter((b) => b.id !== id);
+
+export interface Span {
+  start: number;
+  end: number;
+}
+
+/**
+ * The open stretches of the day: 9 AM to 2 AM minus meals and blocks. `ignore` leaves one block out,
+ * so a block being moved doesn't get in its own way.
+ */
+export function openSpans(blocks: readonly PlanBlock[], ignore?: number): Span[] {
+  const taken = [
+    ...MEALS.map((m) => ({ start: m.start, end: m.end })),
+    ...blocks.filter((b) => b.id === undefined || b.id !== ignore),
+  ].sort((a, b) => a.start - b.start);
+  const out: Span[] = [];
+  let at: number = PLAN_RULES.dayStart;
+  for (const t of taken) {
+    if (t.start > at) out.push({ start: at, end: Math.min(t.start, PLAN_RULES.dayEnd) });
+    at = Math.max(at, t.end);
+  }
+  if (at < PLAN_RULES.dayEnd) out.push({ start: at, end: PLAN_RULES.dayEnd });
+  return out.filter((s) => s.end - s.start >= PLAN_RULES.minMinutes);
+}
+
+/**
+ * Where a block of `length` minutes should land when you drop it at `want`: the free spot closest
+ * to it. Dragging past a neighbour jumps over it instead of overlapping. Null when it fits nowhere.
+ */
+export function nearestFit(spans: readonly Span[], want: number, length: number): number | null {
+  let best: number | null = null;
+  for (const s of spans) {
+    if (s.end - s.start < length) continue;
+    const at = Math.min(Math.max(snapMinute(want), s.start), s.end - length);
+    if (best === null || Math.abs(at - want) < Math.abs(best - want)) best = at;
+  }
+  return best;
+}
+
+/** The open stretch that holds minute `m`, if any. */
+export const spanAt = (spans: readonly Span[], m: number): Span | undefined =>
+  spans.find((s) => s.start <= m && m < s.end);
+
+/**
+ * The first open stretch of `length` minutes from `from` on (snapped up to 5 minutes), for "New
+ * block". Falls back to the longest gap left, cut to fit, or null when the day is full.
+ */
+export function firstOpenSlot(blocks: readonly PlanBlock[], length: number, from: number): Span | null {
+  const step = PLAN_RULES.step;
+  const after = Math.max(PLAN_RULES.dayStart, Math.ceil(from / step) * step);
+  const spans = openSpans(blocks)
+    .map((s) => ({ start: Math.max(s.start, after), end: s.end }))
+    .filter((s) => s.end - s.start >= PLAN_RULES.minMinutes);
+  const fit = spans.find((s) => s.end - s.start >= length);
+  if (fit) return { start: fit.start, end: fit.start + length };
+  const big = [...spans].sort((a, b) => b.end - b.start - (a.end - a.start))[0];
+  return big ?? null;
+}

@@ -24,6 +24,15 @@ import type {
   BodyGoal,
   RunningTimer,
 } from "@stack/core";
+import {
+  planItems,
+  withBlock,
+  withEdit,
+  withoutBlock,
+  type BlockDraft,
+  type BlockPatch,
+  type PlanBlock,
+} from "@stack/core";
 
 export interface DayOut {
   date: string;
@@ -235,6 +244,73 @@ export function useTickBlock() {
     });
     qc.setQueryData(["plan", out.date], out);
     return out;
+  };
+}
+
+/**
+ * Hand edits to a day's plan. Each one shows on screen at once (built with the same core rules the
+ * server checks), then the server's answer replaces it. If the server says no, the day goes back
+ * the way it was and the error comes through as a plain message.
+ */
+export function usePlanEdits() {
+  const qc = useQueryClient();
+  const run = async (
+    date: string,
+    change: (blocks: PlanBlock[]) => PlanBlock[],
+    send: () => Promise<PlanOut>,
+  ) => {
+    const key = ["plan", date];
+    // stop a background refresh from painting over the change; synchronous, so a dropped block
+    // never flickers back to where it was
+    void qc.cancelQueries({ queryKey: key }, { revert: false });
+    const prev = qc.getQueryData<PlanOut>(key);
+    const blocks = change(prev?.plan?.blocks ?? []);
+    const plan: Plan = { date, dump: prev?.plan?.dump ?? "", updatedAt: prev?.plan?.updatedAt ?? "", blocks };
+    qc.setQueryData<PlanOut>(key, { date, plan, items: planItems(blocks) });
+    try {
+      const out = await send();
+      qc.setQueryData(key, out);
+      return out;
+    } catch (e) {
+      qc.setQueryData(key, prev);
+      void qc.invalidateQueries({ queryKey: key });
+      throw e;
+    }
+  };
+  const json = (method: string, body?: unknown): RequestInit => ({
+    method,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return {
+    /** Add a block. Resolves with the new block's id. */
+    add: async (date: string, draft: BlockDraft) => {
+      const out = await run(
+        date,
+        (b) => withBlock(b, draft),
+        () => call<PlanOut & { id: number }>(`/api/plan/${date}/blocks`, json("POST", draft)),
+      );
+      return (out as PlanOut & { id: number }).id;
+    },
+    edit: (date: string, id: number, patch: BlockPatch) =>
+      run(
+        date,
+        (b) => withEdit(b, id, patch),
+        () => call<PlanOut>(`/api/plan/blocks/${id}`, json("PATCH", patch)),
+      ),
+    remove: (date: string, id: number) =>
+      run(
+        date,
+        (b) => withoutBlock(b, id),
+        () => call<PlanOut>(`/api/plan/blocks/${id}`, json("DELETE")),
+      ),
+    /** Put a whole day back (undo). Ticks come back too. */
+    restore: (date: string, blocks: PlanBlock[]) =>
+      run(
+        date,
+        () => blocks,
+        () =>
+          call<PlanOut>(`/api/plan/${date}`, json("PUT", { blocks: blocks.map(({ id: _id, ...b }) => b) })),
+      ),
   };
 }
 
