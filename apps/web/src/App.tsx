@@ -40,7 +40,7 @@ const pageFromHash = (): Page =>
         ? "ideas"
         : location.hash === "#content"
           ? "content"
-          : location.hash === "#health"
+          : location.hash.startsWith("#health")
             ? "health"
             : "overview";
 

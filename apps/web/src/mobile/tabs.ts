@@ -23,6 +23,8 @@ export function placeFromHash(hash: string): Place {
     case "plan":
       return { tab: "today" };
     case "health":
+    case "health/body":
+    case "health/nutrition":
       return { tab: "health" };
     case "ideas":
       return { tab: "ideas", view: "vault" };

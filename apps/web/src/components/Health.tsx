@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { Crosshair, Dumbbell, Flame, Plus, RotateCcw, Settings2, Trophy } from "lucide-react";
 import {
   MUSCLE_NAMES,
@@ -31,6 +31,8 @@ import {
 import { MONTHS } from "../format.js";
 import { BodyFigure } from "./BodyFigure.js";
 import { FocusBand } from "./FocusBand.js";
+import { HealthSwitch, keepTab, startTab, useTabKeys, type HealthTab } from "./HealthSwitch.js";
+import { NutritionPage } from "./Nutrition.js";
 import { Progress } from "./Progress.js";
 import { WorkoutSheet, type SheetStart } from "./WorkoutSheet.js";
 
@@ -49,8 +51,24 @@ const lastAgo = (key: string, today: string) => {
 };
 const signed = (v: number, digits = 0) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(digits)}`;
 
-/** The Health page: your character and its stats, today's workout, progress and lifts. */
+/** The Health page: Body (your character, workouts, focus) or Nutrition, switched at the top. */
 export function HealthPage({ onSaved }: { onSaved: (msg: string) => void }) {
+  const [tab, setTabState] = useState<HealthTab>(startTab);
+  const setTab = useCallback((t: HealthTab) => {
+    setTabState(t);
+    keepTab(t);
+  }, []);
+  useTabKeys(setTab);
+  const head = (side: ReactNode) => <HealthSwitch tab={tab} onTab={setTab} side={side} />;
+  return tab === "nutrition" ? (
+    <NutritionPage onSaved={onSaved} head={head} />
+  ) : (
+    <BodyPage onSaved={onSaved} head={head} />
+  );
+}
+
+/** Body: your character and its stats, today's workout, progress and lifts. */
+function BodyPage({ onSaved, head }: { onSaved: (msg: string) => void; head: (side: ReactNode) => ReactNode }) {
   const { data, error } = useFitness();
   const saved = useFitnessSaved();
   const [sheet, setSheet] = useState<SheetStart | null>(null);
@@ -69,11 +87,20 @@ export function HealthPage({ onSaved }: { onSaved: (msg: string) => void }) {
 
   if (error)
     return (
-      <p className="err" style={{ paddingTop: 40 }}>
-        Couldn't load Health. Try a refresh.
-      </p>
+      <>
+        {head(null)}
+        <p className="err" style={{ paddingTop: 40 }}>
+          Couldn't load Health. Try a refresh.
+        </p>
+      </>
     );
-  if (!data) return <div aria-busy />;
+  if (!data)
+    return (
+      <>
+        {head(null)}
+        <div aria-busy />
+      </>
+    );
   const { stats: s, profile: p, today } = data;
   const unit = p.unit;
   const done = (out: FitnessOut, msg: string, recordChanged = false) => {
@@ -86,6 +113,8 @@ export function HealthPage({ onSaved }: { onSaved: (msg: string) => void }) {
 
   return (
     <>
+      {head(null)}
+      <div id="hpanel" role="tabpanel" aria-labelledby="htab-body">
       <HealthRow s={s} p={p} />
       <main className="hmain">
         <section className="char" aria-label="Your character">
@@ -200,6 +229,7 @@ export function HealthPage({ onSaved }: { onSaved: (msg: string) => void }) {
           />
         </aside>
       </section>
+      </div>
       {sheet ? (
         <WorkoutSheet
           start={sheet}

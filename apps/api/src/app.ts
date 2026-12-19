@@ -66,6 +66,13 @@ import {
   nudgePool,
   weekStart,
   withFirstStep,
+  keyOf,
+  mealProblem,
+  nutritionDay,
+  nutritionWeek,
+  savedMeals,
+  targetsProblem,
+  MEAL_LIMITS,
   type DayLog,
 } from "@stack/core";
 import {
@@ -113,6 +120,15 @@ import {
   setTimer,
   getNudge,
   setNudge,
+  addMeal,
+  deleteMeal,
+  getMeal,
+  getTargets,
+  listMeals,
+  listWater,
+  saveTargets,
+  setWater,
+  updateMeal,
   type Db,
 } from "@stack/db";
 
@@ -845,6 +861,111 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     const week = Number.isInteger(id) ? setJourneyItemDone(db, id, body.data.done) : undefined;
     if (!week) return reply.code(404).send({ error: "That item is gone." });
     return journeyOut();
+  });
+
+  /* ---------- nutrition: Health only, never changes a day's result ---------- */
+
+  /** The day you're looking at (today unless another day is asked for) and its week. */
+  const nutritionOut = (day?: string) => {
+    const { today } = ctx();
+    const date = day && isDateKey(day) && day <= today ? day : today;
+    const meals = listMeals(db);
+    const water = listWater(db);
+    const targets = getTargets(db);
+    return {
+      today,
+      targets,
+      day: nutritionDay(date, meals, water.get(date) ?? 0, targets, today),
+      week: nutritionWeek(meals, water, targets, today, date),
+      saved: savedMeals(meals, today),
+    };
+  };
+  /** Right now as minutes into today (after midnight and before the 4 AM lock counts past 24:00). */
+  const minutesNow = (today: string) => {
+    const n = now();
+    return n.getHours() * 60 + n.getMinutes() + (keyOf(n) === today ? 0 : 1440);
+  };
+  const Grams = z.number().finite().default(0);
+  const MealSchema = z.object({
+    date: z.string(),
+    at: z.number().int().optional(),
+    name: z.string().max(MEAL_LIMITS.maxName * 2),
+    kcal: z.number().finite(),
+    protein: Grams,
+    carbs: Grams,
+    fat: Grams,
+    estimate: z.boolean().default(false),
+  });
+  const readMeal = (raw: unknown) => {
+    const { today } = ctx();
+    const body = MealSchema.safeParse(raw);
+    if (!body.success) return { error: "That meal doesn't look right." } as const;
+    const b = body.data;
+    const m = {
+      date: b.date,
+      at: b.at ?? (b.date === today ? minutesNow(today) : 720),
+      name: b.name.trim(),
+      kcal: Math.round(b.kcal),
+      protein: Math.round(b.protein),
+      carbs: Math.round(b.carbs),
+      fat: Math.round(b.fat),
+      estimate: b.estimate,
+    };
+    const bad = checkDate(m.date, today) ?? mealProblem(m);
+    return bad ? ({ error: bad } as const) : ({ m } as const);
+  };
+
+  app.get("/api/nutrition", async (req) => {
+    const q = z.object({ day: z.string().optional() }).safeParse(req.query);
+    return nutritionOut(q.success ? q.data.day : undefined);
+  });
+
+  app.post("/api/nutrition/meals", async (req, reply) => {
+    const r = readMeal(req.body);
+    if ("error" in r) return reply.code(400).send({ error: r.error });
+    const id = addMeal(db, r.m);
+    return { id, ...nutritionOut(r.m.date) };
+  });
+
+  app.put<{ Params: { id: string } }>("/api/nutrition/meals/:id", async (req, reply) => {
+    const id = Number(req.params.id);
+    const r = readMeal(req.body);
+    if ("error" in r) return reply.code(400).send({ error: r.error });
+    if (!Number.isInteger(id) || !updateMeal(db, id, r.m)) return reply.code(404).send({ error: "That meal is gone." });
+    return { id, ...nutritionOut(r.m.date) };
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/nutrition/meals/:id", async (req, reply) => {
+    const id = Number(req.params.id);
+    const m = Number.isInteger(id) ? getMeal(db, id) : undefined;
+    if (!m || !deleteMeal(db, id)) return reply.code(404).send({ error: "That meal is gone." });
+    return nutritionOut(m.date);
+  });
+
+  app.put<{ Params: { date: string } }>("/api/nutrition/water/:date", async (req, reply) => {
+    const bad = checkDate(req.params.date, ctx().today);
+    if (bad) return reply.code(400).send({ error: bad });
+    const body = z.object({ ml: z.number().int() }).safeParse(req.body);
+    if (!body.success || body.data.ml < 0 || body.data.ml > MEAL_LIMITS.maxWater)
+      return reply.code(400).send({ error: "That much water looks off." });
+    setWater(db, req.params.date, body.data.ml);
+    return nutritionOut(req.params.date);
+  });
+
+  const TargetsSchema = z.object({
+    kcal: z.number().int(),
+    protein: z.number().int(),
+    carbs: z.number().int(),
+    fat: z.number().int(),
+    water: z.number().int(),
+  });
+  app.put("/api/nutrition/targets", async (req, reply) => {
+    const body = TargetsSchema.safeParse(req.body);
+    const problem = body.success ? targetsProblem(body.data) : "Those targets don't look right.";
+    if (problem || !body.success) return reply.code(400).send({ error: problem });
+    saveTargets(db, body.data);
+    const q = z.object({ day: z.string().optional() }).safeParse(req.query);
+    return nutritionOut(q.success ? q.data.day : undefined);
   });
 
   const dist = resolve(REPO_ROOT, "apps/web/dist");

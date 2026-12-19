@@ -7,7 +7,11 @@ import { dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   DEFAULT_PROFILE,
+  DEFAULT_TARGETS,
   syncStage,
+  type Meal,
+  type MealInput,
+  type NutritionTargets,
   type DayLog,
   type RunningTimer,
   type Nudge,
@@ -774,5 +778,69 @@ export function setNudge(db: Db, week: string, patch: { index?: number; status?:
       updatedAt: nowIso(),
     })
     .where(eq(schema.ideaNudges.week, week))
+    .run();
+}
+
+/* ---------- nutrition (Health only, never changes a day's result) ---------- */
+
+const TARGETS_KEY = "nutrition_targets";
+
+export function getTargets(db: Db): NutritionTargets {
+  const raw = getSetting(db, TARGETS_KEY);
+  if (!raw) return { ...DEFAULT_TARGETS };
+  try {
+    return { ...DEFAULT_TARGETS, ...(JSON.parse(raw) as Partial<NutritionTargets>) };
+  } catch {
+    return { ...DEFAULT_TARGETS };
+  }
+}
+export function saveTargets(db: Db, t: NutritionTargets): NutritionTargets {
+  setSetting(db, TARGETS_KEY, JSON.stringify(t));
+  return t;
+}
+
+/** Every meal, oldest first. */
+export function listMeals(db: Db): Meal[] {
+  return db
+    .select({
+      id: schema.meals.id,
+      date: schema.meals.date,
+      at: schema.meals.at,
+      name: schema.meals.name,
+      kcal: schema.meals.kcal,
+      protein: schema.meals.protein,
+      carbs: schema.meals.carbs,
+      fat: schema.meals.fat,
+      estimate: schema.meals.estimate,
+    })
+    .from(schema.meals)
+    .orderBy(asc(schema.meals.date), asc(schema.meals.at), asc(schema.meals.id))
+    .all();
+}
+export function getMeal(db: Db, id: number): Meal | undefined {
+  return listMeals(db).find((m) => m.id === id);
+}
+export function addMeal(db: Db, m: MealInput): number {
+  return db.insert(schema.meals).values({ ...m, createdAt: nowIso() }).returning({ id: schema.meals.id }).get().id;
+}
+export function updateMeal(db: Db, id: number, m: MealInput): boolean {
+  return db.update(schema.meals).set(m).where(eq(schema.meals.id, id)).run().changes > 0;
+}
+export function deleteMeal(db: Db, id: number): boolean {
+  return db.delete(schema.meals).where(eq(schema.meals.id, id)).run().changes > 0;
+}
+
+/** Water by day, in millilitres. */
+export function listWater(db: Db): Map<string, number> {
+  return new Map(db.select().from(schema.water).all().map((r) => [r.date, r.ml]));
+}
+export function setWater(db: Db, date: string, ml: number): void {
+  if (ml <= 0) {
+    db.delete(schema.water).where(eq(schema.water.date, date)).run();
+    return;
+  }
+  db.insert(schema.water)
+    .values({ date, ml, updatedAt: nowIso() })
+    .onConflictDoUpdate({ target: schema.water.date, set: { ml, updatedAt: nowIso() } })
     .run();
 }

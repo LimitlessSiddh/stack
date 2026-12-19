@@ -23,6 +23,10 @@ import type {
   LiftProgress,
   BodyGoal,
   RunningTimer,
+  MealInput,
+  NutritionDay,
+  NutritionTargets,
+  NutritionWeek,
 } from "@stack/core";
 import {
   planItems,
@@ -213,6 +217,50 @@ export function useFitnessSaved() {
   return (out: FitnessOut, recordChanged = false) => {
     qc.setQueryData(["fitness"], out);
     if (recordChanged) refresh();
+  };
+}
+
+/* ---------- nutrition ---------- */
+
+/** A meal you can log again in one tap: the latest numbers you used for it. */
+export type SavedMeal = Omit<MealInput, "date" | "at">;
+export interface NutritionOut {
+  today: string;
+  targets: NutritionTargets;
+  /** the day you're looking at */
+  day: NutritionDay;
+  /** that day's week, Monday to Sunday, with averages and streaks */
+  week: NutritionWeek;
+  /** most logged meals of the last 30 days */
+  saved: SavedMeal[];
+}
+export type MealBody = Omit<MealInput, "at"> & { at?: number };
+
+export const useNutrition = (day: string | null) =>
+  useQuery({
+    queryKey: ["nutrition", day],
+    queryFn: () => call<NutritionOut>(`/api/nutrition${day ? `?day=${day}` : ""}`),
+    placeholderData: (prev) => prev,
+  });
+
+export const saveMealApi = (body: MealBody, id?: number) =>
+  call<NutritionOut & { id: number }>(id == null ? "/api/nutrition/meals" : `/api/nutrition/meals/${id}`, {
+    method: id == null ? "POST" : "PUT",
+    body: JSON.stringify(body),
+  });
+export const deleteMealApi = (id: number) =>
+  call<NutritionOut>(`/api/nutrition/meals/${id}`, { method: "DELETE" });
+export const setWaterApi = (date: string, ml: number) =>
+  call<NutritionOut>(`/api/nutrition/water/${date}`, { method: "PUT", body: JSON.stringify({ ml }) });
+export const saveTargetsApi = (t: NutritionTargets, day: string) =>
+  call<NutritionOut>(`/api/nutrition/targets?day=${day}`, { method: "PUT", body: JSON.stringify(t) });
+
+/** After a nutrition change: the answer is for the day it touched; drop the rest so other days refetch. */
+export function useNutritionSaved() {
+  const qc = useQueryClient();
+  return (out: NutritionOut, day: string | null) => {
+    qc.setQueryData(["nutrition", day], out);
+    void qc.invalidateQueries({ queryKey: ["nutrition"], predicate: (q) => q.queryKey[1] !== day });
   };
 }
 
