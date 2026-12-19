@@ -250,3 +250,30 @@ export const ideaNudges = sqliteTable("idea_nudges", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
+
+/** Meals on the Nutrition page. Health only: a meal never changes a day's result. */
+export const meals = sqliteTable(
+  "meals",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    date: text("date").notNull(),
+    /** minutes from that day's midnight */
+    at: integer("at").notNull(),
+    name: text("name").notNull(),
+    kcal: integer("kcal").notNull(),
+    protein: integer("protein").notNull().default(0),
+    carbs: integer("carbs").notNull().default(0),
+    fat: integer("fat").notNull().default(0),
+    /** a guess, not from a label */
+    estimate: integer("estimate", { mode: "boolean" }).notNull().default(false),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("meals_date").on(t.date)],
+);
+
+/** Water drunk, one row per day (millilitres). */
+export const water = sqliteTable("water", {
+  date: text("date").primaryKey(),
+  ml: integer("ml").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
