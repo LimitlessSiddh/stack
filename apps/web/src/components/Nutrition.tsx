@@ -144,17 +144,7 @@ export function NutritionPage({
     );
 
   const { today, targets, day: d, week } = data;
-  const stepper = (
-    <div className="hs-day">
-      <button className="icon-btn" aria-label="Previous day" onClick={() => n.go(addDays(sel, -1))}>
-        <ChevronLeft className="i" strokeWidth={1.75} />
-      </button>
-      <span aria-live="polite">{dayShort(sel, today)}</span>
-      <button className="icon-btn" aria-label="Next day" disabled={sel >= today} onClick={() => n.go(addDays(sel, 1))}>
-        <ChevronRight className="i" strokeWidth={1.75} />
-      </button>
-    </div>
-  );
+  const stepper = <DayStepper sel={sel} today={today} onGo={n.go} />;
 
   return (
     <>
@@ -189,6 +179,21 @@ export function NutritionPage({
         />
       ) : null}
     </>
+  );
+}
+
+/** ‹ Today › : step back through past days, never past today. */
+export function DayStepper({ sel, today, onGo }: { sel: string; today: string; onGo: (date: string) => void }) {
+  return (
+    <div className="hs-day">
+      <button className="icon-btn" aria-label="Previous day" onClick={() => onGo(addDays(sel, -1))}>
+        <ChevronLeft className="i" strokeWidth={1.75} />
+      </button>
+      <span aria-live="polite">{dayShort(sel, today)}</span>
+      <button className="icon-btn" aria-label="Next day" disabled={sel >= today} onClick={() => onGo(addDays(sel, 1))}>
+        <ChevronRight className="i" strokeWidth={1.75} />
+      </button>
+    </div>
   );
 }
 
@@ -374,7 +379,7 @@ export function Fuel({
 
 /* ---------- meals: the right rail ---------- */
 
-function MealsRail({
+export function MealsRail({
   d,
   saved,
   fresh,
@@ -719,7 +724,7 @@ export function readDraft(f: Draft, date: string): { meal: Omit<Meal, "id"> } | 
   return bad ? { error: bad } : { meal };
 }
 
-function MealSheet({
+export function MealSheet({
   date,
   today,
   meal,

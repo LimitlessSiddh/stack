@@ -4,7 +4,9 @@ import type { FocusActivity } from "@stack/core";
 import { useFitness, useFitnessSaved, type FitnessOut } from "../../api.js";
 import { IconButton, LargeTitle, Pushed, Segmented } from "../phone-ui.js";
 import type { PageProps } from "../PhoneApp.js";
+import { HealthSwitch, keepTab, startTab, type HealthTab } from "../../components/HealthSwitch.js";
 import { AddSheet, FocusSheet, FocusView } from "./health/FocusView.js";
+import { NutritionView } from "./health/NutritionView.js";
 import { LogSheet, type LogStart } from "./health/LogSheet.js";
 import { ReportScreen } from "./health/Report.js";
 import { WeighSheet } from "./health/WeighSheet.js";
@@ -13,8 +15,28 @@ import "./health.css";
 
 type View = "workout" | "focus";
 
-/** Health on the phone: Workout (your character, workouts, progress) and Focus training. */
-export function PhoneHealth({ onSaved }: PageProps) {
+/** Health on the phone: Body (workouts and focus training) or Nutrition, switched under the title. */
+export function PhoneHealth(props: PageProps) {
+  const { onSaved } = props;
+  const [tab, setTabState] = useState<HealthTab>(startTab);
+  const setTab = useCallback((t: HealthTab) => {
+    setTabState(t);
+    keepTab(t);
+    scrollTo({ top: 0 });
+  }, []);
+  if (tab === "nutrition")
+    return (
+      <div className="mh">
+        <LargeTitle title="Health" />
+        <HealthSwitch tab={tab} onTab={setTab} keys={false} />
+        <NutritionView onSaved={onSaved} />
+      </div>
+    );
+  return <BodyView {...props} tab={tab} onTab={setTab} />;
+}
+
+/** Body on the phone: Workout (your character, workouts, progress) and Focus training. */
+function BodyView({ onSaved, tab, onTab }: PageProps & { tab: HealthTab; onTab: (t: HealthTab) => void }) {
   const { data, error } = useFitness();
   const saved = useFitnessSaved();
   // remembered with the Mac's Workout / Focus choice
@@ -80,6 +102,7 @@ export function PhoneHealth({ onSaved }: PageProps) {
           )
         }
       />
+      <HealthSwitch tab={tab} onTab={onTab} keys={false} />
       <div className="mh-seg">
         <Segmented
           label="Health view"

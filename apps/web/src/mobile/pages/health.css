@@ -1489,3 +1489,132 @@
 .mh .m-sheet .m-seg button.on {
   background: light-dark(var(--bg), var(--fill2));
 }
+
+/* Body | Nutrition switch: full width under the title, the two blocks share it */
+.mh .hswitch {
+  padding: 2px 0 14px;
+  gap: 0;
+}
+.mh .hsw {
+  flex: 1;
+  gap: 6px;
+  font-size: 15px;
+  line-height: normal;
+}
+.mh .hsw button {
+  flex: 1;
+  justify-content: center;
+  padding: 0 12px;
+}
+
+/* Nutrition on the phone: the Mac page in one column, at the Mac's type size */
+.mh .mnut {
+  font-size: 15px;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.mh .mnut .hs-day {
+  margin: 0 -10px 6px;
+  justify-content: space-between;
+}
+.mh .mnut .hs-day span {
+  flex: 1;
+  font-size: 15px;
+}
+.mh .mnut .panel {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  width: auto;
+  position: static;
+}
+.mh .mnut > * + * {
+  margin-top: 36px;
+}
+.mh .mnut > .hs-day + * {
+  margin-top: 0;
+}
+.mh .mnut .ph {
+  gap: 12px;
+}
+.mh .mnut .kcal {
+  gap: 6px 16px;
+  padding: 16px 0 20px;
+}
+.mh .mnut .kcal .big {
+  font-size: 60px;
+}
+.mh .mnut .kcal .big .of {
+  font-size: 15px;
+  margin-left: 6px;
+}
+.mh .mnut .kcal .left b {
+  font-size: 24px;
+}
+.mh .mnut .gauge .segbar {
+  gap: 3px;
+}
+/* the goal label sits under the band, so the end number would collide with it */
+.mh .mnut .gauge .scale > span:last-child {
+  visibility: hidden;
+}
+.mh .mnut .nstats .srow {
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  column-gap: 12px;
+}
+.mh .mnut .repeat {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: calc(-1 * var(--m-pad));
+  padding-inline: var(--m-pad);
+}
+.mh .mnut .repeat .chip {
+  height: 36px;
+}
+.mh .mnut .btn {
+  height: 44px;
+}
+.mh .mnut .mrow {
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  min-height: 60px;
+}
+/* no hover on a phone */
+.mh .mnut .hcard {
+  display: none;
+}
+/* meal sheet rises from the bottom, like the other phone sheets */
+.mh .mnut .sheet {
+  place-items: end stretch;
+}
+.mh .mnut .sheet-card {
+  width: 100%;
+  max-height: 92dvh;
+  overflow-y: auto;
+  border-radius: 22px 22px 0 0;
+  padding: 18px var(--m-pad) calc(20px + var(--m-bottom));
+}
+.mh .mnut .sheet {
+  z-index: 60;
+}
+.mh .mnut .ns-saved {
+  align-items: center;
+}
+.mh .mnut .ns-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-right: calc(-1 * var(--m-pad));
+  padding-right: var(--m-pad);
+}
+.mh .mnut .chip {
+  flex: none;
+  height: 36px;
+  font-size: 13px;
+  line-height: 1;
+}
+/* the name field is the sheet's headline: no focus box around it */
+.mh .mnut .ns-name:focus-visible {
+  outline: none;
+}
