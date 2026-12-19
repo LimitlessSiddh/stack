@@ -8,6 +8,7 @@ describe("phone tabs", () => {
     expect(placeFromHash("#today")).toEqual({ tab: "today" });
     expect(placeFromHash("#plan")).toEqual({ tab: "today" });
     expect(placeFromHash("#health")).toEqual({ tab: "health" });
+    expect(placeFromHash("#health/nutrition")).toEqual({ tab: "health" });
     expect(placeFromHash("#journey")).toEqual({ tab: "journey" });
   });
 
