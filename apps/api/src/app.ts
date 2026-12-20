@@ -4,6 +4,8 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import {
+  streakInsurance,
+  weekendShield,
   RULES,
   JOURNEY_RULES,
   cleanJourney,
@@ -301,13 +303,18 @@ export function buildApp(opts: AppOptions): FastifyInstance {
   app.get("/api/overview", async () => {
     const { today, start } = ctx();
     const logs = loadDays(db);
+    const stats = computeStats(logs, start, today);
+    const restLeft = RULES.restDaysPerMonth - restDaysUsed(logs.values(), today);
+    const views = start <= today ? dayViews(logs, start, today, start, today) : [];
     return {
       today,
       start,
       locksAt: locksAt(today).toISOString(),
-      stats: computeStats(logs, start, today),
+      stats,
       rules: RULES,
-      restLeft: RULES.restDaysPerMonth - restDaysUsed(logs.values(), today),
+      restLeft,
+      shield: weekendShield(views, today),
+      insurance: streakInsurance(stats, dayResult(today, logs.get(today), start, today), restLeft),
     };
   });
 
@@ -931,7 +938,8 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     const id = Number(req.params.id);
     const r = readMeal(req.body);
     if ("error" in r) return reply.code(400).send({ error: r.error });
-    if (!Number.isInteger(id) || !updateMeal(db, id, r.m)) return reply.code(404).send({ error: "That meal is gone." });
+    if (!Number.isInteger(id) || !updateMeal(db, id, r.m))
+      return reply.code(404).send({ error: "That meal is gone." });
     return { id, ...nutritionOut(r.m.date) };
   });
 

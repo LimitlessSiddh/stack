@@ -27,6 +27,8 @@ import type {
   NutritionDay,
   NutritionTargets,
   NutritionWeek,
+  StreakInsurance,
+  WeekendShield,
 } from "@stack/core";
 import {
   planItems,
@@ -51,6 +53,8 @@ export interface Overview {
   stats: Stats;
   rules: typeof RULES;
   restLeft: number;
+  shield: WeekendShield;
+  insurance: StreakInsurance;
 }
 
 export class ApiError extends Error {}
