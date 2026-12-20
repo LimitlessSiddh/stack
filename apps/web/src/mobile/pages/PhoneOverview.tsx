@@ -12,6 +12,7 @@ import {
   type Entry,
   type Pillar,
 } from "@stack/core";
+import { Loadout } from "../../components/Loadout.js";
 import { ApiError, useDay, useDays, useOverview, useRefresh, type DayOut, type Overview } from "../../api.js";
 import { gridRange } from "../../components/Calendar.js";
 import { useLiveWork } from "../../components/WorkTimer.js";
@@ -74,6 +75,9 @@ export function PhoneOverview({ today, onSaved }: PageProps) {
       />
       <TodayCard day={todayDay ?? null} today={today} onOpen={(p) => open(today, p)} />
       <RecordRow o={o} />
+      <div className="mo-loadout">
+        <Loadout shield={o.shield} insurance={o.insurance} today={today} onSaved={onSaved} />
+      </div>
       <MonthCalendar today={today} start={o.start} onOpen={(d) => open(d)} />
 
       <AddSheet

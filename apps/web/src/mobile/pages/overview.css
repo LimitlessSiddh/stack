@@ -992,3 +992,37 @@ button.mo-day:active {
     transition: none;
   }
 }
+
+/* weekend shield + rest credits: the desktop loadout, stacked */
+.mo-loadout .loadout {
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(6, auto);
+}
+.mo-loadout .lo-cell {
+  padding: 16px 0 14px;
+  border-left: 0;
+}
+.mo-loadout .lo-cell + .lo-cell {
+  grid-row: 4/7;
+  border-top: 0.5px solid var(--line);
+}
+.mo-loadout .lo-body {
+  gap: 16px;
+}
+.mo-loadout .lo-fig {
+  font-size: 32px;
+}
+.mo-loadout .ws-day {
+  width: 44px;
+  height: 44px;
+}
+.mo-loadout .cr-token {
+  width: 64px;
+  height: 44px;
+  padding: 0 12px 0 15px;
+}
+.mo-loadout .cr-pick {
+  height: auto;
+  flex-wrap: wrap;
+  white-space: normal;
+}
