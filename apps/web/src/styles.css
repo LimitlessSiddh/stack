@@ -6227,3 +6227,240 @@ textarea::placeholder {
     animation: none;
   }
 }
+
+/* monthly challenge: one goal a month, under the loadout */
+.challenge {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 300px;
+  gap: 28px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ch-mark {
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  --tick: 10px;
+  box-shadow: none;
+  background-image:
+    linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink));
+  background-size:
+    var(--tick) 2px,
+    2px var(--tick),
+    var(--tick) 2px,
+    2px var(--tick),
+    var(--tick) 2px,
+    2px var(--tick),
+    var(--tick) 2px,
+    2px var(--tick);
+  background-position:
+    0 0,
+    0 0,
+    100% 0,
+    100% 0,
+    0 100%,
+    0 100%,
+    100% 100%,
+    100% 100%;
+  background-repeat: no-repeat;
+  background-color: var(--fill);
+}
+.ch-mark .i {
+  width: 40px;
+  height: 40px;
+}
+.ch-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.ch-change {
+  font-size: 13px;
+}
+.ch-title {
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin: 6px 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ch-why {
+  font-size: 13px;
+  color: var(--mute);
+}
+.ch-prow {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin: 18px 0 8px;
+}
+.ch-num {
+  font-weight: 250;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.ch-num span {
+  font-size: 14px;
+  color: var(--mute);
+  letter-spacing: 0;
+  font-weight: 400;
+  margin-left: 6px;
+}
+.ch-state.done {
+  color: var(--winink);
+}
+.ch-state.missed {
+  color: var(--lossink);
+}
+.ch-bar {
+  height: 14px;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 3px;
+  transform: skewX(-14deg);
+}
+.ch-bar i {
+  background: var(--fill2);
+}
+.ch-bar i.on {
+  background: var(--ink);
+}
+.challenge.done .ch-bar i.on {
+  background: var(--win);
+}
+.ch-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.ch-facts b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.ch-log {
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+}
+.ch-log ol {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 13px;
+}
+.ch-log li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ch-log li span:first-child {
+  color: var(--mute);
+}
+.ch-log li span:nth-child(2) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ch-log li b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ch-log li b.up {
+  color: var(--winink);
+}
+.ch-empty {
+  font-size: 13px;
+  color: var(--mute);
+  margin: 10px 0 0;
+}
+.ch-edit {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.ch-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ch-kinds .chip.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.ch-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: end;
+}
+.ch-fields label,
+.ch-preview {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.ch-fields input,
+.ch-fields select {
+  height: 40px;
+  width: 140px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--fill);
+  border: 1px solid var(--line);
+}
+.ch-fields select {
+  width: 180px;
+}
+.ch-preview b {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--ink);
+  height: 40px;
+  display: flex;
+  align-items: center;
+}
+.ch-from {
+  font-size: 13px;
+  color: var(--mute);
+  margin: 0;
+}
+.ch-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 1100px) {
+  .challenge {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+  .ch-mark {
+    width: 88px;
+    height: 88px;
+  }
+  .ch-log {
+    grid-column: 1 / -1;
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+  }
+}

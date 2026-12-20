@@ -12,6 +12,7 @@ import {
   type Entry,
   type Pillar,
 } from "@stack/core";
+import { ChallengeCard } from "../../components/Challenge.js";
 import { Loadout } from "../../components/Loadout.js";
 import { ApiError, useDay, useDays, useOverview, useRefresh, type DayOut, type Overview } from "../../api.js";
 import { gridRange } from "../../components/Calendar.js";
@@ -77,6 +78,7 @@ export function PhoneOverview({ today, onSaved }: PageProps) {
       <RecordRow o={o} />
       <div className="mo-loadout">
         <Loadout shield={o.shield} insurance={o.insurance} today={today} onSaved={onSaved} />
+        {o.challenge && <ChallengeCard v={o.challenge} today={today} onSaved={onSaved} />}
       </div>
       <MonthCalendar today={today} start={o.start} onOpen={(d) => open(d)} />
 

@@ -29,6 +29,8 @@ import type {
   NutritionWeek,
   StreakInsurance,
   WeekendShield,
+  ChallengeView,
+  ChallengeKind,
 } from "@stack/core";
 import {
   planItems,
@@ -55,6 +57,7 @@ export interface Overview {
   restLeft: number;
   shield: WeekendShield;
   insurance: StreakInsurance;
+  challenge?: ChallengeView;
 }
 
 export class ApiError extends Error {}
@@ -112,6 +115,10 @@ export const startTimer = (label: string) =>
 export const stopTimer = () => call<TimerStopped>("/api/timer/stop", { method: "POST" });
 export const discardTimer = () => call<{ timer: null }>("/api/timer", { method: "DELETE" });
 
+export const saveChallengeApi = (
+  month: string,
+  body: { kind: ChallengeKind; target: number; exercise: string | null },
+) => call<ChallengeView>(`/api/challenge/${month}`, { method: "PUT", body: JSON.stringify(body) });
 export const setRest = (date: string, reason: string) =>
   call<DayOut>(`/api/days/${date}/rest`, { method: "PUT", body: JSON.stringify({ reason }) });
 export const clearRest = (date: string) => call<DayOut>(`/api/days/${date}/rest`, { method: "DELETE" });

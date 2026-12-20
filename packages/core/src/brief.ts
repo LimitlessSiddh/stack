@@ -10,6 +10,7 @@ import { planTop, planItems, planTotals, planClock, type Plan } from "./plan.js"
 import { RULES, totals } from "./rules.js";
 import type { DayView, Stats } from "./stats.js";
 import type { DayResult } from "./types.js";
+import { challengeLine, type ChallengeView } from "./challenge.js";
 
 export interface PhoneMessage {
   title: string;
@@ -107,10 +108,12 @@ export interface BriefInput {
   stats: Stats;
   plan: Plan | undefined;
   restLeft: number;
+  /** this month's challenge, if any */
+  challenge?: ChallengeView;
 }
 
 /** The 9 AM message. */
-export function morningBrief({ today, views, stats, plan, restLeft }: BriefInput): PhoneMessage {
+export function morningBrief({ today, views, stats, plan, restLeft, challenge }: BriefInput): PhoneMessage {
   const byDate = new Map(views.map((v) => [v.date, v]));
   const lines: (string | null)[] = [yesterdayLine(byDate.get(addDays(today, -1)))];
 
@@ -123,6 +126,7 @@ export function morningBrief({ today, views, stats, plan, restLeft }: BriefInput
     lines.push(plan ? "Today's plan has no Top 3 yet." : "No plan for today yet. Send Claude your list.");
   }
 
+  if (challenge) lines.push(challengeLine(challenge));
   const shield = weekendShield(views, today);
   if (shield.active) lines.push(`Weekend shield: weekends are ${wl(shield.weekends)}. Win this one.`);
   lines.push(
