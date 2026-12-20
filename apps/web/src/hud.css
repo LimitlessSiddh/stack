@@ -1,0 +1,233 @@
+/* ==========================================================================
+   HUD skin. Carries the Nutrition page's game-menu look
+   to every page. CSS only: no element is added, removed or renamed.
+
+   The five moves:
+   1. Square geometry: no rounded boxes, pills or circles.
+   2. The plate: an active or primary control is a sheared ink block
+      (the Body | Nutrition switch), cut with clip-path so text stays upright.
+   3. Meters are segmented and sheared, like the Stats and macro bars.
+   4. Marks (dots, pips, swatches, year squares) are small sheared bars.
+   5. Labels read like a readout: small caps, tracked, muted.
+   ========================================================================== */
+
+:root {
+  --shear: 0.25; /* tan(14deg): the plate's slant per pixel of height */
+  --seg: 9px; /* meter segment */
+  --gap: 3px; /* gap between segments */
+  --tick: 10px; /* corner bracket length */
+  caret-color: var(--ink);
+  scrollbar-color: var(--faint) transparent;
+  scrollbar-width: thin;
+}
+
+/* 1. square geometry ------------------------------------------------------ */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+}
+/* the only round things left: a live recording dot and the schedule's now dot */
+.wt-dot,
+.m-live-dot,
+.now-dot,
+.dg-now::before {
+  border-radius: 50% !important;
+}
+:focus-visible {
+  outline-offset: 3px;
+}
+
+/* 2. the plate ------------------------------------------------------------ */
+/* parallelogram cut: --cut is the slant, about a quarter of the height */
+.nav button,
+.seg button,
+.chip,
+.btn,
+.today-chip,
+.m-seg button,
+.m-chip,
+.m-big,
+.mi-switch,
+.mh-switch {
+  --cut: 8px;
+  clip-path: polygon(var(--cut) 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%);
+}
+.btn,
+.today-chip {
+  --cut: 10px;
+  padding-inline: 18px;
+}
+.m-big {
+  --cut: 12px;
+}
+
+/* page tabs: no tray, the open page sits on an ink plate (same as Health's switch) */
+.nav {
+  background: none;
+  padding: 0;
+  gap: 0;
+}
+.nav button {
+  --cut: 9px;
+  height: 36px;
+}
+.nav button:hover {
+  background: var(--fill);
+}
+.nav button.on,
+.nav button.on:hover {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: none;
+}
+.nav button.on .c {
+  color: var(--bg);
+  opacity: 0.6;
+}
+
+/* segmented controls: tray goes, the open option is the plate */
+.seg {
+  background: none;
+  padding: 0;
+  gap: 0;
+}
+.seg button.on,
+.seg button.on:hover {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: none;
+}
+.seg button.on svg {
+  color: var(--bg);
+}
+.seg button:not(.on):hover {
+  background: var(--fill);
+}
+.m-seg {
+  background: none;
+  padding: 0;
+  gap: 0;
+}
+.m-seg button.on {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: none;
+}
+
+/* chips: a quiet fill instead of an outline (an outline can't follow the slant) */
+.chip {
+  box-shadow: none;
+  background: var(--fill);
+  padding-inline: 12px;
+}
+.chip:hover {
+  background: var(--fill2);
+}
+.chip.own {
+  width: 36px;
+  padding: 0;
+}
+
+/* the Today chip: a plate, its pips become segments */
+.today-chip {
+  background: var(--fill);
+}
+
+/* 3. meters: segmented and sheared --------------------------------------- */
+.meter,
+.goalbar,
+.ns-prog .track,
+.gbar .track,
+.pbar,
+.mo-bar,
+.mt-bar {
+  height: 8px;
+  transform: skewX(-14deg);
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 var(--seg), transparent var(--seg) calc(var(--seg) + var(--gap)));
+  mask: repeating-linear-gradient(90deg, #000 0 var(--seg), transparent var(--seg) calc(var(--seg) + var(--gap)));
+}
+
+/* 4. marks ---------------------------------------------------------------- */
+.pip,
+.dot,
+.sw,
+.tdot,
+.legend .sw {
+  transform: skewX(-14deg);
+}
+.pip {
+  width: 10px;
+  height: 8px;
+}
+.dot {
+  width: 9px;
+  height: 6px;
+}
+.sq {
+  transform: skewX(-8deg);
+}
+.mo-dots i,
+.mj-segs i {
+  transform: skewX(-14deg);
+}
+.mo-dots i {
+  width: 10px;
+  height: 7px;
+}
+
+/* phone tab bar: the open tab gets a short ink bar on top, like a selected menu slot */
+.m-tab.on {
+  background: linear-gradient(var(--ink), var(--ink)) top center / 28px 2px no-repeat;
+}
+
+/* calendar: square tiles; today and the open day get corner brackets, like a target */
+.day.today,
+.day.sel,
+.jr-slot.on,
+.mo-day.today {
+  box-shadow: none;
+  background-image:
+    linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink));
+  background-size:
+    var(--tick) 2px, 2px var(--tick), var(--tick) 2px, 2px var(--tick),
+    var(--tick) 2px, 2px var(--tick), var(--tick) 2px, 2px var(--tick);
+  background-position:
+    0 0, 0 0, 100% 0, 100% 0,
+    0 100%, 0 100%, 100% 100%, 100% 100%;
+  background-repeat: no-repeat;
+}
+.day.sel {
+  --tick: 14px;
+}
+.mo-day.today {
+  --tick: 7px;
+}
+
+/* 5. readout labels ------------------------------------------------------- */
+.lbl,
+.dow,
+.legend,
+.months,
+.wk small {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+
+/* tag chips: the picked tag is a tinted plate (an outline can't follow the slant) */
+.chip[class*="tc-"].on,
+.chip[class*="tc-"].on:hover {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--c) 24%, transparent);
+}
+
+/* schedule blocks that touch keep a clean gap now that corners are square */
+.dg-b {
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 -2px 0 var(--bg);
+}
