@@ -4,6 +4,8 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import {
+  CHALLENGE_KINDS,
+  challengeProblem,
   streakInsurance,
   weekendShield,
   RULES,
@@ -79,6 +81,8 @@ import {
 } from "@stack/core";
 import {
   REPO_ROOT,
+  challengeFor,
+  saveChallenge,
   deleteJourney,
   getJourney,
   listJourney,
@@ -153,6 +157,11 @@ const DaySchema = z.object({
   diary: z.string().max(RULES.maxDiaryLength),
 });
 const RestSchema = z.object({ reason: z.string().trim().min(1).max(RULES.maxRestReasonLength) });
+const ChallengeSchema = z.object({
+  kind: z.enum(CHALLENGE_KINDS),
+  target: z.number(),
+  exercise: z.string().trim().min(1).max(80).nullable().default(null),
+});
 const RangeSchema = z.object({ from: z.string(), to: z.string() });
 // a little room over the limit so the limit's own message is the one people see
 const IdeaText = z.string().max(IDEA_RULES.maxLength * 4);
@@ -315,6 +324,7 @@ export function buildApp(opts: AppOptions): FastifyInstance {
       restLeft,
       shield: weekendShield(views, today),
       insurance: streakInsurance(stats, dayResult(today, logs.get(today), start, today), restLeft),
+      challenge: challengeFor(db, monthOf(today), today),
     };
   });
 
@@ -368,6 +378,29 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     if (errs.length) return reply.code(400).send({ error: errs[0], errors: errs });
     saveDay(db, date, input, { edited: isLocked(date, today) });
     return dayOut(date, loadDay(db, date), start, today);
+  });
+
+  /** Set this month's (or next month's) goal for the monthly challenge. */
+  app.put<{ Params: { month: string } }>("/api/challenge/:month", async (req, reply) => {
+    const { today } = ctx();
+    const month = req.params.month;
+    const next = monthOf(addDays(`${monthOf(today)}-28`, 4));
+    if (month !== monthOf(today) && month !== next)
+      return reply.code(400).send({ error: "You can set this month's goal or next month's." });
+    const body = ChallengeSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "That goal doesn't look right." });
+    const { kind, target, exercise } = body.data;
+    const bad = challengeProblem(kind, target, exercise);
+    if (bad) return reply.code(400).send({ error: bad });
+    saveChallenge(db, {
+      month,
+      kind,
+      target,
+      exercise: kind === "lift" ? exercise : null,
+      source: "set",
+      note: "",
+    });
+    return challengeFor(db, month, today);
   });
 
   /** Make a day a rest day (max per month), or undo it. */

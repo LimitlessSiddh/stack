@@ -1026,3 +1026,37 @@ button.mo-day:active {
   flex-wrap: wrap;
   white-space: normal;
 }
+.mo-loadout .challenge {
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 0.5px solid var(--line);
+}
+.mo-loadout .ch-mark {
+  width: 64px;
+  height: 64px;
+}
+.mo-loadout .ch-mark .i {
+  width: 26px;
+  height: 26px;
+}
+.mo-loadout .ch-title {
+  font-size: 24px;
+  white-space: normal;
+}
+.mo-loadout .ch-num {
+  font-size: 34px;
+}
+.mo-loadout .ch-bar {
+  height: 10px;
+}
+.mo-loadout .ch-edit {
+  grid-column: 1 / -1;
+}
+.mo-loadout .ch-fields input,
+.mo-loadout .ch-fields select {
+  width: 100%;
+}
+.mo-loadout .ch-fields label {
+  flex: 1 1 140px;
+}

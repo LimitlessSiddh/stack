@@ -277,3 +277,19 @@ export const water = sqliteTable("water", {
   ml: integer("ml").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
+
+/**
+ * One goal a month (the monthly challenge). Stack suggests one on the 1st; you can swap it.
+ * Progress is never stored: it is counted from days, ideas and workouts.
+ */
+export const challenges = sqliteTable("challenges", {
+  /** YYYY-MM */
+  month: text("month").primaryKey(),
+  kind: text("kind", { enum: ["posts", "work", "wins", "weekendWins", "lift", "sessions"] }).notNull(),
+  target: real("target").notNull(),
+  exercise: text("exercise"),
+  source: text("source", { enum: ["suggested", "set"] }).notNull(),
+  note: text("note").notNull().default(""),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});

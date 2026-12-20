@@ -11,7 +11,7 @@ import {
   weekendShield,
   type BriefKind,
 } from "@stack/core";
-import { desc, eq, getPlan, loadDays, schema, startDate, type Db } from "@stack/db";
+import { challengeFor, desc, eq, getPlan, loadDays, schema, startDate, type Db } from "@stack/db";
 import { ensureTopic, sendNtfy, type Sender } from "./lastcall.js";
 
 /**
@@ -59,6 +59,7 @@ export async function runBrief(db: Db, opts: BriefOptions = {}): Promise<string>
           stats: computeStats(logs, start, today),
           plan: getPlan(db, today),
           restLeft,
+          challenge: challengeFor(db, monthOf(today), today),
         })
       : shieldCall(weekendShield(views, today), restLeft);
 

@@ -171,3 +171,37 @@ describe("morning brief", () => {
     );
   });
 });
+
+describe("morning brief with a monthly challenge", () => {
+  it("adds the goal line after the plan", () => {
+    const r = record({ ...WEEK1, "2026-12-14": WON }, "2026-12-15");
+    const m = morningBrief({
+      ...r,
+      restLeft: 2,
+      plan: undefined,
+      challenge: {
+        challenge: { month: "2026-12", kind: "posts", target: 20, exercise: null, source: "set", note: "" },
+        title: "Post 20 videos",
+        unit: "videos",
+        from: 0,
+        have: 6,
+        target: 20,
+        status: "live",
+        day: 15,
+        days: 31,
+        daysLeft: 16,
+        needed: 14,
+        perDay: 0.8,
+        paceDate: null,
+        doneOn: null,
+        log: [],
+      },
+    });
+    expect(m.body.split("\n")).toEqual([
+      "Yesterday: won ✓",
+      "No plan for today yet. Send Claude your list.",
+      "December goal: 6 of 20 videos. 0.8 a day finishes it.",
+      "2 rest credits left this month.",
+    ]);
+  });
+});

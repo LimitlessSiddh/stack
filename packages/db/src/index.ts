@@ -31,6 +31,17 @@ import {
   type WorkoutExercise,
 } from "@stack/core";
 import {
+  addDays,
+  challengeView,
+  dayViews,
+  logicalToday,
+  monthDays,
+  monthOf,
+  suggestChallenge,
+  type Challenge,
+  type ChallengeView,
+} from "@stack/core";
+import {
   mergeOpen,
   type JourneyInput,
   type JourneyReport,
@@ -821,7 +832,11 @@ export function getMeal(db: Db, id: number): Meal | undefined {
   return listMeals(db).find((m) => m.id === id);
 }
 export function addMeal(db: Db, m: MealInput): number {
-  return db.insert(schema.meals).values({ ...m, createdAt: nowIso() }).returning({ id: schema.meals.id }).get().id;
+  return db
+    .insert(schema.meals)
+    .values({ ...m, createdAt: nowIso() })
+    .returning({ id: schema.meals.id })
+    .get().id;
 }
 export function updateMeal(db: Db, id: number, m: MealInput): boolean {
   return db.update(schema.meals).set(m).where(eq(schema.meals.id, id)).run().changes > 0;
@@ -832,7 +847,13 @@ export function deleteMeal(db: Db, id: number): boolean {
 
 /** Water by day, in millilitres. */
 export function listWater(db: Db): Map<string, number> {
-  return new Map(db.select().from(schema.water).all().map((r) => [r.date, r.ml]));
+  return new Map(
+    db
+      .select()
+      .from(schema.water)
+      .all()
+      .map((r) => [r.date, r.ml]),
+  );
 }
 export function setWater(db: Db, date: string, ml: number): void {
   if (ml <= 0) {
@@ -843,4 +864,72 @@ export function setWater(db: Db, date: string, ml: number): void {
     .values({ date, ml, updatedAt: nowIso() })
     .onConflictDoUpdate({ target: schema.water.date, set: { ml, updatedAt: nowIso() } })
     .run();
+}
+
+/* ---------- monthly challenge ---------- */
+
+export function getChallenge(db: Db, month: string): Challenge | undefined {
+  const r = db.select().from(schema.challenges).where(eq(schema.challenges.month, month)).get();
+  return r
+    ? { month: r.month, kind: r.kind, target: r.target, exercise: r.exercise, source: r.source, note: r.note }
+    : undefined;
+}
+
+/** Save a month's goal, replacing the one there. */
+export function saveChallenge(db: Db, c: Challenge): Challenge {
+  const now = nowIso();
+  const row = {
+    kind: c.kind,
+    target: c.target,
+    exercise: c.exercise,
+    source: c.source,
+    note: c.note,
+    updatedAt: now,
+  };
+  db.insert(schema.challenges)
+    .values({ month: c.month, ...row, createdAt: now })
+    .onConflictDoUpdate({ target: schema.challenges.month, set: row })
+    .run();
+  return getChallenge(db, c.month)!;
+}
+
+/** Save Stack's suggestion only if the month has no goal yet; returns the month's goal either way. */
+export function ensureChallenge(db: Db, c: Challenge): Challenge {
+  db.insert(schema.challenges)
+    .values({ ...c, createdAt: nowIso(), updatedAt: nowIso() })
+    .onConflictDoNothing()
+    .run();
+  return getChallenge(db, c.month)!;
+}
+
+/** The logical day each content idea still in Posted was moved there (4 AM cutoff). */
+export function postedDays(db: Db): string[] {
+  return db
+    .select({ at: schema.ideas.usedAt })
+    .from(schema.ideas)
+    .where(and(eq(schema.ideas.tag, "content"), eq(schema.ideas.stage, "posted")))
+    .all()
+    .flatMap((r) => (r.at ? [logicalToday(new Date(r.at))] : []));
+}
+
+/**
+ * A month's challenge card as of today. The current month gets Stack's suggestion (from last month's
+ * days) the first time it's asked for; a past month with no goal returns undefined.
+ */
+export function challengeFor(db: Db, month: string, today: string): ChallengeView | undefined {
+  const all = monthDays(month);
+  const start = startDate(db, today);
+  let c = getChallenge(db, month);
+  if (!c && month === monthOf(today)) {
+    const prevFirst = `${monthOf(addDays(all[0]!, -1))}-01`;
+    const prevLast = addDays(all[0]!, -1);
+    const from = prevFirst < start ? start : prevFirst;
+    const before =
+      from <= prevLast ? dayViews(loadDays(db, from, prevLast), start, today, from, prevLast) : [];
+    c = ensureChallenge(db, suggestChallenge(month, before));
+  }
+  if (!c) return undefined;
+  const last = all.at(-1)! < today ? all.at(-1)! : today;
+  const views = all[0]! <= last ? dayViews(loadDays(db, all[0], last), start, today, all[0]!, last) : [];
+  return challengeView(c, { views, posts: postedDays(db), workouts: listWorkouts(db) }, today);
 }
