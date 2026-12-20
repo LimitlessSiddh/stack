@@ -5,6 +5,7 @@ import { eq, jobRuns, lastRun, openDb, schema } from "@stack/db";
 import { backup } from "./backup.js";
 import { defaultPaths, install, notify, remove, restartApp, status, trimLog } from "./schedule.js";
 import { NTFY_SERVER, ensureTopic, runLastCall } from "./lastcall.js";
+import { runBrief } from "./brief.js";
 import { writeNudge } from "./nudge.js";
 import { runWidgetPush, setWidgetTopic } from "./widget.js";
 import { writeRecaps } from "./recap.js";
@@ -126,6 +127,19 @@ async function main() {
       }
       return;
     }
+    case "brief": {
+      const db = openDb();
+      const force = rest[0] === "test" ? (rest[1] === "shield" ? "shield" : "morning") : undefined;
+      try {
+        console.log(`[${stamp()}] ${await runBrief(db, { force })}`);
+      } catch (e) {
+        if (scheduled) notify("Stack", `The brief didn't reach your phone: ${(e as Error).message}`);
+        throw e;
+      } finally {
+        if (scheduled) trimLog(join(defaultPaths().logDir, "brief.log"));
+      }
+      return;
+    }
     case "widget": {
       const db = openDb();
       if (rest[0] === "setup") {
@@ -180,11 +194,13 @@ async function main() {
       lines.push(
         lc ? `Last call: ${lc.startedAt} ${lc.ok ? "ok" : "PROBLEM"}: ${lc.note ?? ""}` : "Last call: never",
       );
+      const b = lastRun(db, "brief");
+      lines.push(b ? `Brief: ${b.startedAt} ${b.ok ? "ok" : "PROBLEM"}: ${b.note ?? ""}` : "Brief: never");
       return console.log(lines.join("\n"));
     }
     default:
       console.log(
-        "Commands: nightly | summary [YYYY-MM-DD] [--force] | recap [Monday] [--force] | nudge [--force] | backup | lastcall [setup|test] | widget [setup <topic>] [--force] | schedule [install|remove|restart|status] | health",
+        "Commands: nightly | summary [YYYY-MM-DD] [--force] | recap [Monday] [--force] | nudge [--force] | backup | lastcall [setup|test] | brief [test [shield]] | widget [setup <topic>] [--force] | schedule [install|remove|restart|status] | health",
       );
   }
 }

@@ -13,6 +13,7 @@
     "schedule": "tsx src/cli.ts schedule",
     "health": "tsx src/cli.ts health",
     "lastcall": "tsx src/cli.ts lastcall",
+    "brief": "tsx src/cli.ts brief",
     "widget": "tsx src/cli.ts widget",
     "seed:demo": "DATABASE_PATH=data/demo.db tsx src/seed-demo.ts",
     "typecheck": "tsc -p tsconfig.json"

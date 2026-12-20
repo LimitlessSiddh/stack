@@ -56,9 +56,12 @@ pnpm summary [date] [--force]
 pnpm backup
 pnpm lastcall setup   # print the private ntfy topic to subscribe to on your phone
 pnpm lastcall test    # send today's Last call to your phone now
+pnpm brief test [shield]  # send the morning brief (or the weekend shield) now
 pnpm widget setup <topic>   # link the iPhone widget (what's left to win today); the Mac then updates it every 10 min
 ```
 
 Last call: at 8 PM and 11 PM, if today isn't won, your phone gets one line saying what's left (free [ntfy](https://ntfy.sh) app, no account). Won days and rest days get nothing.
+
+Morning brief: at 9 AM your phone gets yesterday's result, the record and today's Top 3. Weekend shield: at 5 PM on Friday it gets the weekday vs weekend record, since weekends are where days leak. Same ntfy topic as Last call.
 
 Schema changes: edit `packages/db/src/schema.ts`, then `pnpm --filter @stack/db generate`. Never edit generated SQL.

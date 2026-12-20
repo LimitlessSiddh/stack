@@ -11,6 +11,7 @@ import { REPO_ROOT } from "@stack/db";
  * - nightly: 11:30 PM and 4:10 AM, and at login. Writes Claude's summaries for days that changed, the weekly
  *   recap on Sunday night (recap.ts), and backs up the database. launchd runs a missed time when the Mac wakes, so a Mac asleep at 11:30 catches up.
  * - lastcall: 8 PM and 11 PM. Tells your phone what's left to win today (see lastcall.ts).
+ * - brief: 9 AM every day (morning brief) and 5 PM Friday (weekend shield). See brief.ts.
  * - widget: every 10 minutes. Keeps the iPhone widget's "what's left to win today" fresh (see widget.ts).
  */
 export const LABEL_PREFIX = "com.stack";
@@ -24,10 +25,18 @@ export const LAST_CALL_TIMES: [number, number][] = [
   [23, 0],
 ];
 
+/** hour, minute, and optionally a weekday (0 = Sunday) */
+export type JobTime = [hour: number, minute: number, weekday?: number];
+
+export const BRIEF_JOB_TIMES: JobTime[] = [
+  [9, 0],
+  [17, 0, 5],
+];
+
 export interface JobSpec {
   label: string;
   args: string[];
-  times?: [number, number][];
+  times?: JobTime[];
   /** run every this many seconds */
   interval?: number;
   keepAlive?: boolean;
@@ -76,6 +85,13 @@ export function jobSpecs(p: Paths): JobSpec[] {
       log: join(p.logDir, "lastcall.log"),
     },
     {
+      label: `${LABEL_PREFIX}.brief`,
+      args: [p.node, ...tsx, join(p.repo, "apps/worker/src/cli.ts"), "brief", "--scheduled"],
+      times: BRIEF_JOB_TIMES,
+      runAtLoad: false,
+      log: join(p.logDir, "brief.log"),
+    },
+    {
       label: `${LABEL_PREFIX}.widget`,
       args: [p.node, ...tsx, join(p.repo, "apps/worker/src/cli.ts"), "widget", "--scheduled"],
       interval: 600,
@@ -109,9 +125,9 @@ export function plist(j: JobSpec, p: Paths): string {
   ];
   if (j.times) {
     lines.push(`  <key>StartCalendarInterval</key>`, `  <array>`);
-    for (const [h, m] of j.times)
+    for (const [h, m, wd] of j.times)
       lines.push(
-        `    <dict><key>Hour</key><integer>${h}</integer><key>Minute</key><integer>${m}</integer></dict>`,
+        `    <dict>${wd === undefined ? "" : `<key>Weekday</key><integer>${wd}</integer>`}<key>Hour</key><integer>${h}</integer><key>Minute</key><integer>${m}</integer></dict>`,
       );
     lines.push(`  </array>`);
   }

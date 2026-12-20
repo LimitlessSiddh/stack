@@ -18,6 +18,7 @@
     "nightly": "pnpm --filter @stack/worker run nightly",
     "backup": "pnpm --filter @stack/worker run backup",
     "lastcall": "pnpm --filter @stack/worker run lastcall",
+    "brief": "pnpm --filter @stack/worker run brief",
     "widget": "pnpm --filter @stack/worker run widget",
     "schedule": "pnpm --filter @stack/worker run schedule",
     "health": "pnpm --filter @stack/worker run health",
