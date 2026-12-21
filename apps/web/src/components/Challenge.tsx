@@ -185,10 +185,13 @@ export function ChallengeCard({
   v,
   today,
   onSaved,
+  slim = false,
 }: {
   v: ChallengeView;
   today: string;
   onSaved: (m: string) => void;
+  /** Desktop Overview: one line, with the reason, facts and log in a hover card. */
+  slim?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const Icon = ICON[v.challenge.kind];
@@ -202,6 +205,62 @@ export function ChallengeCard({
         : v.status === "ahead"
           ? "Next month"
           : `${v.daysLeft} ${v.daysLeft === 1 ? "day" : "days"} left`;
+  const kicker = `${month} challenge${v.status === "live" ? ` · Day ${v.day} of ${v.days}` : ""}`;
+  if (slim)
+    return (
+      <section className={`challenge slim ${v.status}${editing ? " editing" : ""}`} aria-label={`${month} challenge`}>
+        <div className="ch-mark" aria-hidden>
+          <Icon className="i" strokeWidth={1.5} />
+        </div>
+        {editing ? (
+          <Editor v={v} onDone={() => setEditing(false)} onSaved={onSaved} />
+        ) : (
+          <>
+            <div className="ch-line" tabIndex={0}>
+              <div className="ch-head">
+                <span className="lbl ch-kicker">{kicker}</span>
+                <div className="ch-title">{v.title}</div>
+              </div>
+              <div className="ch-num">
+                {num(v.have)}
+                <span>
+                  / {num(v.target)} {v.unit}
+                </span>
+              </div>
+              <Bar v={v} n={40} />
+              <span className={`lbl ch-state ${v.status}`}>{state}</span>
+              <span className="hcard ch-card" aria-hidden>
+                <small className="ch-why">{why}</small>
+                {facts(v, today).map(([k, val]) => (
+                  <span key={k}>
+                    {k} <b>{val}</b>
+                  </span>
+                ))}
+                {v.log.length > 0 && (
+                  <>
+                    <small className="ch-cardlbl">This month</small>
+                    {v.log.slice(0, 5).map((l) => (
+                      <span key={`${l.date}${l.text}`} className="ch-cardlog">
+                        <i>{shortDay(l.date)}</i>
+                        <em>{l.text}</em>
+                        <b className={l.amount ? "up" : ""}>
+                          {l.amount === null ? "" : l.amount > 0 ? `+${num(l.amount)}` : "0"}
+                        </b>
+                      </span>
+                    ))}
+                  </>
+                )}
+              </span>
+            </div>
+            {v.status !== "missed" && (
+              <button className="link ch-change" onClick={() => setEditing(true)}>
+                Change goal
+              </button>
+            )}
+          </>
+        )}
+      </section>
+    );
   return (
     <section className={`challenge ${v.status}`} aria-label={`${month} challenge`}>
       <div className="ch-mark" aria-hidden>
@@ -212,9 +271,7 @@ export function ChallengeCard({
       ) : (
         <div className="ch-main">
           <div className="ch-top">
-            <span className="lbl ch-kicker">
-              {month} challenge{v.status === "live" ? ` · Day ${v.day} of ${v.days}` : ""}
-            </span>
+            <span className="lbl ch-kicker">{kicker}</span>
             {v.status !== "missed" && (
               <button className="link ch-change" onClick={() => setEditing(true)}>
                 Change goal
