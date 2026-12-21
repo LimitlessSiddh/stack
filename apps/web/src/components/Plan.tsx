@@ -1,12 +1,23 @@
 import { useState } from "react";
 import { MessageCircle } from "lucide-react";
-import { RULES, addDays, planClock, planTop, planTotals, type PlanItem, type PlanTotals } from "@stack/core";
-import { ApiError, usePlan, useTickBlock } from "../api.js";
+import {
+  RULES,
+  THREAD_RULES,
+  addDays,
+  planClock,
+  planTop,
+  planTotals,
+  type PlanItem,
+  type PlanTotals,
+} from "@stack/core";
+import { ApiError, usePlan, useThreads, useTickBlock } from "../api.js";
 import { MONTHS, WEEKDAYS } from "../format.js";
 import { dateOf } from "@stack/core";
 import { Ico } from "./Ideas.js";
 import { KIND_ICON, Priority, hours, minutes, tickable, usePlanMinute } from "./plan-ui.js";
+import { DayNav } from "./schedule/DayNav.js";
 import { Schedule } from "./schedule/Schedule.js";
+import { threadsNote } from "./schedule/thread-layout.js";
 
 /** "Thursday, Dec 10" */
 const planDate = (k: string) => {
@@ -25,11 +36,26 @@ export function useTick(onSaved: (msg: string) => void) {
   };
 }
 
-export function PlanPage({ today, onSaved }: { today: string; onSaved: (msg: string) => void }) {
-  const [day, setDay] = useState<"today" | "tomorrow">("today");
+export function PlanPage({
+  today,
+  start,
+  onSaved,
+}: {
+  today: string;
+  /** the first day of the record: as far back as the arrows go */
+  start: string;
+  onSaved: (msg: string) => void;
+}) {
+  // the day picked by hand; null follows today, even past midnight
+  const [picked, setPicked] = useState<string | null>(null);
   const [hl, setHl] = useState<PlanItem | null>(null);
-  const date = day === "today" ? today : addDays(today, 1);
+  const tomorrow = addDays(today, 1);
+  const date = picked ?? today;
+  const over = date < today;
+  const setDate = (d: string) => setPicked(d === today ? null : d);
   const { data, error } = usePlan(date);
+  const { data: read } = useThreads(date);
+  const threads = read?.threads ?? [];
   const { minute } = usePlanMinute(date);
   const tick = useTick(onSaved);
   const items = data?.items ?? [];
@@ -44,27 +70,30 @@ export function PlanPage({ today, onSaved }: { today: string; onSaved: (msg: str
         <div>
           <h1>{planDate(date)}</h1>
           <p className="d2">
-            9 AM to 2 AM · {plan ? `${t.doneBlocks} of ${t.blocks} done` : "not planned yet"}
+            9 AM to 2 AM ·{" "}
+            {plan ? `${t.doneBlocks} of ${t.blocks} done` : over ? "nothing was planned" : "not planned yet"}
           </p>
         </div>
-        <div className="seg sm" role="tablist" aria-label="Day">
-          <button
-            role="tab"
-            aria-selected={day === "today"}
-            className={day === "today" ? "on" : ""}
-            onClick={() => setDay("today")}
-          >
-            Today
-          </button>
-          <button
-            role="tab"
-            aria-selected={day === "tomorrow"}
-            className={day === "tomorrow" ? "on" : ""}
-            onClick={() => setDay("tomorrow")}
-          >
-            Tomorrow
-          </button>
-        </div>
+        <DayNav className="day-nav" date={date} today={today} start={start} onChange={setDate}>
+          <div className="seg sm" role="tablist" aria-label="Day">
+            <button
+              role="tab"
+              aria-selected={date === today}
+              className={date === today ? "on" : ""}
+              onClick={() => setDate(today)}
+            >
+              Today
+            </button>
+            <button
+              role="tab"
+              aria-selected={date === tomorrow}
+              className={date === tomorrow ? "on" : ""}
+              onClick={() => setDate(tomorrow)}
+            >
+              Tomorrow
+            </button>
+          </div>
+        </DayNav>
       </header>
       {error && <p className="err">{(error as Error).message}</p>}
 
@@ -100,21 +129,26 @@ export function PlanPage({ today, onSaved }: { today: string; onSaved: (msg: str
           <Pillars t={t} />
           <section className="plan-cell">
             <h2>What you sent</h2>
-            <Dump text={plan.dump} />
+            <Dump text={plan.dump} over={over} />
           </section>
         </div>
-      ) : (
+      ) : over ? null : (
         <section className="plan-empty">
           <h2>Nothing planned yet</h2>
           <p>
             Drag on the schedule to add a block, or send Claude your list{" "}
-            {day === "today" ? "now" : "tonight or tomorrow morning"}.
+            {date === today ? "now" : "tonight or tomorrow morning"}.
           </p>
         </section>
       )}
 
       <Schedule
         date={date}
+        locked={over}
+        threads={threads}
+        threadsNote={
+          read && !threads.length ? threadsNote(date, today, read.readAt, THREAD_RULES.readAt) : null
+        }
         plan={plan}
         items={items}
         minute={at}
@@ -129,17 +163,23 @@ export function PlanPage({ today, onSaved }: { today: string; onSaved: (msg: str
 }
 
 /** What Siddh sent, four lines until opened. */
-function Dump({ text }: { text: string }) {
+function Dump({ text, over }: { text: string; over: boolean }) {
   const [open, setOpen] = useState(false);
   const long = text.length > 180;
   return (
     <>
       <p className="dump">
-        <span className={open || !long ? "" : "clamp"}>{text || "Nothing yet."}</span>
+        <span className={open || !long ? "" : "clamp"}>
+          {text || (over ? "Nothing sent." : "Nothing yet.")}
+        </span>
       </p>
       <p className="plan-note">
-        <Ico I={MessageCircle} cls="i s" />
-        Edit it below or text Claude.
+        {over ? null : (
+          <>
+            <Ico I={MessageCircle} cls="i s" />
+            Edit it below or text Claude.
+          </>
+        )}
         {long && (
           <button className="lnk" onClick={() => setOpen(!open)}>
             {open ? "Show less" : "Show all"}

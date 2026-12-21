@@ -20,6 +20,7 @@
     "lastcall": "pnpm --filter @stack/worker run lastcall",
     "brief": "pnpm --filter @stack/worker run brief",
     "widget": "pnpm --filter @stack/worker run widget",
+    "threads": "pnpm --filter @stack/worker run threads",
     "schedule": "pnpm --filter @stack/worker run schedule",
     "health": "pnpm --filter @stack/worker run health",
     "db:migrate": "pnpm --filter @stack/db migrate",

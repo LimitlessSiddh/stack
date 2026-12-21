@@ -13,6 +13,8 @@ import { PhoneToday } from "./pages/PhoneToday.js";
 /** What every phone page gets. */
 export interface PageProps {
   today: string;
+  /** the first day of the record */
+  start: string;
   onSaved: (msg: string) => void;
   go: (p: Place) => void;
 }
@@ -52,7 +54,7 @@ export function PhoneApp() {
       </div>
     );
   if (!o) return <div className="m-app" aria-busy />;
-  const props: PageProps = { today: o.today, onSaved: toast.show, go };
+  const props: PageProps = { today: o.today, start: o.start, onSaved: toast.show, go };
 
   return (
     <div className="m-app">

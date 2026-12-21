@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { Check, Plus, Utensils } from "lucide-react";
-import { planClock, type PlanBlock, type PlanItem, type Span } from "@stack/core";
+import { planClock, type DayThread, type PlanBlock, type PlanItem, type Span } from "@stack/core";
 import { BlockIcon, KIND_NAME, Priority, inDay, planRange } from "../plan-ui.js";
 import { clickSpan, hourLines, lengthLabel, minuteAt, nudgeSpan, pxAt, sameSpan } from "./grid-math.js";
 import { useGridDrag } from "./useGridDrag.js";
+import { ThreadLane } from "./ThreadLane.js";
 import type { Selection } from "./useSchedule.js";
 
 /** pixels per hour on the desktop grid: 9 AM to 2 AM is 952 px */
@@ -21,6 +22,11 @@ interface Props {
   onMove: (id: number, span: Span) => void;
   onTick: (b: PlanItem) => void;
   onDelete: (id: number) => void;
+  /** a finished day: nothing can be added, moved or changed, only ticked */
+  locked: boolean;
+  threads: DayThread[];
+  thread: string | null;
+  onThread: (id: string) => void;
   /** open time clicked or dragged: where the new block goes */
   onCreate: (span: Span) => void;
 }
@@ -45,6 +51,10 @@ export function DayGrid({
   onTick,
   onDelete,
   onCreate,
+  locked,
+  threads,
+  thread,
+  onThread,
 }: Props) {
   const lane = useRef<HTMLDivElement>(null);
   const drag = useGridDrag({
@@ -66,7 +76,8 @@ export function DayGrid({
   // where a click would add a block, under a resting mouse
   const [hover, setHover] = useState<Span | null>(null);
   const trackHover = (e: React.PointerEvent) => {
-    if (e.pointerType !== "mouse" || e.buttons || e.target !== e.currentTarget) return setHover(null);
+    if (locked || e.pointerType !== "mouse" || e.buttons || e.target !== e.currentTarget)
+      return setHover(null);
     const m = minuteAt(e.clientY - e.currentTarget.getBoundingClientRect().top, DESK_HOUR);
     const s = clickSpan(blocks, m);
     setHover((h) => (h && s && sameSpan(h, s) ? h : s));
@@ -92,7 +103,15 @@ export function DayGrid({
   };
 
   return (
-    <div className="dg" style={{ height: y(lines.at(-1)!) + 1 }}>
+    <div className={`dg${threads.length ? " with-threads" : ""}`} style={{ minHeight: y(lines.at(-1)!) + 1 }}>
+      {threads.length ? (
+        <div className="dg-heads">
+          <span>Planned</span>
+          <span>
+            Threads finished <b>{threads.length}</b>
+          </span>
+        </div>
+      ) : null}
       <div className="dg-hours" aria-hidden>
         {lines.map((m) => (
           <span key={m} style={{ top: y(m) }}>
@@ -101,16 +120,17 @@ export function DayGrid({
         ))}
       </div>
       <div
-        className={`dg-lane${d ? " is-dragging" : ""}`}
+        style={{ height: y(lines.at(-1)!) + 1 }}
+        className={`dg-lane${d ? " is-dragging" : ""}${locked ? " locked" : ""}`}
         ref={lane}
         onPointerDown={(e) => {
           setHover(null);
-          drag.onOpen(e);
+          if (!locked) drag.onOpen(e);
         }}
         onPointerMove={trackHover}
         onPointerLeave={() => setHover(null)}
         role="group"
-        aria-label="Schedule, 9 AM to 2 AM. Drag open time to add a block."
+        aria-label={`Schedule, 9 AM to 2 AM.${locked ? "" : " Drag open time to add a block."}`}
       >
         {lines.map((m) => (
           <i key={m} className="dg-line" style={{ top: y(m) }} />
@@ -173,11 +193,11 @@ export function DayGrid({
                 className="dg-hit"
                 data-block={b.id}
                 disabled={!saved}
-                aria-label={`${b.title}, ${range}${b.done ? ", done" : ""}. Enter to edit, arrows to move, Delete to remove.`}
+                aria-label={`${b.title}, ${range}${b.done ? ", done" : ""}.${locked ? "" : " Enter to edit, arrows to move, Delete to remove."}`}
                 aria-pressed={picked}
-                onPointerDown={(e) => saved && drag.onBlock(e, b as PlanBlock)}
-                onClick={(e) => e.detail === 0 && saved && onSelect({ mode: "edit", id: b.id! })}
-                onKeyDown={(e) => saved && keys(e, b)}
+                onPointerDown={(e) => saved && !locked && drag.onBlock(e, b as PlanBlock)}
+                onClick={(e) => e.detail === 0 && saved && !locked && onSelect({ mode: "edit", id: b.id! })}
+                onKeyDown={(e) => saved && !locked && keys(e, b)}
               >
                 <span className={`dg-in ${size}`}>
                   <span className="dg-line1">
@@ -210,7 +230,7 @@ export function DayGrid({
                   <BlockIcon b={b} />
                 </span>
               )}
-              {saved ? (
+              {saved && !locked ? (
                 <>
                   <span
                     className="dg-edge top"
@@ -263,6 +283,9 @@ export function DayGrid({
           </div>
         ) : null}
       </div>
+      {threads.length ? (
+        <ThreadLane threads={threads} hourPx={DESK_HOUR} picked={thread} onPick={onThread} />
+      ) : null}
     </div>
   );
 }

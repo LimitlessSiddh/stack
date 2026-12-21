@@ -10,6 +10,7 @@ import {
   saveDay,
   saveProfile,
   saveSummary,
+  saveThreads,
   saveWeighIn,
   saveWorkout,
   setRest,
@@ -153,4 +154,53 @@ const fit = demoFitness(today);
 saveProfile(db, fit.profile);
 for (const w of fit.weighIns) saveWeighIn(db, w.date, w.weight);
 for (const { id: _id, ...w } of fit.workouts) saveWorkout(db, w);
+// finished threads: a busy yesterday (overlaps, one from days before, one past midnight, one with no time), a
+// quiet day before it, and nothing read further back
+const yday = addDays(today, -1);
+const when = (date: string, h: number, m: number) => {
+  const [y, mo, d] = date.split("-").map(Number);
+  return new Date(y!, mo! - 1, d!, h, m).toISOString();
+};
+const THREADS: [string, string | null, string | null, string[]][] = [
+  [
+    "Fix the props table on phones",
+    when(yday, 10, 5),
+    when(yday, 11, 20),
+    [when(yday, 10, 5), when(yday, 10, 18), when(yday, 11, 18)],
+  ],
+  [
+    "Compare Betway prices to the market",
+    when(yday, 10, 10),
+    when(yday, 10, 40),
+    [when(yday, 10, 10), when(yday, 10, 28)],
+  ],
+  ["Clean up old branches", when(addDays(today, -4), 18, 0), when(yday, 10, 12), []],
+  [
+    "Plan the Sunday video",
+    when(yday, 15, 30),
+    when(yday, 16, 25),
+    [when(yday, 15, 30), when(yday, 15, 48), when(yday, 16, 5)],
+  ],
+  [
+    "Speed up the morning scan",
+    when(yday, 23, 40),
+    when(today, 1, 20),
+    [when(yday, 23, 40), when(yday, 23, 58), when(today, 0, 15), when(today, 1, 18)],
+  ],
+  ["Draft the tutoring message", null, null, []],
+];
+saveThreads(db, {
+  projectId: "chan_demo",
+  days: [addDays(today, -2), yday],
+  readAt: when(today, 1, 45),
+  threads: THREADS.map(([title, startedAt, resolvedAt, times], i) => ({
+    id: `cmsg_demo${i}`,
+    title,
+    project: "Demo",
+    projectId: "chan_demo",
+    startedAt,
+    resolvedAt,
+    times,
+  })),
+});
 console.log(`Seeded ${dbPath()} from ${start} to ${today}.`);

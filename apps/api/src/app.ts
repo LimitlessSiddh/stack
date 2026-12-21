@@ -58,6 +58,7 @@ import {
   workoutReports,
   PLAN_KINDS,
   PLAN_RULES,
+  dayThreads,
   planItems,
   planProblem,
   withBlock,
@@ -99,6 +100,7 @@ import {
   saveDay,
   setRest,
   startDate,
+  threadsOn,
   updateIdea,
   deleteWeighIn,
   addFocusSession,
@@ -674,6 +676,16 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     if (bad) return reply.code(400).send({ error: bad });
     deleteBlock(db, id);
     return planOut(date);
+  });
+
+  /* ---------- finished Claude threads (a record only) ---------- */
+
+  /** Threads finished on a day. `readAt` is null when that day hasn't been read from Claude. */
+  app.get<{ Params: { date: string } }>("/api/threads/:date", async (req, reply) => {
+    const { date } = req.params;
+    if (!isDateKey(date)) return reply.code(400).send({ error: "That isn't a real date." });
+    const { threads, readAt } = threadsOn(db, date);
+    return { date, readAt, threads: dayThreads(threads, date) };
   });
 
   /* ---------- health (workouts, lifts, bodyweight) ---------- */

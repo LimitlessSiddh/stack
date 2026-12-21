@@ -38,8 +38,10 @@ import {
   monthDays,
   monthOf,
   suggestChallenge,
+  threadDate,
   type Challenge,
   type ChallengeView,
+  type ClaudeThread,
 } from "@stack/core";
 import {
   mergeOpen,
@@ -932,4 +934,60 @@ export function challengeFor(db: Db, month: string, today: string): ChallengeVie
   const last = all.at(-1)! < today ? all.at(-1)! : today;
   const views = all[0]! <= last ? dayViews(loadDays(db, all[0], last), start, today, all[0]!, last) : [];
   return challengeView(c, { views, posts: postedDays(db), workouts: listWorkouts(db) }, today);
+}
+
+/* ---------- finished Claude threads (a record only) ---------- */
+
+/**
+ * Save the threads read from one project. Each lands on the day it finished; the same thread read
+ * again updates its row. Nothing is ever deleted, so past days keep what they had. Threads with no
+ * finish time go on the last day read. Returns how many rows are new.
+ */
+export function saveThreads(
+  db: Db,
+  read: { projectId: string; days: readonly string[]; readAt: string; threads: readonly ClaudeThread[] },
+): number {
+  const updatedAt = nowIso();
+  return db.transaction((tx) => {
+    const size = () => tx.select({ n: count() }).from(schema.claudeThreads).get()!.n;
+    const before = size();
+    for (const { times, ...t } of read.threads) {
+      const row = { ...t, times: JSON.stringify(times), updatedAt };
+      const date = t.resolvedAt ? threadDate(t.resolvedAt) : read.days.at(-1)!;
+      tx.insert(schema.claudeThreads)
+        .values({ date, ...row })
+        .onConflictDoUpdate({ target: [schema.claudeThreads.date, schema.claudeThreads.id], set: row })
+        .run();
+    }
+    for (const date of read.days)
+      tx.insert(schema.threadReads)
+        .values({ date, projectId: read.projectId, readAt: read.readAt })
+        .onConflictDoUpdate({
+          target: [schema.threadReads.date, schema.threadReads.projectId],
+          set: { readAt: read.readAt },
+          setWhere: lte(schema.threadReads.readAt, read.readAt),
+        })
+        .run();
+    return size() - before;
+  });
+}
+
+/** A day's finished threads, and when they were last read (null: that day hasn't been read). */
+export function threadsOn(db: Db, date: string): { threads: ClaudeThread[]; readAt: string | null } {
+  const threads = db
+    .select()
+    .from(schema.claudeThreads)
+    .where(eq(schema.claudeThreads.date, date))
+    .all()
+    .map(({ date: _date, updatedAt: _updatedAt, times, ...t }) => ({
+      ...t,
+      times: JSON.parse(times) as string[],
+    }));
+  const read = db
+    .select()
+    .from(schema.threadReads)
+    .where(eq(schema.threadReads.date, date))
+    .orderBy(desc(schema.threadReads.readAt))
+    .get();
+  return { threads, readAt: read?.readAt ?? null };
 }

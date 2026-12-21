@@ -1,10 +1,15 @@
-import { MousePointerClick, MoveVertical, Plus, SquareDashedMousePointer, X } from "lucide-react";
-import type { BlockDraft, PlanBlock, PlanItem } from "@stack/core";
+import { Lock, MousePointerClick, MoveVertical, Plus, SquareDashedMousePointer, X } from "lucide-react";
+import type { BlockDraft, DayThread, PlanBlock, PlanItem } from "@stack/core";
 import { BlockForm } from "./BlockForm.js";
+import { ThreadDetail } from "./ThreadLane.js";
 import type { Selection } from "./useSchedule.js";
 
 interface Props {
   sel: Selection;
+  locked: boolean;
+  thread: DayThread | null;
+  /** how many threads are on this day */
+  threads: number;
   blocks: PlanBlock[];
   items: PlanItem[];
   onClose: () => void;
@@ -21,7 +26,51 @@ const HINTS = [
 ];
 
 /** The panel beside the grid: how to edit, or the block you picked. */
-export function Inspector({ sel, blocks, items, onClose, onNew, onSave, onDelete, onTick }: Props) {
+export function Inspector({
+  sel,
+  locked,
+  thread,
+  threads,
+  blocks,
+  items,
+  onClose,
+  onNew,
+  onSave,
+  onDelete,
+  onTick,
+}: Props) {
+  if (thread)
+    return (
+      <div className="ins">
+        <div className="ins-h">
+          <h3 className="td-title">{thread.title}</h3>
+          <button className="ins-x" aria-label="Close" onClick={onClose}>
+            <X className="i s" strokeWidth={1.75} aria-hidden />
+          </button>
+        </div>
+        <ThreadDetail t={thread} />
+      </div>
+    );
+  if (!sel && locked)
+    return (
+      <div className="ins">
+        <div className="ins-h">
+          <h3>This day is over</h3>
+        </div>
+        <ul className="ins-hints">
+          <li>
+            <Lock className="i s" strokeWidth={1.75} aria-hidden />
+            The schedule stays as you left it
+          </li>
+          {threads ? (
+            <li>
+              <MousePointerClick className="i s" strokeWidth={1.75} aria-hidden />
+              Click a thread to see its times
+            </li>
+          ) : null}
+        </ul>
+      </div>
+    );
   if (!sel)
     return (
       <div className="ins">

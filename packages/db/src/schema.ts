@@ -1,4 +1,4 @@
-import { index, integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /** One row per calendar day you touched (YYYY-MM-DD, local time). */
 export const days = sqliteTable("days", {
@@ -293,3 +293,38 @@ export const challenges = sqliteTable("challenges", {
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });
+
+/**
+ * Finished Claude threads, on the day they finished (4 AM cutoff). One row per thread per day, so
+ * reading the same night twice changes nothing, and a thread finished again later keeps both days.
+ * A record only: nothing in packages/core that decides a result reads this table.
+ */
+export const claudeThreads = sqliteTable(
+  "claude_threads",
+  {
+    date: text("date").notNull(),
+    /** Claude's own id for the thread */
+    id: text("id").notNull(),
+    title: text("title").notNull(),
+    project: text("project").notNull(),
+    projectId: text("project_id").notNull(),
+    /** ISO times as Claude gives them; null when unknown */
+    startedAt: text("started_at"),
+    resolvedAt: text("resolved_at"),
+    /** JSON array of message times */
+    times: text("times").notNull().default("[]"),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.date, t.id] })],
+);
+
+/** Days a project's threads were read, so "no threads" and "not read yet" never look the same. */
+export const threadReads = sqliteTable(
+  "thread_reads",
+  {
+    date: text("date").notNull(),
+    projectId: text("project_id").notNull(),
+    readAt: text("read_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.date, t.projectId] })],
+);

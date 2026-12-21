@@ -15,11 +15,13 @@
     "lastcall": "tsx src/cli.ts lastcall",
     "brief": "tsx src/cli.ts brief",
     "widget": "tsx src/cli.ts widget",
+    "threads": "tsx src/cli.ts threads",
     "seed:demo": "DATABASE_PATH=data/demo.db tsx src/seed-demo.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@stack/core": "workspace:*",
-    "@stack/db": "workspace:*"
+    "@stack/db": "workspace:*",
+    "zod": "^4.6.7"
   }
 }
