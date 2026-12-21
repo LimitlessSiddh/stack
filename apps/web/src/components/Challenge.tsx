@@ -205,6 +205,8 @@ export function ChallengeCard({
         : v.status === "ahead"
           ? "Next month"
           : `${v.daysLeft} ${v.daysLeft === 1 ? "day" : "days"} left`;
+  // The one fact worth showing on the line; the rest stay in the hover card.
+  const lead = facts(v, today).find(([k]) => k === "Still needed") ?? facts(v, today)[0];
   const kicker = `${month} challenge${v.status === "live" ? ` · Day ${v.day} of ${v.days}` : ""}`;
   if (slim)
     return (
@@ -220,6 +222,11 @@ export function ChallengeCard({
               <div className="ch-head">
                 <span className="lbl ch-kicker">{kicker}</span>
                 <div className="ch-title">{v.title}</div>
+                {lead && (
+                  <span className="ch-sub">
+                    {lead[0]} <b>{lead[1]}</b>
+                  </span>
+                )}
               </div>
               <div className="ch-num">
                 {num(v.have)}
