@@ -6464,3 +6464,221 @@ textarea::placeholder {
     padding-top: 16px;
   }
 }
+/* Overview top: one compact record row (with weekend shield and rest credits) and a one-line challenge,
+   so the calendar stays the focus */
+.record.ovr {
+  grid-template-columns: 1fr 0.85fr 0.85fr 1.3fr 1.4fr 1.7fr;
+}
+.ovr .stat {
+  position: relative;
+  padding: 16px 24px 16px;
+  outline-offset: -2px;
+}
+.ovr .stat:first-child {
+  padding-left: 0;
+}
+.ovr .lbl {
+  margin-bottom: 10px;
+}
+.ovr .fig {
+  font-size: 36px;
+  display: flex;
+  align-items: flex-end;
+}
+.ovr .fig .u {
+  font-size: 13px;
+  margin-left: 5px;
+}
+.ovr .note {
+  margin-top: 8px;
+}
+.ovr .pillars {
+  align-self: end;
+}
+.ovr .prow {
+  padding: 2px 0;
+}
+.ovr .hcard {
+  left: 24px;
+  right: auto;
+  top: calc(100% - 6px);
+}
+.ovr .stat:hover .hcard,
+.ovr .stat:focus-visible .hcard {
+  opacity: 1;
+  transform: none;
+}
+.ws-days.mini {
+  gap: 3px;
+  margin-left: 12px;
+  align-self: center;
+}
+.ws-days.mini .ws-day {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  place-items: center;
+  font-size: 10px;
+  letter-spacing: 0;
+}
+.cr-stat .fig {
+  align-items: center;
+  gap: 12px;
+}
+.cr-stat .cr-tokens {
+  gap: 4px;
+}
+.cr-stat .cr-token {
+  --cut: 7px;
+  width: 56px;
+  height: 28px;
+  padding: 0 11px 0 13px;
+  font-size: 11px;
+}
+.cr-left {
+  font-size: 32px;
+}
+.cr-left .dash {
+  color: var(--faint);
+}
+.cr-note {
+  justify-content: space-between;
+  gap: 10px;
+}
+.cr-note .cr-btn {
+  height: 24px;
+  font-size: 12px;
+  padding-inline: 14px;
+  margin-block: -4px;
+}
+.cr-pop {
+  position: absolute;
+  left: 24px;
+  top: calc(100% - 6px);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--paper);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 16px 40px -12px rgba(0, 0, 0, 0.45);
+  font-size: 13px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.cr-pop span {
+  margin-right: 4px;
+}
+.cr-pop .chip {
+  height: 26px;
+  font-size: 12px;
+}
+.challenge.slim {
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 0;
+}
+.challenge.slim .ch-mark {
+  width: 40px;
+  height: 40px;
+  --tick: 6px;
+}
+.challenge.slim .ch-mark .i {
+  width: 18px;
+  height: 18px;
+}
+.ch-line {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto minmax(120px, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+  outline-offset: 4px;
+}
+.challenge.slim .ch-kicker {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+.challenge.slim .ch-title {
+  font-size: 18px;
+  margin: 0;
+}
+.challenge.slim .ch-num {
+  font-size: 28px;
+}
+.challenge.slim .ch-num span {
+  font-size: 13px;
+}
+.challenge.slim .ch-bar {
+  height: 10px;
+}
+.challenge.slim .ch-state {
+  margin: 0;
+  white-space: nowrap;
+}
+.challenge.slim .ch-change {
+  white-space: nowrap;
+}
+.challenge.slim.editing {
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: start;
+}
+.ch-card {
+  width: 300px;
+}
+.ch-line:hover .ch-card,
+.ch-line:focus-visible .ch-card {
+  opacity: 1;
+  transform: none;
+}
+.ch-card .ch-why {
+  margin: 0 0 6px;
+}
+.ch-card .ch-cardlbl {
+  margin: 10px 0 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+.ch-card .ch-cardlog {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.ch-cardlog i {
+  font-style: normal;
+}
+.ch-cardlog em {
+  font-style: normal;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ch-cardlog b.up {
+  color: var(--winink);
+}
+@media (max-width: 1240px) {
+  .record.ovr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(6, auto);
+  }
+  .ovr .stat:nth-child(n + 4) {
+    grid-row: 4/7;
+    border-top: 1px solid var(--line);
+  }
+  .ovr .stat:nth-child(4) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .ovr .stat:last-child {
+    grid-column: auto;
+    border-left: 1px solid var(--line);
+    padding-left: 24px;
+  }
+}

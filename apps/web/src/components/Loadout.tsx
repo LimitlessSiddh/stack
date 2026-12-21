@@ -72,8 +72,19 @@ const coverText = (c: StreakInsurance) => {
   }
 };
 
-/** The month's rest days as credits: cash one in and today is a rest day, streak safe. */
-function Credits({ c, today, onSaved }: { c: StreakInsurance; today: string; onSaved: (m: string) => void }) {
+const tokens = (c: StreakInsurance, armed: boolean) => (
+  <div className="cr-tokens" role="img" aria-label={`${c.left} of ${c.total} credits left`}>
+    {Array.from({ length: c.total }, (_, i) => (
+      <div key={i} className={`cr-token${i < c.left ? " full" : ""}${armed && i === c.left - 1 ? " armed" : ""}`}>
+        <ShieldCheck className="i s" strokeWidth={1.75} aria-hidden />
+        <span>{String(i + 1).padStart(2, "0")}</span>
+      </div>
+    ))}
+  </div>
+);
+
+/** Cash in or undo a rest credit for today. */
+function useCashIn(today: string, onSaved: (m: string) => void) {
   const refresh = useRefresh();
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -92,6 +103,19 @@ function Credits({ c, today, onSaved }: { c: StreakInsurance; today: string; onS
       setBusy(false);
     }
   };
+  return {
+    picking,
+    setPicking,
+    busy,
+    err,
+    cash: (r: string) => act(() => setRest(today, r), "Credit cashed. Streak safe"),
+    undo: () => act(() => clearRest(today), "Credit back"),
+  };
+}
+
+/** The month's rest days as credits: cash one in and today is a rest day, streak safe. */
+function Credits({ c, today, onSaved }: { c: StreakInsurance; today: string; onSaved: (m: string) => void }) {
+  const { picking, setPicking, busy, err, cash, undo } = useCashIn(today, onSaved);
   const used = c.total - c.left;
   return (
     <div className="lo-cell lo-credits" aria-label="Rest credits">
@@ -100,17 +124,7 @@ function Credits({ c, today, onSaved }: { c: StreakInsurance; today: string; onS
         <span className="lo-tag">Refill {short(c.refill)}</span>
       </span>
       <div className="lo-body">
-        <div className="cr-tokens" role="img" aria-label={`${c.left} of ${c.total} credits left`}>
-          {Array.from({ length: c.total }, (_, i) => (
-            <div
-              key={i}
-              className={`cr-token${i < c.left ? " full" : ""}${picking && i === c.left - 1 ? " armed" : ""}`}
-            >
-              <ShieldCheck className="i s" strokeWidth={1.75} aria-hidden />
-              <span>{String(i + 1).padStart(2, "0")}</span>
-            </div>
-          ))}
-        </div>
+        {tokens(c, picking)}
         <div className="lo-fig">
           {c.left}
           <span className="dash">/</span>
@@ -122,7 +136,7 @@ function Credits({ c, today, onSaved }: { c: StreakInsurance; today: string; onS
             <button
               className="btn"
               disabled={busy}
-              onClick={() => act(() => clearRest(today), "Credit back")}
+              onClick={undo}
             >
               Undo
             </button>
@@ -141,7 +155,7 @@ function Credits({ c, today, onSaved }: { c: StreakInsurance; today: string; onS
               key={r}
               className="chip"
               disabled={busy}
-              onClick={() => act(() => setRest(today, r), "Credit cashed. Streak safe")}
+              onClick={() => cash(r)}
             >
               {r}
             </button>
@@ -153,6 +167,131 @@ function Credits({ c, today, onSaved }: { c: StreakInsurance; today: string; onS
       ) : (
         <span className={`note cr-cover ${c.cover}`}>
           {err ?? `${coverText(c)}${used ? ` · ${used} used` : ""}`}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Weekend shield as one stat of the record row. Details live in its hover card. */
+export function WeekendStat({ s }: { s: WeekendShield }) {
+  const w = s.weekends;
+  return (
+    <div className="stat ws-stat" tabIndex={0} aria-label="Weekend shield">
+      <span className="lbl lo-lbl">
+        Weekend shield{s.active && <span className="lo-tag on">On</span>}
+      </span>
+      <div className="fig">
+        {w.wins}
+        <span className="dash">–</span>
+        {w.losses}
+        <div className="ws-days mini">
+          {s.days.map((d, i) => (
+            <div key={d.date} className={`ws-day ${tile(d.result)}`} aria-label={`${DAY[i]} ${d.result}`}>
+              <span>{DAY[i]![0]}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <span className="note">
+        Weekdays {s.weekdays.wins}–{s.weekdays.losses}
+      </span>
+      <span className="hcard" aria-hidden>
+        <span>
+          Weekends <b>{w.wins}–{w.losses}</b>
+        </span>
+        <span>
+          Weekdays{" "}
+          <b>
+            {s.weekdays.wins}–{s.weekdays.losses}
+          </b>
+        </span>
+        <small>{s.active ? "Shield is on this weekend." : `Shield goes up ${short(s.days[0]!.date)}.`}</small>
+      </span>
+    </div>
+  );
+}
+
+const coverShort = (c: StreakInsurance) =>
+  c.cover === "won"
+    ? "Today is won"
+    : c.cover === "rest"
+      ? "Rest day today"
+      : c.cover === "insured"
+        ? "Streak insured"
+        : c.cover === "exposed"
+          ? "No cover left"
+          : `Refill ${short(c.refill)}`;
+
+/** Rest credits as one stat of the record row. Cash in opens a small reason picker. */
+export function CreditsStat({
+  c,
+  today,
+  onSaved,
+}: {
+  c: StreakInsurance;
+  today: string;
+  onSaved: (m: string) => void;
+}) {
+  const { picking, setPicking, busy, err, cash, undo } = useCashIn(today, onSaved);
+  const used = c.total - c.left;
+  return (
+    <div className={`stat cr-stat${picking ? " picking" : ""}`} aria-label="Rest credits">
+      <span className="lbl">Rest credits</span>
+      <div className="fig">
+        {tokens(c, picking)}
+        <span className="cr-left">
+          {c.left}
+          <span className="dash">/</span>
+          {c.total}
+        </span>
+      </div>
+      <span className="note cr-note">
+        <span className={`cr-cover ${c.cover}`}>{err ?? coverShort(c)}</span>
+        {c.cover === "rest" ? (
+          <button className="btn cr-btn" disabled={busy} onClick={undo}>
+            Undo
+          </button>
+        ) : (
+          <button
+            className="btn primary cr-btn"
+            disabled={!c.canCash || busy}
+            aria-expanded={picking}
+            onClick={() => setPicking(!picking)}
+          >
+            Cash in
+          </button>
+        )}
+      </span>
+      {picking ? (
+        <div className="cr-pop" role="dialog" aria-label="Cash in a rest credit">
+          <span>Cash 1 for today. Why?</span>
+          {REASONS.map((r) => (
+            <button key={r} className="chip" disabled={busy} onClick={() => cash(r)}>
+              {r}
+            </button>
+          ))}
+          <button className="chip" onClick={() => setPicking(false)}>
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <span className="hcard" aria-hidden>
+          <span>
+            Left this month{" "}
+            <b>
+              {c.left} of {c.total}
+            </b>
+          </span>
+          {used > 0 && (
+            <span>
+              Used <b>{used}</b>
+            </span>
+          )}
+          <span>
+            Refill <b>{short(c.refill)}</b>
+          </span>
+          <small>{coverText(c)}</small>
         </span>
       )}
     </div>

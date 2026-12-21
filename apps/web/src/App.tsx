@@ -16,7 +16,6 @@ import { TimerPill } from "./components/WorkTimer.js";
 import { PlanPage } from "./components/Plan.js";
 import { Peek, type PeekTarget } from "./components/Peek.js";
 import { ChallengeCard } from "./components/Challenge.js";
-import { Loadout } from "./components/Loadout.js";
 import { RecordRow } from "./components/RecordRow.js";
 import { YearStrip } from "./components/YearStrip.js";
 
@@ -244,9 +243,14 @@ function DesktopApp() {
         ) : (
           <>
             <NowStrip today={today} onOpen={() => setPage("today")} onSaved={toast.show} />
-            <RecordRow s={o.stats} />
-            <Loadout shield={o.shield} insurance={o.insurance} today={today} onSaved={toast.show} />
-            {o.challenge && <ChallengeCard v={o.challenge} today={today} onSaved={toast.show} />}
+            <RecordRow
+              s={o.stats}
+              shield={o.shield}
+              insurance={o.insurance}
+              today={today}
+              onSaved={toast.show}
+            />
+            {o.challenge && <ChallengeCard v={o.challenge} today={today} onSaved={toast.show} slim />}
             <main className="main">
               <div>
                 <Calendar
