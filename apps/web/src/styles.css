@@ -6576,19 +6576,19 @@ textarea::placeholder {
   font-size: 12px;
 }
 .challenge.slim {
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 20px;
-  padding: 14px 0;
+  gap: 28px;
+  padding: 26px 0;
 }
 .challenge.slim .ch-mark {
-  width: 40px;
-  height: 40px;
-  --tick: 6px;
+  width: 72px;
+  height: 72px;
+  --tick: 9px;
 }
 .challenge.slim .ch-mark .i {
-  width: 18px;
-  height: 18px;
+  width: 28px;
+  height: 28px;
 }
 .ch-line {
   position: relative;
@@ -6601,21 +6601,31 @@ textarea::placeholder {
 }
 .challenge.slim .ch-kicker {
   display: block;
-  margin-bottom: 4px;
-  font-size: 11px;
+  margin-bottom: 6px;
 }
 .challenge.slim .ch-title {
-  font-size: 18px;
+  font-size: 24px;
   margin: 0;
 }
+.challenge.slim .ch-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.challenge.slim .ch-sub b {
+  color: var(--ink);
+  font-weight: 500;
+}
 .challenge.slim .ch-num {
-  font-size: 28px;
+  font-size: 40px;
 }
 .challenge.slim .ch-num span {
-  font-size: 13px;
+  font-size: 14px;
 }
 .challenge.slim .ch-bar {
-  height: 10px;
+  height: 14px;
 }
 .challenge.slim .ch-state {
   margin: 0;
