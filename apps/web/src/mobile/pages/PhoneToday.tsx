@@ -206,7 +206,12 @@ export function PhoneToday({ today, start, onSaved }: PageProps) {
         <span className="tt">{s.last?.label ?? ""}</span>
         <b>Undo</b>
       </button>
-      <Sheet open={!!thread} onClose={closeThread} title={thread?.open ? "Open thread" : "Finished thread"} closeText="Close">
+      <Sheet
+        open={!!thread}
+        onClose={closeThread}
+        title={thread?.open ? "Open thread" : "Finished thread"}
+        closeText="Close"
+      >
         {lastThread ? (
           <>
             <h2 className="mt-thread-title">{lastThread.title}</h2>
