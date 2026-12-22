@@ -4,8 +4,75 @@
   "projectId": "chan_011ezg3kY2UpqaBPddNn98m3",
   "from": "2026-12-19",
   "to": "2026-12-21",
-  "readAt": "2026-12-21T22:28:38Z",
+  "readAt": "2026-12-22T05:11:05Z",
   "threads": [
+    {
+      "id": "cmsg_011ezg3kY2UpqaBPddNn98m3UmEDRcUQC16Gw57d8A5gPY",
+      "title": "Log Dec 21 snack and dinner",
+      "startedAt": "2026-12-22T05:04:14Z",
+      "resolvedAt": "2026-12-22T05:05:15Z",
+      "times": [
+        "2026-12-22T05:04:09Z",
+        "2026-12-22T05:04:12Z",
+        "2026-12-22T05:04:20Z",
+        "2026-12-22T05:05:07Z",
+        "2026-12-22T05:05:15Z"
+      ]
+    },
+    {
+      "id": "cmsg_011ezg3kY2UpqaBPddNn98m33JxVhzuvTF8LvCPQuCKfuk",
+      "title": "Create personal assistant project instructions",
+      "startedAt": "2026-12-22T02:37:37Z",
+      "resolvedAt": "2026-12-22T04:52:59Z",
+      "times": [
+        "2026-12-22T02:37:35Z",
+        "2026-12-22T02:37:47Z",
+        "2026-12-22T02:44:47Z",
+        "2026-12-22T02:44:47Z",
+        "2026-12-22T04:52:27Z",
+        "2026-12-22T04:52:30Z",
+        "2026-12-22T04:52:57Z"
+      ]
+    },
+    {
+      "id": "cmsg_011ezg3kY2UpqaBPddNn98m38Lu5ZjtZMGkKxjCGeF6ZiZ",
+      "title": "Make cash in skip workout only",
+      "startedAt": "2026-12-22T04:40:44Z",
+      "resolvedAt": "2026-12-22T04:51:09Z",
+      "times": [
+        "2026-12-22T04:40:40Z",
+        "2026-12-22T04:40:43Z",
+        "2026-12-22T04:40:50Z",
+        "2026-12-22T04:42:08Z",
+        "2026-12-22T04:44:21Z",
+        "2026-12-22T04:46:56Z",
+        "2026-12-22T04:47:02Z",
+        "2026-12-22T04:47:58Z",
+        "2026-12-22T04:48:22Z",
+        "2026-12-22T04:48:31Z",
+        "2026-12-22T04:49:02Z",
+        "2026-12-22T04:49:03Z",
+        "2026-12-22T04:50:04Z",
+        "2026-12-22T04:50:14Z",
+        "2026-12-22T04:50:19Z",
+        "2026-12-22T04:50:41Z",
+        "2026-12-22T04:50:42Z",
+        "2026-12-22T04:51:05Z",
+        "2026-12-22T04:51:09Z"
+      ]
+    },
+    {
+      "id": "cmsg_011ezg3kY2UpqaBPddNn98m3Swf7nrNY8b8AYi8rsXiDLF",
+      "title": "Set afternoon sesh to 2h 30m",
+      "startedAt": "2026-12-22T01:59:50Z",
+      "resolvedAt": "2026-12-22T02:00:18Z",
+      "times": [
+        "2026-12-22T01:59:43Z",
+        "2026-12-22T01:59:59Z",
+        "2026-12-22T02:00:13Z",
+        "2026-12-22T02:00:18Z"
+      ]
+    },
     {
       "id": "cmsg_011ezg3kY2UpqaBPddNn98m3RaYi5tfqXf7EKyExowcuTg",
       "title": "Add completed threads to Today page",
