@@ -24,7 +24,7 @@ export function factBullets(log: DayLog): string[] {
   if (log.rest)
     return [`Rest day (${log.rest}). It doesn't count as a win or a loss, and the streak is safe.`];
   const t = totals(log.entries);
-  const h = hits(log.entries);
+  const h = hits(log.entries, !!log.workoutOff);
   const ex = of(log, "ex");
   const work = of(log, "work");
   const grat = of(log, "grat");
@@ -35,6 +35,7 @@ export function factBullets(log: DayLog): string[] {
         ? `Moved for ${fmtMinutes(t.exMinutes)} (${ex[0]!.label.trim()}).`
         : `Moved for ${fmtMinutes(t.exMinutes)}: ${join(ex.map((e) => `${e.label.trim()} ${fmtMinutes(e.amount)}`))}.`,
     );
+  if (log.workoutOff) b.push(`Workout off for the day (${log.workoutOff}), covered by a rest credit.`);
   if (work.length)
     b.push(
       work.length === 1
@@ -48,7 +49,7 @@ export function factBullets(log: DayLog): string[] {
     !h.work && `work (${fmtHours(t.workHours)} of ${RULES.workHours} h)`,
     !h.grat && "gratitude",
   ].filter((x): x is string => !!x);
-  if (!b.length && !log.diary.trim()) return ["Nothing was logged, so this day counts as a loss."];
+  if (!log.entries.length && !log.diary.trim()) return ["Nothing was logged, so this day counts as a loss."];
   if (miss.length) b.push(`Missed ${join(miss)}.`);
   return b;
 }

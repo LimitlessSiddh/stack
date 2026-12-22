@@ -25,7 +25,7 @@ import {
   locksAt,
   logicalToday,
   monthOf,
-  restDaysUsed,
+  restCreditsUsed,
   BOARD,
   IDEA_RULES,
   IDEA_STAGES,
@@ -79,6 +79,7 @@ import {
   targetsProblem,
   MEAL_LIMITS,
   type DayLog,
+  hits,
 } from "@stack/core";
 import {
   REPO_ROOT,
@@ -99,6 +100,7 @@ import {
   loadDays,
   saveDay,
   setRest,
+  setWorkoutOff,
   startDate,
   threadsOn,
   updateIdea,
@@ -281,6 +283,7 @@ const empty = (date: string): DayLog => ({
   entries: [],
   diary: "",
   rest: null,
+  workoutOff: null,
   editedAt: null,
   summary: null,
   summaryAt: null,
@@ -315,7 +318,7 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     const { today, start } = ctx();
     const logs = loadDays(db);
     const stats = computeStats(logs, start, today);
-    const restLeft = RULES.restDaysPerMonth - restDaysUsed(logs.values(), today);
+    const restLeft = RULES.restDaysPerMonth - restCreditsUsed(logs.values(), today);
     const views = start <= today ? dayViews(logs, start, today, start, today) : [];
     return {
       today,
@@ -325,7 +328,12 @@ export function buildApp(opts: AppOptions): FastifyInstance {
       rules: RULES,
       restLeft,
       shield: weekendShield(views, today),
-      insurance: streakInsurance(stats, dayResult(today, logs.get(today), start, today), restLeft),
+      insurance: streakInsurance(
+        stats,
+        dayResult(today, logs.get(today), start, today),
+        restLeft,
+        logs.get(today),
+      ),
       challenge: challengeFor(db, monthOf(today), today),
     };
   });
@@ -354,7 +362,7 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     const logs = loadDays(db, `${monthOf(req.params.date)}-01`, `${monthOf(req.params.date)}-31`);
     return {
       ...dayOut(req.params.date, log, start, today),
-      restLeft: RULES.restDaysPerMonth - restDaysUsed(logs.values(), req.params.date),
+      restLeft: RULES.restDaysPerMonth - restCreditsUsed(logs.values(), req.params.date),
       ideas: listIdeas(db, req.params.date),
       reports: workoutReports(listWorkouts(db), listWeighIns(db), req.params.date, getProfile(db).unit),
     };
@@ -414,8 +422,8 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     const body = RestSchema.safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "Say why in a few words." });
     const month = loadDays(db, `${monthOf(date)}-01`, `${monthOf(date)}-31`);
-    if (!month.get(date)?.rest && restDaysUsed(month.values(), date) >= RULES.restDaysPerMonth)
-      return reply.code(409).send({ error: `You've used both rest days for this month.` });
+    if (!month.get(date)?.rest && restCreditsUsed(month.values(), date) >= RULES.restDaysPerMonth)
+      return reply.code(409).send({ error: `You've used both rest credits for this month.` });
     setRest(db, date, body.data.reason, { edited: isLocked(date, today) });
     return dayOut(date, loadDay(db, date), start, today);
   });
@@ -426,6 +434,34 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     const bad = checkDate(date, today);
     if (bad) return reply.code(400).send({ error: bad });
     if (loadDay(db, date)) setRest(db, date, null, { edited: isLocked(date, today) });
+    return dayOut(date, loadDay(db, date) ?? empty(date), start, today);
+  });
+
+  /** Cash a rest credit: the day's workout is off, work and gratitude still count. Or undo it. */
+  app.put<{ Params: { date: string } }>("/api/days/:date/workout-off", async (req, reply) => {
+    const { today, start } = ctx();
+    const date = req.params.date;
+    const bad = checkDate(date, today);
+    if (bad) return reply.code(400).send({ error: bad });
+    const body = RestSchema.safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "Say why in a few words." });
+    const month = loadDays(db, `${monthOf(date)}-01`, `${monthOf(date)}-31`);
+    const log = month.get(date);
+    if (log?.rest) return reply.code(409).send({ error: "That day is already a full rest day." });
+    if (hits(log?.entries ?? []).ex)
+      return reply.code(409).send({ error: "The workout is already done. Keep the credit." });
+    if (!log?.workoutOff && restCreditsUsed(month.values(), date) >= RULES.restDaysPerMonth)
+      return reply.code(409).send({ error: "You've used both rest credits for this month." });
+    setWorkoutOff(db, date, body.data.reason, { edited: isLocked(date, today) });
+    return dayOut(date, loadDay(db, date), start, today);
+  });
+
+  app.delete<{ Params: { date: string } }>("/api/days/:date/workout-off", async (req, reply) => {
+    const { today, start } = ctx();
+    const date = req.params.date;
+    const bad = checkDate(date, today);
+    if (bad) return reply.code(400).send({ error: bad });
+    if (loadDay(db, date)?.workoutOff) setWorkoutOff(db, date, null, { edited: isLocked(date, today) });
     return dayOut(date, loadDay(db, date) ?? empty(date), start, today);
   });
 

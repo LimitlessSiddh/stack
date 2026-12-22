@@ -29,6 +29,7 @@ const log = (date: string, entries: Entry[], extra: Partial<DayLog> = {}): DayLo
   entries,
   diary: "",
   rest: null,
+  workoutOff: null,
   editedAt: null,
   summary: null,
   summaryAt: null,

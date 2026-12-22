@@ -28,7 +28,7 @@ export function Peek({ target }: { target: PeekTarget | null }) {
   const color = r === "won" ? "winink" : r === "lost" || r === "nolog" ? "lossink" : "mute";
   const ents = log?.entries ?? [];
   const tot = totals(ents);
-  const h = hits(ents);
+  const h = hits(ents, !!log?.workoutOff);
   const names = (p: string) =>
     ents.filter((e) => e.pillar === p && e.label.trim()).map((e) => e.label.trim());
   const work = names("work");
@@ -64,7 +64,11 @@ export function Peek({ target }: { target: PeekTarget | null }) {
           <div className="r">
             <span>Exercise</span>
             <span className={h.ex ? "" : "x"}>
-              {names("ex").length ? `${fmtMinutes(tot.exMinutes)} · ${names("ex").join(", ")}` : "Missed"}
+              {names("ex").length
+                ? `${fmtMinutes(tot.exMinutes)} · ${names("ex").join(", ")}`
+                : log?.workoutOff
+                  ? `Off · ${log.workoutOff}`
+                  : "Missed"}
             </span>
           </div>
           <div className="r">

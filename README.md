@@ -13,7 +13,8 @@ Miss one and the day is **lost**. A past day with nothing logged is a loss too.
 - Log each day with quick chips, steppers and a diary. It saves as you type.
 - Logging after midnight counts for the day before, until 4 AM. Then the day locks.
 - Locked days can still be fixed with "Fix this day". They are marked as edited.
-- 2 rest days a month (sick, travel, family). They count as neither a win nor a loss and keep the streak safe.
+- 2 rest credits a month. Cash one in and that day's workout is off; work and gratitude still decide the day.
+  Sick or travelling? The same credit can make it a full rest day, which is neither a win nor a loss.
 - Every night a short bullet summary of each day is written from your log and diary.
   The summary is words only. Wins and losses are always computed in code (`packages/core`).
 - The database is backed up every night to `data/backups` (last 30 kept).

@@ -79,7 +79,7 @@ function whyLost(v: DayView): string {
   if (v.result === "nolog") return "nothing logged";
   const t = totals(v.log?.entries ?? []);
   const miss: string[] = [];
-  if (t.exMinutes < RULES.exerciseMinutes)
+  if (!v.log?.workoutOff && t.exMinutes < RULES.exerciseMinutes)
     miss.push(t.exMinutes ? `workout ${t.exMinutes} min` : "no workout");
   if (t.workHours < RULES.workHours) miss.push(`work ${hours(t.workHours)} of ${RULES.workHours}`);
   if (t.gratCount < RULES.gratitudeCount) miss.push("no gratitude");
@@ -120,7 +120,7 @@ export function morningBrief({ today, views, stats, plan, restLeft, challenge }:
   const top = plan ? planTop(plan.blocks) : [];
   if (top.length) {
     lines.push("Top 3:", ...top.map((b) => `${b.priority}. ${b.title} (${planClock(b.start)})`));
-    if (!planTotals(planItems(plan!.blocks)).coversPillars)
+    if (!planTotals(planItems(plan!.blocks), !!byDate.get(today)?.log?.workoutOff).coversPillars)
       lines.push("Heads up: today's plan doesn't cover all 3 pillars.");
   } else {
     lines.push(plan ? "Today's plan has no Top 3 yet." : "No plan for today yet. Send Claude your list.");

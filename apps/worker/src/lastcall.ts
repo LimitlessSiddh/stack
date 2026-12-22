@@ -8,7 +8,7 @@ import {
   liveMinutes,
   logicalToday,
   monthOf,
-  restDaysUsed,
+  restCreditsUsed,
   type CallKind,
   type LastCall,
 } from "@stack/core";
@@ -80,7 +80,7 @@ export async function runLastCall(db: Db, opts: CallOptions = {}): Promise<strin
   if (!kind) return "not time yet";
   const date = logicalToday(now);
   if (!opts.force && alreadySent(db, date, kind)) return `${date} ${kind}: already sent`;
-  const used = restDaysUsed(loadDays(db, `${monthOf(date)}-01`, `${monthOf(date)}-31`).values(), date);
+  const used = restCreditsUsed(loadDays(db, `${monthOf(date)}-01`, `${monthOf(date)}-31`).values(), date);
   const msg = lastCall(
     date,
     loadDay(db, date),

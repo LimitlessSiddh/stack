@@ -7,6 +7,7 @@ const day = (entries: Entry[], rest: string | null = null): DayLog => ({
   entries,
   diary: "",
   rest,
+  workoutOff: null,
   editedAt: null,
   summary: null,
   summaryAt: null,
@@ -45,14 +46,25 @@ describe("last call", () => {
     expect(m?.title).toBe("10 min workout left to win today");
   });
 
-  it("offers a rest day on an empty day, only while some are left", () => {
+  it("offers a rest credit on an empty day, only while some are left", () => {
     expect(lastCall("2026-12-12", undefined, "first", 2, at(20, 12))?.body).toBe(
-      "Win it, or take a rest day. 2 left this month.",
+      "Win it. A rest credit can cover the workout. 2 left this month.",
     );
     expect(lastCall("2026-12-12", day([]), "first", 0, at(20, 12))?.body).toBe("Win it before the lock.");
     expect(lastCall("2026-12-12", undefined, "final", 1, at(3, 13))?.title).toBe(
       "Final call: today is still empty",
     );
+  });
+
+  it("leaves the workout out when a credit covers it, and keeps asking for the rest", () => {
+    const off = (entries: Entry[]) => ({ ...day(entries), workoutOff: "Recovery" });
+    const m = lastCall("2026-12-14", off([work(1)]), "first", 1, at(20));
+    expect(m?.title).toBe("3 h work + gratitude left to win today");
+    expect(m?.body).toContain("Workout off ✓");
+    expect(lastCall("2026-12-14", off([]), "first", 1, at(20))?.title).toBe(
+      "4 h work + gratitude left to win today",
+    );
+    expect(lastCall("2026-12-14", off([prayer, work(4)]), "first", 1, at(20))).toBeNull();
   });
 
   it("stays quiet on a won day or a rest day", () => {

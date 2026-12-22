@@ -124,6 +124,12 @@ export const setRest = (date: string, reason: string) =>
   call<DayOut>(`/api/days/${date}/rest`, { method: "PUT", body: JSON.stringify({ reason }) });
 export const clearRest = (date: string) => call<DayOut>(`/api/days/${date}/rest`, { method: "DELETE" });
 
+/** Cash a rest credit: the workout is off, work and gratitude still count. */
+export const setWorkoutOff = (date: string, reason: string) =>
+  call<DayOut>(`/api/days/${date}/workout-off`, { method: "PUT", body: JSON.stringify({ reason }) });
+export const clearWorkoutOff = (date: string) =>
+  call<DayOut>(`/api/days/${date}/workout-off`, { method: "DELETE" });
+
 /** After a save: refresh the record and calendars, keep the open day's draft. */
 export function useRefresh() {
   const qc = useQueryClient();

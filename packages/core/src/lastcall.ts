@@ -46,13 +46,16 @@ export function lastCall(
     ...(log?.entries ?? []),
     ...(timerMinutes > 0 ? [{ pillar: "work" as const, label: "Timer", amount: timerMinutes / 60 }] : []),
   ];
-  if (entries.length && isWon(entries)) return null;
+  const off = !!log?.workoutOff;
+  if (entries.length && isWon(entries, off)) return null;
   const final = kind === "final";
   const lock = final ? untilLock(date, now) : "";
 
-  if (!entries.length) {
+  if (!entries.length && !off) {
     const rest =
-      restLeft > 0 ? `Win it, or take a rest day. ${restLeft} left this month.` : "Win it before the lock.";
+      restLeft > 0
+        ? `Win it. A rest credit can cover the workout. ${restLeft} left this month.`
+        : "Win it before the lock.";
     return {
       title: final ? "Final call: today is still empty" : "Nothing logged today",
       body: [lock, rest].filter(Boolean).join(" "),
@@ -61,7 +64,7 @@ export function lastCall(
 
   const t = totals(entries);
   const left: string[] = [];
-  if (t.exMinutes < RULES.exerciseMinutes)
+  if (!off && t.exMinutes < RULES.exerciseMinutes)
     left.push(
       t.exMinutes
         ? `${RULES.exerciseMinutes - t.exMinutes} min workout`
@@ -72,7 +75,9 @@ export function lastCall(
   const what = left.join(" + ");
   const tick = (ok: boolean) => (ok ? "✓" : "✗");
   const rows = [
-    `Workout ${t.exMinutes ? `${t.exMinutes} min` : "missing"} ${tick(t.exMinutes >= RULES.exerciseMinutes)}`,
+    off && t.exMinutes < RULES.exerciseMinutes
+      ? "Workout off ✓"
+      : `Workout ${t.exMinutes ? `${t.exMinutes} min` : "missing"} ${tick(t.exMinutes >= RULES.exerciseMinutes)}`,
     `Gratitude ${t.gratCount ? "done" : "missing"} ${tick(t.gratCount >= RULES.gratitudeCount)}`,
     `Work ${hours(t.workHours)} of ${RULES.workHours} ${tick(t.workHours >= RULES.workHours)}${timerMinutes > 0 ? " (timer running)" : ""}`,
   ];

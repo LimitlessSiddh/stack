@@ -10,7 +10,7 @@ import {
   type PlanItem,
   type PlanTotals,
 } from "@stack/core";
-import { ApiError, usePlan, useThreads, useTickBlock } from "../api.js";
+import { ApiError, useDay, usePlan, useThreads, useTickBlock } from "../api.js";
 import { MONTHS, WEEKDAYS } from "../format.js";
 import { dateOf } from "@stack/core";
 import { Ico } from "./Ideas.js";
@@ -61,7 +61,9 @@ export function PlanPage({
   const tick = useTick(onSaved);
   const items = data?.items ?? [];
   const plan = data?.plan ?? null;
-  const t = planTotals(items);
+  const { data: day } = useDay(date);
+  const workoutOff = !!day?.log?.workoutOff;
+  const t = planTotals(items, workoutOff);
   const at = date === today ? minute : -Infinity;
   const top = plan ? planTop(plan.blocks) : [];
 
@@ -76,7 +78,7 @@ export function PlanPage({
             {plan ? (
               <>
                 {" · "}
-                <Verdict t={t} />
+                <Verdict t={t} workoutOff={workoutOff} />
               </>
             ) : null}
             {plan?.dump ? (
@@ -141,7 +143,7 @@ export function PlanPage({
           ) : over ? null : (
             <p className="d2">No priorities set. Open a block below to pick your top 3.</p>
           )}
-          <Pillars t={t} />
+          <Pillars t={t} workoutOff={workoutOff} />
           {sentOpen && plan.dump ? (
             <p className="dump" id="plan-sent">
               {plan.dump}
@@ -181,10 +183,10 @@ export function PlanPage({
 const PILLARS = ["ex", "work", "grat"] as const;
 
 /** Whether the plan covers all three pillars. The log still decides the day. */
-function Verdict({ t }: { t: PlanTotals }) {
+function Verdict({ t, workoutOff }: { t: PlanTotals; workoutOff: boolean }) {
   if (t.coversPillars) return <span className="verdict win">This plan wins the day</span>;
   const short = {
-    ex: t.exMinutes < RULES.exerciseMinutes,
+    ex: !workoutOff && t.exMinutes < RULES.exerciseMinutes,
     work: t.workMinutes < RULES.workHours * 60,
     grat: t.gratBlocks < RULES.gratitudeCount,
   };
@@ -200,7 +202,7 @@ function Verdict({ t }: { t: PlanTotals }) {
 }
 
 /** Green is done, grey is still planned. */
-function Pillars({ t }: { t: PlanTotals }) {
+function Pillars({ t, workoutOff }: { t: PlanTotals; workoutOff: boolean }) {
   const rows = [
     {
       k: "ex" as const,
@@ -208,7 +210,7 @@ function Pillars({ t }: { t: PlanTotals }) {
       plan: t.exMinutes,
       done: t.exDone,
       goal: RULES.exerciseMinutes,
-      val: `${minutes(t.exMinutes)} / ${RULES.exerciseMinutes}m`,
+      val: workoutOff && !t.exMinutes ? "Off" : `${minutes(t.exMinutes)} / ${RULES.exerciseMinutes}m`,
     },
     {
       k: "work" as const,

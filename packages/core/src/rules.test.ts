@@ -9,7 +9,7 @@ import {
   isDateKey,
   logicalToday,
   parseBullets,
-  restDaysUsed,
+  restCreditsUsed,
   weekStart,
   totals,
   validateDay,
@@ -28,6 +28,7 @@ const log = (date: string, entries: Entry[], extra: Partial<DayLog> = {}): DayLo
   entries,
   diary: "",
   rest: null,
+  workoutOff: null,
   editedAt: null,
   summary: null,
   summaryAt: null,
@@ -146,8 +147,8 @@ describe("record and streaks", () => {
   });
   it("counts rest days per month", () => {
     const ls = [log("2026-12-02", [], { rest: "Sick" }), log("2026-11-30", [], { rest: "Sick" })];
-    expect(restDaysUsed(ls, "2026-12-10")).toBe(1);
-    expect(restDaysUsed(ls, "2026-12-02")).toBe(0);
+    expect(restCreditsUsed(ls, "2026-12-10")).toBe(1);
+    expect(restCreditsUsed(ls, "2026-12-02")).toBe(0);
   });
 });
 
@@ -188,5 +189,44 @@ describe("summaries", () => {
     const a = contentHash(log("x", WIN));
     expect(contentHash(log("x", WIN))).toBe(a);
     expect(contentHash(log("x", WIN, { diary: "new" }))).not.toBe(a);
+  });
+});
+
+describe("workout off (a cashed rest credit)", () => {
+  const start = "2026-12-01";
+  const rest = [
+    { pillar: "work" as const, label: "Flow", amount: 4 },
+    { pillar: "grat" as const, label: "Prayer", amount: 0 },
+  ];
+  const off = (date: string, entries: Entry[]) => log(date, entries, { workoutOff: "Recovery" });
+
+  it("wins on work and gratitude alone, and loses without them", () => {
+    expect(dayResult("2026-12-02", off("2026-12-02", rest), start, "2026-12-05")).toBe("won");
+    expect(dayResult("2026-12-02", off("2026-12-02", [rest[1]!]), start, "2026-12-05")).toBe("lost");
+    expect(dayResult("2026-12-02", off("2026-12-02", []), start, "2026-12-05")).toBe("nolog");
+    expect(dayResult("2026-12-02", log("2026-12-02", rest), start, "2026-12-05")).toBe("lost");
+  });
+
+  it("leaves the day out of the workout share", () => {
+    const logs = new Map([
+      ["2026-12-01", log("2026-12-01", WIN)],
+      ["2026-12-02", off("2026-12-02", rest)],
+    ]);
+    const s = computeStats(logs, start, "2026-12-03");
+    expect(s).toMatchObject({
+      wins: 2,
+      losses: 0,
+      streak: 2,
+      pillarRates: { ex: 100, work: 100, grat: 100 },
+    });
+  });
+
+  it("changes the summary fingerprint only when it's set", () => {
+    const l = log("2026-12-02", rest);
+    const { workoutOff: _none, ...old } = l;
+    expect(contentHash(l)).toBe(contentHash(old as DayLog));
+    expect(contentHash(off("2026-12-02", rest))).not.toBe(contentHash(l));
+    expect(factBullets(off("2026-12-02", rest)).join(" ")).toContain("covered by a rest credit");
+    expect(factBullets(off("2026-12-02", rest)).join(" ")).not.toContain("Missed");
   });
 });

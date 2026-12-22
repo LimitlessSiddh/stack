@@ -168,7 +168,8 @@ export interface PlanTotals {
   coversPillars: boolean;
 }
 
-export function planTotals(items: readonly PlanItem[]): PlanTotals {
+/** @param workoutOff a rest credit covers the day's workout, so the plan doesn't need one */
+export function planTotals(items: readonly PlanItem[], workoutOff = false): PlanTotals {
   const t: PlanTotals = {
     workMinutes: 0,
     exMinutes: 0,
@@ -199,7 +200,7 @@ export function planTotals(items: readonly PlanItem[]): PlanTotals {
   }
   t.coversPillars =
     t.workMinutes >= RULES.workHours * 60 &&
-    t.exMinutes >= RULES.exerciseMinutes &&
+    (workoutOff || t.exMinutes >= RULES.exerciseMinutes) &&
     t.gratBlocks >= RULES.gratitudeCount;
   return t;
 }

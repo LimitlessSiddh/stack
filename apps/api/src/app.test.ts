@@ -99,6 +99,63 @@ describe("api", () => {
     expect(u.json().result).toBe("nolog");
   });
 
+  it("a cashed credit takes only the workout off: the day is still won or lost", async () => {
+    const { app } = setup();
+    const REST = WIN.filter((e) => e.pillar !== "ex");
+    const day = (d: string) => `/api/days/${d}`;
+    const off = (d: string) =>
+      app.inject({ method: "PUT", url: `${day(d)}/workout-off`, payload: { reason: "Recovery" } });
+    const save = (d: string, entries: object[]) =>
+      app.inject({ method: "PUT", url: day(d), payload: { entries, diary: "" } });
+
+    // the workout alone doesn't win it; work and gratitude do
+    expect((await off("2026-12-06")).json()).toMatchObject({
+      result: "live",
+      log: { workoutOff: "Recovery" },
+    });
+    expect((await app.inject("/api/overview")).json().insurance).toMatchObject({ cover: "off", left: 1 });
+    expect((await save("2026-12-06", REST)).json()).toMatchObject({
+      result: "won",
+      log: { workoutOff: "Recovery" },
+    });
+    // a past day with the workout off and no work is a loss, not a pass
+    await save(
+      "2026-12-05",
+      REST.filter((e) => e.pillar === "grat"),
+    );
+    expect((await off("2026-12-05")).json().result).toBe("lost");
+    const o = (await app.inject("/api/overview")).json();
+    expect(o.stats).toMatchObject({ wins: 1, streak: 1 });
+
+    // both credits are gone, for a workout off and for a full rest day
+    expect((await off("2026-12-04")).statusCode).toBe(409);
+    const rest = await app.inject({
+      method: "PUT",
+      url: "/api/days/2026-12-04/rest",
+      payload: { reason: "Sick" },
+    });
+    expect(rest.statusCode).toBe(409);
+
+    // undo gives the credit back and reopens the day
+    const u = await app.inject({ method: "DELETE", url: `${day("2026-12-06")}/workout-off` });
+    expect(u.json()).toMatchObject({ result: "live", log: { workoutOff: null } });
+    expect((await app.inject("/api/overview")).json().insurance.left).toBe(1);
+  });
+
+  it("won't spend a credit on a done workout or a rest day, and a rest day replaces a workout off", async () => {
+    const { app } = setup();
+    const url = "/api/days/2026-12-06";
+    const off = () =>
+      app.inject({ method: "PUT", url: `${url}/workout-off`, payload: { reason: "Recovery" } });
+    await app.inject({ method: "PUT", url, payload: { entries: WIN, diary: "" } });
+    expect((await off()).statusCode).toBe(409);
+    await app.inject({ method: "PUT", url, payload: { entries: [], diary: "" } });
+    expect((await off()).statusCode).toBe(200);
+    const r = await app.inject({ method: "PUT", url: `${url}/rest`, payload: { reason: "Sick" } });
+    expect(r.json()).toMatchObject({ result: "rest", log: { rest: "Sick", workoutOff: null } });
+    expect((await off()).statusCode).toBe(409);
+  });
+
   it("returns a month of results", async () => {
     const { app } = setup();
     const r = (await app.inject("/api/days?from=2026-11-29&to=2026-12-12")).json() as { result: string }[];

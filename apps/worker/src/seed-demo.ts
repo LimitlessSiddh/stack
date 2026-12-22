@@ -84,6 +84,7 @@ for (let i = 0; i < 96; i++) {
     entries: [...move, ...work, ...grat],
     diary,
     rest: null,
+    workoutOff: null,
     editedAt: null,
     summary: null,
     summaryAt: null,

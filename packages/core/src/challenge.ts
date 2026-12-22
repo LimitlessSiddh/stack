@@ -280,7 +280,9 @@ export function suggestChallenge(month: string, before: readonly DayView[]): Cha
     };
   }
   const pct = (p: "ex" | "work" | "grat") =>
-    played.length ? played.filter((v) => hits(v.log?.entries ?? [])[p]).length / played.length : 1;
+    played.length
+      ? played.filter((v) => hits(v.log?.entries ?? [], !!v.log?.workoutOff)[p]).length / played.length
+      : 1;
   const work = pct("work");
   if (played.length >= 5 && work < 0.8 && work <= pct("ex") && work <= pct("grat")) {
     const target = Math.max(10, Math.round((days * RULES.workHours * Math.min(0.9, work + 0.15)) / 10) * 10);

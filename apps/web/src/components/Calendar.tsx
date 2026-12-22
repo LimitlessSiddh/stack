@@ -136,7 +136,7 @@ function DayCell({
         <span className="n">{dt.getDate()}</span>
       </div>
     );
-  const h = hits(d.log?.entries ?? []);
+  const h = hits(d.log?.entries ?? [], !!d.log?.workoutOff);
   const tag =
     d.date === today ? "Today" : d.result === "rest" ? "Rest" : d.result === "nolog" ? "No log" : "";
   const cls = d.result === "nolog" ? "lost nolog" : d.result;

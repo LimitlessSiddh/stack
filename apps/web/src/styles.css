@@ -6155,6 +6155,7 @@ textarea::placeholder {
 .cr-act {
   margin-left: auto;
 }
+.cr-cover.off,
 .cr-cover.insured,
 .cr-cover.won {
   color: var(--ink);

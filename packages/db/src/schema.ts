@@ -6,6 +6,8 @@ export const days = sqliteTable("days", {
   diary: text("diary").notNull().default(""),
   /** set for a rest day (sick, travel); the reason in a few words */
   rest: text("rest"),
+  /** set when a rest credit takes the workout off; the reason in a few words. Work and gratitude still count */
+  workoutOff: text("workout_off"),
   /** when the day was changed after it locked */
   editedAt: text("edited_at"),
   /** Claude's bullets as a JSON array of strings */

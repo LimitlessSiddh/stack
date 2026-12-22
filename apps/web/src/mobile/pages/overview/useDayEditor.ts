@@ -134,7 +134,8 @@ export function useDayEditor({
   };
 
   const entries = draft.entries;
-  const h = hits(entries);
+  const workoutOff = !!day.log?.workoutOff;
+  const h = hits(entries, workoutOff);
   const won = h.ex && h.work && h.grat;
   const result: DayResult = rest ? "rest" : won ? "won" : isToday ? "live" : "lost";
 
@@ -175,6 +176,7 @@ export function useDayEditor({
     draft,
     entries,
     rest,
+    workoutOff,
     result,
     err,
     saving,
