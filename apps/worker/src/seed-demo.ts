@@ -4,7 +4,9 @@
  */
 import { addDays, logicalToday, weekStart, type Entry, type IdeaTag } from "@stack/core";
 import {
+  addFocusSession,
   addIdea,
+  addMeal,
   dbPath,
   openDb,
   saveDay,
@@ -16,6 +18,7 @@ import {
   saveWorkout,
   setRest,
   setSetting,
+  setWater,
   updateIdea,
 } from "@stack/db";
 import { demoFitness } from "./fitness-demo.js";
@@ -156,6 +159,23 @@ const fit = demoFitness(today);
 saveProfile(db, fit.profile);
 for (const w of fit.weighIns) saveWeighIn(db, w.date, w.weight);
 for (const { id: _id, ...w } of fit.workouts) saveWorkout(db, w);
+// nutrition: last week logged every day, the week before only three days, nothing before that
+const ate = addDays(weekStart(today), -7);
+const eat = (date: string, scale: number) => {
+  const meals: [number, string, number, number, number, number][] = [
+    [780, "Protein smoothie", 620, 45, 75, 16],
+    [990, "Chicken rice bowl", 900, 62, 110, 24],
+    [1200, "Pasta with beef", 980, 58, 125, 30],
+  ];
+  for (const [at, name, ...m] of meals) {
+    const [kcal, protein, carbs, fat] = m.map((v) => Math.round(v * scale)) as [number, number, number, number];
+    addMeal(db, { date, at, name, kcal, protein, carbs, fat, estimate: true });
+  }
+  setWater(db, date, scale < 1 ? 2000 : 3000);
+};
+[1, 1.02, 0.7, 1, 1.05, 0.98, 1].forEach((scale, i) => eat(addDays(ate, i), scale));
+[0, 2, 3].forEach((i) => eat(addDays(ate, i - 7), 0.8));
+addFocusSession(db, { date: addDays(ate, 1), activity: "reading", minutes: 30 });
 // finished threads: a busy yesterday (overlaps, one from days before, one past midnight, one with no time), a
 // quiet day before it, and nothing read further back
 const yday = addDays(today, -1);

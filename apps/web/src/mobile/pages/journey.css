@@ -437,3 +437,28 @@
   margin-top: 2px;
   color: var(--mute);
 }
+
+/* health: the desktop section, headed like the other phone sections */
+.mj-health {
+  margin-top: 26px;
+}
+.mj-health .jr-h {
+  padding-bottom: 8px;
+  border-bottom: 0;
+}
+.mj-health .jr-lbl {
+  font: inherit;
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--ink);
+}
+.mj-health .jh-grid {
+  gap: 12px;
+  padding-top: 4px;
+}
+.mj-health .jh article {
+  padding: 16px;
+}

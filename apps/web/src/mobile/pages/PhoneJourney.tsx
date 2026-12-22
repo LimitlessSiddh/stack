@@ -131,7 +131,7 @@ export function PhoneJourney({ onSaved }: PageProps) {
 
       <Pushed open={pushed && !!shown} onBack={() => setPushed(false)}>
         {shown ? (
-          <WeekDetail key={shown.week} w={shown} onBack={() => setPushed(false)} busy={busy} tick={tick} />
+          <WeekDetail key={shown.week} w={shown} health={data.health} onBack={() => setPushed(false)} busy={busy} tick={tick} />
         ) : null}
       </Pushed>
     </>

@@ -3,6 +3,7 @@ import { Check, Moon } from "lucide-react";
 import { weekRange, type DayResult, type JourneyWeek, type OpenItem } from "@stack/core";
 import { ApiError, useJourney, useTickJourneyItem } from "../api.js";
 import { Ico } from "./Ideas.js";
+import { JourneyHealth } from "./JourneyHealth.js";
 import { JourneyRecap } from "./JourneyRecap.js";
 
 /** 33.5 → "33.5h" */
@@ -140,12 +141,13 @@ export function JourneyPage({ onSaved }: { onSaved: (msg: string) => void }) {
     );
   // default: the newest week with a recap, else this week
   const cur = weeks.find((w) => w.week === picked) ?? weeks.find((w) => w.recap) ?? weeks[0]!;
+  const health = <JourneyHealth week={cur.week} health={data.health} />;
   const tick = (o: OpenItem) =>
     tickItem(o.id!, !o.done)
       .then(() => onSaved(o.done ? "Back on the list" : "Done. Nice."))
       .catch((e) => onSaved(e instanceof ApiError ? e.message : "Couldn't save. Is the app running?"));
   return (
-    <div className={`jr${cur.recap ? " full" : ""}`}>
+    <div className="jr full">
       <nav className={`jr-slots${weeks.length > 3 ? " more" : ""}`} aria-label="Weeks">
         <div className="jr-row jr-head">
           <span className="jr-lbl">Weeks</span>
@@ -188,7 +190,13 @@ export function JourneyPage({ onSaved }: { onSaved: (msg: string) => void }) {
           </>
         )}
       </aside>
-      {cur.recap && <JourneyRecap key={`recap-${cur.week}`} r={cur.recap} />}
+      {cur.recap ? (
+        <JourneyRecap key={`recap-${cur.week}`} r={cur.recap} health={health} />
+      ) : (
+        <div key={`recap-${cur.week}`} className="jr-recap">
+          {health}
+        </div>
+      )}
     </div>
   );
 }
