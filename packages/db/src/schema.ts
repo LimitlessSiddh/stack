@@ -315,6 +315,8 @@ export const claudeThreads = sqliteTable(
     resolvedAt: text("resolved_at"),
     /** JSON array of message times */
     times: text("times").notNull().default("[]"),
+    /** worked on this day, not finished yet */
+    open: integer("open", { mode: "boolean" }).notNull().default(false),
     updatedAt: text("updated_at").notNull(),
   },
   (t) => [primaryKey({ columns: [t.date, t.id] })],

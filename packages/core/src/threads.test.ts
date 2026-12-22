@@ -18,6 +18,7 @@ const thread = (o: Partial<ClaudeThread> = {}): ClaudeThread => ({
   startedAt: at(18, 16, 29),
   resolvedAt: at(18, 16, 47),
   times: [at(18, 16, 29), at(18, 16, 40), at(18, 16, 46)],
+  open: false,
   ...o,
 });
 
@@ -50,16 +51,15 @@ describe("active stretches", () => {
 
 describe("a thread on a day", () => {
   it("sits where it was first active, with its real finish", () => {
-    expect(dayThread(thread(), "2026-12-18")).toMatchObject({ at: 989, finished: 1007, startedOn: null });
+    expect(dayThread(thread(), "2026-12-18")).toMatchObject({ at: 989, finished: 1007 });
   });
-  it("says which day it started when that was earlier", () => {
+  it("sits at the first message that day when it started earlier", () => {
     const t = thread({
       startedAt: at(14, 18, 27),
       times: [at(14, 18, 27), at(18, 12, 14)],
       resolvedAt: at(18, 12, 15),
     });
     expect(dayThread(t, "2026-12-18")).toMatchObject({
-      startedOn: "2026-12-14",
       at: 734,
       active: [{ start: 734, end: 734 }],
     });
@@ -82,8 +82,27 @@ describe("a thread on a day", () => {
       at: null,
       finished: null,
       startedAt: null,
-      startedOn: null,
     });
+  });
+  it("shows an open thread on a day it was worked on, with no finish", () => {
+    const t = thread({ resolvedAt: null, open: true });
+    expect(dayThread(t, "2026-12-18")).toMatchObject({
+      open: true,
+      at: 989,
+      finished: null,
+    });
+  });
+  it("is no longer open on earlier days once it finishes", () => {
+    const t = thread({ resolvedAt: at(20, 11), times: [at(18, 16, 29), at(20, 10)] });
+    expect(dayThread(t, "2026-12-18")).toMatchObject({
+      open: false,
+      at: 989,
+      finished: null,
+      active: [{ start: 989, end: 989 }],
+    });
+  });
+  it("links a chat outside any project to the chat itself", () => {
+    expect(dayThread(thread({ id: "session_1" }), "2026-12-18").url).toBe("https://claude.ai/code/session_1");
   });
   it("lists a day in order, unknown times last", () => {
     const list = dayThreads(
@@ -104,6 +123,7 @@ describe("times that don't add up", () => {
     expect(threadProblem(thread(), read)).toBeNull();
     expect(threadProblem(thread({ startedAt: at(18, 16, 50) }), read)).toMatch(/before it starts/);
     expect(threadProblem(thread(), at(18, 16))).toMatch(/after it was read/);
+    expect(threadProblem(thread({ open: true }), read)).toMatch(/both open and finished/);
     expect(threadProblem(thread({ times: [at(18, 18)] }), read)).toMatch(/message/);
   });
 });

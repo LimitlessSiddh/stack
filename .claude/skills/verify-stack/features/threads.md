@@ -1,11 +1,12 @@
-# Finished threads
+# Threads
 
-Claude threads finished on a day, beside that day's schedule. A record only.
+Claude threads finished or left open on a day, beside that day's schedule. A record only.
 
 ## Sub-features
 
-- `threads-day` shows a past day's threads at their real times.
+- `threads-day` shows a past day's threads at their real times: what to pick back up first, then what got finished.
 - `threads-open` shows one thread's times and a link back to it.
+- `threads-still-open` shows what was worked on but not finished, in orange.
 - `threads-empty` tells a day with none from a day that was never read.
 - `threads-locked` keeps a finished day read only.
 
@@ -18,7 +19,7 @@ Claude threads finished on a day, beside that day's schedule. A record only.
 
 Preconditions: the baseline in [README.md](./README.md).
 
-- **Desktop.** `node $V run threads`. Seven `ok threads:` lines. Proof: `threads-day.png`, `threads-open.png`.
+- **Desktop.** `node $V run threads`. Eight `ok threads:` lines. Proof: `threads-day.png`, `threads-open.png`.
 - **Phone.** `node $V run threads-phone`. Two `ok threads-phone:` lines. Proof: `threads-phone-day.png`.
 
 ## Gotchas

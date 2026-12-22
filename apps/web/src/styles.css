@@ -11,6 +11,8 @@
   --win: light-dark(#0e9f5a, #30d158);
   --loss: light-dark(#e0383e, #ff453a);
   --winbg: light-dark(#e3f5ec, #0c2414);
+  --open: light-dark(#e07b00, #ff9f0a);
+  --openink: light-dark(#a85400, #ff9f0a);
   --lossbg: light-dark(#fce8e8, #2a0e0d);
   --winink: light-dark(#0a7a45, #30d158);
   --lossink: light-dark(#c42a30, #ff6961);

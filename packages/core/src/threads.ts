@@ -1,5 +1,5 @@
 /**
- * Finished Claude threads on the Today page: what got done and when, next to what was planned.
+ * Claude threads on the Today page: what got done and what's still open, next to what was planned.
  * A record only. Threads never count as work hours and never change a win, a loss or a streak.
  *
  * Every time here was read from Claude. When one couldn't be read it stays null and the page says so.
@@ -18,7 +18,7 @@ export const THREAD_RULES = {
   readAt: "12:45 AM",
 } as const;
 
-/** One finished thread as Claude has it. Times are ISO strings. */
+/** One thread as Claude has it. Times are ISO strings. */
 export interface ClaudeThread {
   id: string;
   title: string;
@@ -30,9 +30,11 @@ export interface ClaudeThread {
   resolvedAt: string | null;
   /** when its messages were sent, any day */
   times: string[];
+  /** worked on, but not finished when it was read */
+  open: boolean;
 }
 
-/** A finished thread on one day's schedule. Minutes count from that day's midnight, like the plan. */
+/** A thread on one day's schedule. Minutes count from that day's midnight, like the plan. */
 export interface DayThread {
   id: string;
   title: string;
@@ -42,18 +44,21 @@ export interface DayThread {
   resolvedAt: string | null;
   /** when it was first active that day, or when it finished. null when no time is known. */
   at: number | null;
-  /** the minute it finished */
+  /** the minute it finished, when that was this day */
   finished: number | null;
+  /** still open: something to pick back up */
+  open: boolean;
   /** stretches it was active that day, oldest first */
   active: Span[];
-  /** the day it started, when that was an earlier day */
-  startedOn: string | null;
 }
 
+/** Back to the thread, or to a Claude chat that isn't in a project. */
 export const threadUrl = (projectId: string, id: string) =>
-  `https://claude.ai/code/project/${encodeURIComponent(projectId)}?thread=${encodeURIComponent(id)}`;
+  id.startsWith("session_")
+    ? `https://claude.ai/code/${encodeURIComponent(id)}`
+    : `https://claude.ai/code/project/${encodeURIComponent(projectId)}?thread=${encodeURIComponent(id)}`;
 
-/** The day a thread belongs to: the day it finished, by the same 4 AM line as everything else. */
+/** The day a finished thread belongs to: the day it finished, by the same 4 AM line as everything else. */
 export const threadDate = (resolvedAt: string): string => logicalToday(new Date(resolvedAt));
 
 /** Message times on `date`, joined into stretches wherever the gap is short. */
@@ -85,20 +90,20 @@ export function dayThread(t: ClaudeThread, date: string): DayThread {
     t.times.filter((x) => Date.parse(x) <= end),
     date,
   );
-  const finished = t.resolvedAt ? planMinute(new Date(t.resolvedAt), date) : null;
-  const startedAt = firstTime(t);
-  const startDay = startedAt ? logicalToday(new Date(startedAt)) : null;
+  const endDay = t.resolvedAt ? threadDate(t.resolvedAt) : null;
+  const later = endDay !== null && endDay > date;
+  const finished = t.resolvedAt && !later ? planMinute(new Date(t.resolvedAt), date) : null;
   return {
     id: t.id,
     title: t.title,
     project: t.project,
     url: threadUrl(t.projectId, t.id),
-    startedAt,
+    startedAt: firstTime(t),
     resolvedAt: t.resolvedAt,
     at: active[0]?.start ?? finished,
     finished,
+    open: t.open && !t.resolvedAt,
     active,
-    startedOn: startDay && startDay < date ? startDay : null,
   };
 }
 
@@ -117,6 +122,7 @@ export const dayThreads = (threads: readonly ClaudeThread[], date: string): DayT
 export function threadProblem(t: ClaudeThread, readAt: string): string | null {
   const ms = (s: string) => Date.parse(s);
   const slack = 5 * 60_000;
+  if (t.open && t.resolvedAt) return "is both open and finished";
   if (t.resolvedAt && ms(t.resolvedAt) > ms(readAt) + slack) return "finishes after it was read";
   if (t.startedAt && t.resolvedAt && ms(t.startedAt) > ms(t.resolvedAt)) return "finishes before it starts";
   if (t.times.some((x) => ms(x) > ms(readAt) + slack)) return "has a message from after it was read";

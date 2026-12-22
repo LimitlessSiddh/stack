@@ -965,13 +965,34 @@ export function saveThreads(
   return db.transaction((tx) => {
     const size = () => tx.select({ n: count() }).from(schema.claudeThreads).get()!.n;
     const before = size();
+    const T = schema.claudeThreads;
+    const lastOn = (times: readonly string[], date: string) =>
+      Math.max(...times.filter((x) => threadDate(x) === date).map((x) => Date.parse(x)));
     for (const { times, ...t } of read.threads) {
+      const saved = tx.select().from(T).where(eq(T.id, t.id)).all();
       const row = { ...t, times: JSON.stringify(times), updatedAt };
-      const date = t.resolvedAt ? threadDate(t.resolvedAt) : read.days.at(-1)!;
-      tx.insert(schema.claudeThreads)
-        .values({ date, ...row })
-        .onConflictDoUpdate({ target: [schema.claudeThreads.date, schema.claudeThreads.id], set: row })
-        .run();
+      // an open thread is on every day it was worked on, unless a newer read already has it finished
+      const dates = t.open
+        ? read.days.filter((d) => {
+            const last = lastOn(times, d);
+            const done = saved.find((s) => s.date === d)?.resolvedAt;
+            return Number.isFinite(last) && !(done && Date.parse(done) >= last);
+          })
+        : [t.resolvedAt ? threadDate(t.resolvedAt) : read.days.at(-1)!];
+      for (const date of dates)
+        tx.insert(T)
+          .values({ date, ...row })
+          .onConflictDoUpdate({ target: [T.date, T.id], set: row })
+          .run();
+      // finished since: the days it was left open now say when
+      const { resolvedAt } = t;
+      if (resolvedAt)
+        for (const s of saved)
+          if (s.open && lastOn(JSON.parse(s.times) as string[], s.date) <= Date.parse(resolvedAt))
+            tx.update(T)
+              .set({ open: false, resolvedAt, title: t.title, updatedAt })
+              .where(and(eq(T.id, s.id), eq(T.date, s.date), eq(T.open, true)))
+              .run();
     }
     for (const date of read.days)
       tx.insert(schema.threadReads)
@@ -986,7 +1007,7 @@ export function saveThreads(
   });
 }
 
-/** A day's finished threads, and when they were last read (null: that day hasn't been read). */
+/** A day's threads, and when they were last read (null: that day hasn't been read). */
 export function threadsOn(db: Db, date: string): { threads: ClaudeThread[]; readAt: string | null } {
   const threads = db
     .select()

@@ -1,7 +1,7 @@
 import { Lock, MousePointerClick, MoveVertical, Plus, SquareDashedMousePointer, X } from "lucide-react";
 import type { BlockDraft, DayThread, PlanBlock, PlanItem } from "@stack/core";
 import { BlockForm } from "./BlockForm.js";
-import { ThreadDetail } from "./ThreadLane.js";
+import { ThreadDetail } from "./ThreadList.js";
 import type { Selection } from "./useSchedule.js";
 
 interface Props {

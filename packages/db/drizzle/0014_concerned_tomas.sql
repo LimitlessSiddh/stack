@@ -1,0 +1,1 @@
+ALTER TABLE `claude_threads` ADD `open` integer DEFAULT false NOT NULL;

@@ -66,6 +66,6 @@ Last call: at 8 PM and 11 PM, if today isn't won, your phone gets one line sayin
 
 Morning brief: at 9 AM your phone gets yesterday's result, the record and today's Top 3. Weekend shield: at 5 PM on Friday it gets the weekday vs weekend record, since weekends are where days leak. Same ntfy topic as Last call.
 
-Finished threads: at 12:45 AM a Claude scheduled task saves the threads finished in the last 3 days to the `threads-data` branch (`threads/<project>/<day>.json`: titles and times, no messages). The Mac picks up new files every 10 minutes while it's awake, so a sleeping Mac catches up by itself. Each thread shows on Today beside the plan, on the day it finished. They're a record only: never hours, wins or streaks. The file format is checked in `apps/worker/src/threads.ts`.
+Threads: at 12:45 AM a Claude scheduled task saves the threads finished or worked on in the last 3 days to the `threads-data` branch (`threads/<project>/<day>.json`: titles and times, no messages). The Mac picks up new files every 10 minutes while it's awake, so a sleeping Mac catches up by itself. Each thread shows on Today beside the plan, on the day it finished, in green. One that's still open shows in orange on each day it was worked on, and turns green once it's finished. They're a record only: never hours, wins or streaks. The file format is checked in `apps/worker/src/threads.ts`.
 
 Schema changes: edit `packages/db/src/schema.ts`, then `pnpm --filter @stack/db generate`. Never edit generated SQL.
