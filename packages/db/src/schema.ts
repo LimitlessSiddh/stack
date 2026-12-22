@@ -232,6 +232,8 @@ export const weekRecaps = sqliteTable("week_recaps", {
   tips: text("tips").notNull().default("[]"),
   themes: text("themes").notNull().default("[]"),
   shipped: text("shipped").notNull().default("[]"),
+  /** the project each shipped line belongs to, same order as shipped; "" when it has none */
+  shippedIn: text("shipped_in").notNull().default("[]"),
   hash: text("hash").notNull().default(""),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),

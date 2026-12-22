@@ -23,11 +23,16 @@ export interface WeekRecap {
   tips: string[];
   themes: string[];
   shipped: string[];
+  /** the project each shipped line belongs to, same order as shipped; "" when it has none */
+  shippedIn: string[];
   createdAt: string;
   updatedAt: string;
 }
 
-export type RecapText = Pick<WeekRecap, "title" | "good" | "bad" | "tips" | "themes" | "shipped">;
+export type RecapText = Pick<
+  WeekRecap,
+  "title" | "good" | "bad" | "tips" | "themes" | "shipped" | "shippedIn"
+>;
 
 export interface RecapDay {
   log: DayLog | undefined;
@@ -130,7 +135,9 @@ export function recapPrompt(f: RecapFacts): string {
     "  which of this week's mistakes not to repeat, tied to what actually happened (e.g. the day or pillar he",
     '  missed), plain and doable, written to himself"],',
     '  "themes": ["2 to 6 things he worked on, 1 to 4 words each"],',
-    '  "shipped": ["things finished or merged this week, short, only if the facts show it"],',
+    '  "shipped": [{"text": "one thing finished or merged this week, under 45 characters, only if the facts show it",',
+    '  "project": "what it belongs to, 1 to 3 words. Use the exact words from themes when one fits, and give',
+    '  related things the same project, so there are 2 to 6 projects in total"}],',
     `  "title": "written LAST, after good and bad: his title for the week, under ${JOURNEY_RULES.maxTitle} characters,`,
     "  no quotes. Name the 1 to 3 specific things he worked on or built that week, the real project and feature",
     "  names (made-up example of the shape: Shipped the podcast page and studied for the bio exam). Not the win/loss record, no numbers of days won or",
@@ -157,6 +164,18 @@ const clean = (s: unknown) => (typeof s === "string" ? s.replace(/\s+/g, " ").tr
 const list = (v: unknown, max: number, len: number) =>
   Array.isArray(v) ? [...new Set(v.map(clean).filter(Boolean))].slice(0, max).map((s) => cut(s, len)) : [];
 
+/** Shipped lines with their project. A plain string (an older or sloppy reply) has no project. */
+function shippedList(v: unknown): Pick<RecapText, "shipped" | "shippedIn"> {
+  const out = new Map<string, string>();
+  for (const x of Array.isArray(v) ? (v as unknown[]) : []) {
+    const o = (typeof x === "object" && x !== null ? x : { text: x }) as Record<string, unknown>;
+    const text = cut(clean(o.text), JOURNEY_RULES.maxItem);
+    if (text && !out.has(text)) out.set(text, cut(clean(o.project), JOURNEY_RULES.maxTheme));
+  }
+  const rows = [...out].slice(0, JOURNEY_RULES.maxShipped);
+  return { shipped: rows.map(([t]) => t), shippedIn: rows.map(([, p]) => p) };
+}
+
 /** Pull the recap out of Claude's reply, trimmed to what the Journey page can hold. Null if unusable. */
 export function parseRecap(reply: string): RecapText | null {
   const m = reply.match(/\{[\s\S]*\}/);
@@ -180,8 +199,46 @@ export function parseRecap(reply: string): RecapText | null {
     bad,
     tips,
     themes: list(j.themes, 6, R.maxTheme),
-    shipped: list(j.shipped, R.maxShipped, R.maxItem),
+    ...shippedList(j.shipped),
   };
+}
+
+export interface ShippedGroup {
+  project: string;
+  items: string[];
+}
+
+const key = (s: string) => s.toLowerCase();
+
+/** "Flow: fixed the Board" under a project reads "Fixed the Board": the card already names it. */
+const dropPrefix = (s: string) => {
+  const m = s.match(/^[^:]{2,20}: (.+)$/);
+  return m ? m[1]!.charAt(0).toUpperCase() + m[1]!.slice(1) : s;
+};
+
+/**
+ * What shipped, one group per project, biggest first. Catch-alls ("More on Stack") go last, then lines
+ * with no project under "More". `also` is what he worked on that has no group of its own.
+ */
+export function shippedGroups(r: Pick<WeekRecap, "shipped" | "shippedIn" | "themes">): {
+  groups: ShippedGroup[];
+  also: string[];
+} {
+  const by = new Map<string, ShippedGroup>();
+  const rest: string[] = [];
+  r.shipped.forEach((text, i) => {
+    const project = r.shippedIn[i] ?? "";
+    if (!project) return void rest.push(text);
+    const g = by.get(key(project)) ?? { project, items: [] };
+    g.items.push(dropPrefix(text));
+    by.set(key(project), g);
+  });
+  const catchAll = (g: ShippedGroup) => Number(/^more\b/i.test(g.project));
+  const groups = [...by.values()].sort(
+    (a, b) => catchAll(a) - catchAll(b) || b.items.length - a.items.length,
+  );
+  if (rest.length) groups.push({ project: "More", items: rest });
+  return { groups, also: r.themes.filter((t) => !by.has(key(t))) };
 }
 
 /**

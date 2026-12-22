@@ -2,13 +2,14 @@
  * Fills a separate demo database with three months of made-up days, for screenshots and trying things out.
  * Never touches your real data: run with DATABASE_PATH=data/demo.db (the "seed:demo" script does).
  */
-import { addDays, logicalToday, type Entry, type IdeaTag } from "@stack/core";
+import { addDays, logicalToday, weekStart, type Entry, type IdeaTag } from "@stack/core";
 import {
   addIdea,
   dbPath,
   openDb,
   saveDay,
   saveProfile,
+  saveRecap,
   saveSummary,
   saveThreads,
   saveWeighIn,
@@ -212,4 +213,48 @@ saveThreads(db, {
     open,
   })),
 });
+const lastWeek = addDays(weekStart(today), -7);
+const RECAP = {
+  good: "Won four days and hit the gym three times. Got the pitch deck done and Flow stopped crashing in the morning.",
+  bad: "Skipped the workout Saturday and only got 2 h of work in on Sunday.",
+  tips: [
+    "Plan the weekend on Friday night",
+    "Get a workout in before tutoring",
+    "Start the timer when I sit down",
+  ],
+};
+const SHIPPED = [
+  ["Flow: morning scan runs on its own", "Flow fixes"],
+  ["Pitch deck, second draft", "Pitch deck"],
+  ["Flow: Board sorts by form", "Flow fixes"],
+  ["Three clips from the Sunday video", "Sunday video"],
+  ["Lesson plan for December", "Tutoring"],
+  ["Work timer on every page", "Stack"],
+  ["Resume for the spring internships", ""],
+] as const;
+saveRecap(
+  db,
+  lastWeek,
+  {
+    ...RECAP,
+    title: "Pitch deck, Flow fixes and the Sunday video",
+    themes: ["Flow fixes", "Pitch deck", "Sunday video", "Tutoring", "Stack", "Gym"],
+    shipped: SHIPPED.map(([t]) => t),
+    shippedIn: SHIPPED.map(([, p]) => p),
+  },
+  "demo",
+);
+// a recap from before shipped things had a project
+saveRecap(
+  db,
+  addDays(lastWeek, -7),
+  {
+    ...RECAP,
+    title: "Exams and the gym",
+    themes: ["Exams"],
+    shipped: ["Algorithms final", "Leg day PR"],
+    shippedIn: [],
+  },
+  "demo",
+);
 console.log(`Seeded ${dbPath()} from ${start} to ${today}.`);

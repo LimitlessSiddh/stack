@@ -23,4 +23,5 @@ The maintained list of what to prove in Stack and how. Find the feature you chan
 - [Threads](./threads.md): a past day's threads, desktop and phone
 - [Ideas](./ideas.md): capture, search, delete
 - [Health](./health.md): weigh-in and progress chart
+- [Journey](./journey.md): a week's recap, full width, a card per project
 - [Phone app](./phone.md): layout, tabs, add sheet

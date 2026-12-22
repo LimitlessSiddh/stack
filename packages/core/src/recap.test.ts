@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { JOURNEY_RULES, parseRecap, recapPrompt, recapWeeks, type RecapFacts } from "./index.js";
+import {
+  JOURNEY_RULES,
+  parseRecap,
+  recapPrompt,
+  recapWeeks,
+  shippedGroups,
+  type RecapFacts,
+} from "./index.js";
 
 const facts = (over: Partial<RecapFacts> = {}): RecapFacts => ({
   week: "2026-12-07",
@@ -86,6 +93,28 @@ describe("parseRecap", () => {
     expect(r?.tips).toEqual(["Work out before tutoring on Fridays", "Log Saturday even if it's a rest day"]);
     expect(r?.themes).toEqual(["Stack", "Tutoring"]);
     expect(r?.shipped).toEqual(["Ideas vault"]);
+    expect(r?.shippedIn).toEqual([""]);
+  });
+
+  it("keeps each shipped line with its project, and drops repeats and empty lines", () => {
+    const reply = JSON.stringify({
+      title: "t",
+      good: "g",
+      bad: "b",
+      tips: ["x"],
+      themes: ["Flow"],
+      shipped: [
+        { text: "Fixed the Board", project: "Flow" },
+        { text: "Fixed the Board", project: "Stack" },
+        { text: " ", project: "Flow" },
+        null,
+        "Resume",
+        { text: "Pitch deck" },
+      ],
+    });
+    const r = parseRecap(reply);
+    expect(r?.shipped).toEqual(["Fixed the Board", "Resume", "Pitch deck"]);
+    expect(r?.shippedIn).toEqual(["Flow", "", ""]);
   });
 
   it("refuses replies missing the title, the good, the bad or the tips", () => {
@@ -94,6 +123,31 @@ describe("parseRecap", () => {
     expect(parseRecap('{"title":"x","good":"y","bad":"z","tips":[]}')).toBeNull();
     expect(parseRecap('{"good":"y","bad":"z"}')).toBeNull();
     expect(parseRecap("{bad json}")).toBeNull();
+  });
+});
+
+describe("shippedGroups", () => {
+  it("makes one group per project, any case, biggest first, with the leftovers last", () => {
+    const { groups, also } = shippedGroups({
+      themes: ["flow fixes", "Gym"],
+      shipped: ["Challenge", "HUD", "Resume", "Work timer", "Flow: fixed the Board", "Morning scan"],
+      shippedIn: ["More on Stack", "More on Stack", "", "Stack", "Flow fixes", "flow fixes"],
+    });
+    expect(groups).toEqual([
+      { project: "Flow fixes", items: ["Fixed the Board", "Morning scan"] },
+      { project: "Stack", items: ["Work timer"] },
+      { project: "More on Stack", items: ["Challenge", "HUD"] },
+      { project: "More", items: ["Resume"] },
+    ]);
+    expect(also).toEqual(["Gym"]);
+  });
+
+  it("puts everything under More for a recap saved before projects, and nothing for an empty week", () => {
+    expect(shippedGroups({ themes: ["Stack"], shipped: ["A", "B"], shippedIn: [] })).toEqual({
+      groups: [{ project: "More", items: ["A", "B"] }],
+      also: ["Stack"],
+    });
+    expect(shippedGroups({ themes: [], shipped: [], shippedIn: [] })).toEqual({ groups: [], also: [] });
   });
 });
 
