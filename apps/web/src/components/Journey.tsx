@@ -3,6 +3,7 @@ import { ArrowRight, Check, Moon } from "lucide-react";
 import { weekRange, type DayResult, type JourneyWeek, type OpenItem } from "@stack/core";
 import { ApiError, useJourney, useTickJourneyItem } from "../api.js";
 import { Ico } from "./Ideas.js";
+import { JourneyWork } from "./JourneyWork.js";
 
 /** 33.5 → "33.5h" */
 const hrs = (h: number) => `${Math.round(h * 10) / 10}h`;
@@ -219,6 +220,7 @@ export function JourneyPage({ onSaved }: { onSaved: (msg: string) => void }) {
         ))}
       </nav>
       <Week key={cur.week} w={cur} />
+      {cur.recap && <JourneyWork key={`w${cur.week}`} r={cur.recap} />}
       <aside className="jr-side" aria-label="Objectives">
         <div className="jr-row">
           <span className="jr-lbl">Objectives</span>

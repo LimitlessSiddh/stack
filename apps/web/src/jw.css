@@ -1,0 +1,226 @@
+.jr {
+  grid-template-rows: auto 1fr;
+}
+.jr > .jr-slots {
+  grid-row: 1 / span 2;
+}
+.jr > .jr-main {
+  grid-column: 2;
+  grid-row: 1;
+}
+.jr > .jr-side {
+  grid-column: 3;
+  grid-row: 1;
+}
+.jw {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  min-width: 0;
+  margin-top: -40px;
+  animation: jr-rise 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+html:not([data-jw="now"]) .jr-cols {
+  display: none;
+}
+html:not([data-jw="now"]) .jr-tips {
+  margin-bottom: 0;
+}
+html:not([data-jw="now"]) .jw {
+  margin-top: 8px;
+}
+.jw h2,
+.jw p,
+.jw ul,
+.jw dl,
+.jw dd {
+  margin: 0;
+}
+.jw ul {
+  padding: 0;
+  list-style: none;
+}
+.jw-ok {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--win);
+}
+.jw li,
+.jw dd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.jw-also {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  padding-top: 16px;
+  font-size: 14px;
+  color: var(--mute);
+}
+
+/* 1 wide */
+.jw-wide {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 40px;
+}
+.jw-wide li {
+  min-height: 40px;
+  border-bottom: 1px solid var(--jr-line);
+}
+.jw-wide .two {
+  display: grid;
+  grid-template: repeat(var(--n), auto) / minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-auto-flow: column;
+  column-gap: 32px;
+}
+
+/* 2 by project: name on the left, what shipped runs across */
+.jw-lanes dl > div {
+  display: grid;
+  grid-template-columns: 160px repeat(2, minmax(0, 1fr));
+  gap: 0 24px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--jr-line);
+}
+.jw-lanes dt {
+  grid-row: 1 / span 9;
+  font-size: 16px;
+  line-height: 28px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.jw-lanes dd {
+  min-height: 28px;
+}
+
+/* 3 pick a project */
+.jw-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 40px;
+  align-items: end;
+  border-top: 1px solid var(--jr-line);
+  padding-top: 24px;
+}
+.jw-tabs {
+  display: flex;
+  gap: 12px;
+}
+.jw-tabs button {
+  flex: 1 0 auto;
+  display: grid;
+  gap: 10px;
+  padding: 8px 0;
+  text-align: left;
+  color: var(--mute);
+  font-size: 14px;
+  min-height: 44px;
+  align-content: end;
+  transition: color 0.2s;
+}
+.jw-tabs button:hover,
+.jw-tabs button[aria-selected="true"] {
+  color: var(--ink);
+}
+.jw-tabs button[aria-selected="true"] {
+  font-weight: 500;
+}
+.jw-n {
+  white-space: nowrap;
+}
+.jw-segs {
+  display: flex;
+  gap: 3px;
+}
+.jw-segs i {
+  flex: 1;
+  height: 10px;
+  transform: skewX(-14deg);
+  background: var(--faint);
+  transition: background 0.2s;
+}
+.jw-tabs button:hover i {
+  background: var(--mute);
+}
+.jw-tabs button[aria-selected="true"] i {
+  background: var(--win);
+}
+.jw-pick > ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 40px;
+  align-content: center;
+  min-height: 104px;
+  margin-top: 16px !important;
+  padding: 20px 24px !important;
+  background: var(--fill);
+  animation: jr-rise 0.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.jw-pick li {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+@media (max-width: 1180px) {
+  .jr {
+    grid-template-rows: none;
+  }
+  .jr > .jr-slots {
+    grid-row: 1;
+  }
+  .jw {
+    grid-column: 1 / -1;
+  }
+  .jr > .jr-side {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+}
+@media (max-width: 760px) {
+  .jw-wide {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .jw-wide section:first-child ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+  .jw-lanes dl > div {
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 0 24px;
+  }
+  .jw-lanes dd {
+    grid-column: 2;
+  }
+  .jw-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .jw-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .jw-pick > ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .jr > * {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jw,
+  .jw-pick > ul {
+    animation: none;
+  }
+}

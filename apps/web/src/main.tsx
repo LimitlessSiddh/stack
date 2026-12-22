@@ -7,6 +7,7 @@ import "./mobile/phone.css";
 import { App } from "./App.js";
 // HUD skin: last, so it sits on top of every page style
 import "./hud.css";
+import "./jw.css";
 
 const qc = new QueryClient({ defaultOptions: { queries: { refetchOnWindowFocus: true, retry: 1 } } });
 
