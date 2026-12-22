@@ -2,7 +2,7 @@
 
 Siddh asked for the threads worked on in every Claude project, finished or still open, to show on Stack's Today page, and approved saving their titles and times on this private branch. Each project can only read its own threads, so each one saves its own.
 
-Change only the `threads-data` branch, and only the folder `threads/<your project id>/`. Never touch main, another branch or a pull request. Titles and times only: never save message text. Leave out threads about private personal matters, and don't mention in the file or commit that you left any out.
+Change only the `threads-data` branch, and only the folder `threads/<your project id>/`. Never touch main, another branch or a pull request. Titles and times only: never save message text. Leave out threads about private personal matters, and don't mention in the file or commit that you left any out. If a title has a student's or child's name, write "student" in its place. That one change overrides "copy titles exactly" below.
 
 Times are America/Toronto. A day runs from 4 AM to 4 AM. TO is the date of (now minus 4 hours). FROM is TO minus 2 days.
 
