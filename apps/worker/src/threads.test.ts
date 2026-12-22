@@ -40,7 +40,9 @@ describe("picking up finished threads", () => {
   it("saves a thread on the day it finished and marks every day that was read", async () => {
     const { db, pull } = setup();
     expect(await pull(file("a.json", json()))).toMatchObject({ files: 1, added: 1, problems: [] });
-    expect(threadsOn(db, "2026-12-18").threads).toEqual([{ ...T, project: "Stack", projectId: "chan_1" }]);
+    expect(threadsOn(db, "2026-12-18").threads).toEqual([
+      { ...T, open: false, project: "Stack", projectId: "chan_1" },
+    ]);
     expect(threadsOn(db, "2026-12-17")).toEqual({ threads: [], readAt: at(19, 0, 45) });
     expect(threadsOn(db, "2026-12-15").readAt).toBeNull();
     expect(lastRun(db, "threads")).toMatchObject({ ok: true, note: "1 new from 1 file" });
@@ -73,6 +75,46 @@ describe("picking up finished threads", () => {
     await pull(file("b.json", json({ to: "2026-12-19", readAt: at(20, 0, 45), threads: [again] })));
     expect(threadsOn(db, "2026-12-18").threads).toHaveLength(1);
     expect(threadsOn(db, "2026-12-19").threads).toHaveLength(1);
+  });
+
+  describe("threads left open", () => {
+    const open = { ...T, resolvedAt: null, open: true, times: [at(17, 20), at(18, 16, 29), at(18, 16, 46)] };
+    const night1 = file("2026-12-18.json", json({ threads: [open] }));
+    const row = (db: ReturnType<typeof setup>["db"], day: string) => threadsOn(db, day).threads[0];
+
+    it("are on each day they were worked on", async () => {
+      const { db, pull } = setup();
+      expect((await pull(night1)).problems).toEqual([]);
+      expect(row(db, "2026-12-16")).toBeUndefined();
+      expect(row(db, "2026-12-17")).toMatchObject({ open: true, resolvedAt: null });
+      expect(row(db, "2026-12-18")).toMatchObject({ open: true, resolvedAt: null });
+    });
+    it("stop being open on every day once they're finished", async () => {
+      const { db, pull } = setup();
+      await pull(night1);
+      const done = { ...open, open: false, resolvedAt: at(19, 11) };
+      const night2 = json({ to: "2026-12-19", readAt: at(20, 0, 45), threads: [done] });
+      await pull(night1, file("2026-12-19.json", night2));
+      for (const day of ["2026-12-17", "2026-12-18", "2026-12-19"])
+        expect(row(db, day)).toMatchObject({ open: false, resolvedAt: at(19, 11) });
+    });
+    it("don't undo a finish that a newer read already has", async () => {
+      const { db, pull } = setup();
+      await pull(file("a.json", json()));
+      await pull(file("b.json", json({ threads: [open] })));
+      expect(row(db, "2026-12-18")).toMatchObject({ open: false, resolvedAt: T.resolvedAt });
+    });
+    it("open again on the day they're picked back up", async () => {
+      const { db, pull } = setup();
+      await pull(file("a.json", json()));
+      await pull(file("b.json", json({ threads: [{ ...open, times: [...open.times, at(18, 22)] }] })));
+      expect(row(db, "2026-12-18")).toMatchObject({ open: true, resolvedAt: null });
+    });
+    it("are skipped when nothing was said on the days read", async () => {
+      const { pull } = setup();
+      const run = await pull(file("a.json", json({ threads: [{ ...open, times: [at(9, 9)] }] })));
+      expect(run.problems).toEqual(['"Fix the badges" is open but has no messages on the days read']);
+    });
   });
 
   it("puts a thread finished at 1:20 AM on the day before", async () => {

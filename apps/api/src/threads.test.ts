@@ -20,6 +20,7 @@ describe("threads api", () => {
           startedAt: at(18, 16, 29),
           resolvedAt: at(18, 16, 47),
           times: [at(18, 16, 29), at(18, 16, 46)],
+          open: false,
         },
       ],
     });

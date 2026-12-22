@@ -162,7 +162,13 @@ const when = (date: string, h: number, m: number) => {
   const [y, mo, d] = date.split("-").map(Number);
   return new Date(y!, mo! - 1, d!, h, m).toISOString();
 };
-const THREADS: [string, string | null, string | null, string[]][] = [
+const THREADS: [
+  title: string,
+  startedAt: string | null,
+  resolvedAt: string | null,
+  times: string[],
+  open?: true,
+][] = [
   [
     "Fix the props table on phones",
     when(yday, 10, 5),
@@ -189,12 +195,13 @@ const THREADS: [string, string | null, string | null, string[]][] = [
     [when(yday, 23, 40), when(yday, 23, 58), when(today, 0, 15), when(today, 1, 18)],
   ],
   ["Draft the tutoring message", null, null, []],
+  ["Rework the pitch deck", when(yday, 13, 5), null, [when(yday, 13, 5), when(yday, 13, 24)], true],
 ];
 saveThreads(db, {
   projectId: "chan_demo",
   days: [addDays(today, -2), yday],
   readAt: when(today, 1, 45),
-  threads: THREADS.map(([title, startedAt, resolvedAt, times], i) => ({
+  threads: THREADS.map(([title, startedAt, resolvedAt, times, open = false], i) => ({
     id: `cmsg_demo${i}`,
     title,
     project: "Demo",
@@ -202,6 +209,7 @@ saveThreads(db, {
     startedAt,
     resolvedAt,
     times,
+    open,
   })),
 });
 console.log(`Seeded ${dbPath()} from ${start} to ${today}.`);

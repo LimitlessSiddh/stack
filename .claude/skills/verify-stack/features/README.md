@@ -20,7 +20,7 @@ The maintained list of what to prove in Stack and how. Find the feature you chan
 - [Win the day](./day.md): log work, win, undo
 - [Rest credits](./credits.md): cash in, workout off, undo
 - [Schedule](./schedule.md): add, move and delete a block
-- [Finished threads](./threads.md): a past day's threads, desktop and phone
+- [Threads](./threads.md): a past day's threads, desktop and phone
 - [Ideas](./ideas.md): capture, search, delete
 - [Health](./health.md): weigh-in and progress chart
 - [Phone app](./phone.md): layout, tabs, add sheet

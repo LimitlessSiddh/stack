@@ -5,7 +5,7 @@ import { eq, getSetting, jobRuns, saveThreads, setSetting, type Db } from "@stac
 import { backup } from "./backup.js";
 
 /**
- * Picks up finished Claude threads for the Today page.
+ * Picks up Claude threads for the Today page: the finished ones, and the ones still open.
  *
  * Only Claude can see when a thread was resolved, and this Mac is often asleep at night, so the work is
  * split. A scheduled Claude task reads each project's threads at 12:45 AM and saves one JSON file per
@@ -25,6 +25,7 @@ const ThreadSchema = z.object({
   startedAt: iso.nullable(),
   resolvedAt: iso.nullable(),
   times: z.array(iso).max(5000),
+  open: z.boolean().default(false),
 });
 
 /** What the scheduled Claude task saves. `from` and `to` are the days it read, 4 AM to 4 AM. */
@@ -80,7 +81,12 @@ export function readThreadFile(text: string) {
     }
     const t = { ...p.data, project: f.project, projectId: f.projectId };
     const outside = t.resolvedAt && !days.includes(threadDate(t.resolvedAt));
-    const wrong = outside ? "finished on a day that wasn't read" : threadProblem(t, f.readAt);
+    const idle = t.open && !t.times.some((x) => days.includes(threadDate(x)));
+    const wrong = outside
+      ? "finished on a day that wasn't read"
+      : idle
+        ? "is open but has no messages on the days read"
+        : threadProblem(t, f.readAt);
     if (wrong) problems.push(`"${t.title}" ${wrong}`);
     return wrong ? [] : [t];
   });

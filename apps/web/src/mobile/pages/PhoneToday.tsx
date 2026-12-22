@@ -15,14 +15,13 @@ import { useTick } from "../../components/Plan.js";
 import { usePlanMinute } from "../../components/plan-ui.js";
 import { BlockForm } from "../../components/schedule/BlockForm.js";
 import { DayNav } from "../../components/schedule/DayNav.js";
-import { ThreadDetail } from "../../components/schedule/ThreadLane.js";
-import { threadsNote } from "../../components/schedule/thread-layout.js";
+import { ThreadDetail, ThreadList } from "../../components/schedule/ThreadList.js";
+import { threadsNote } from "../../components/schedule/thread-text.js";
 import { useFresh, useSchedule } from "../../components/schedule/useSchedule.js";
 import "../../components/schedule/schedule.css";
 import { MONTHS, WEEKDAYS } from "../../format.js";
 import { IconButton, LargeTitle, Segmented, Sheet } from "../phone-ui.js";
 import type { PageProps } from "../PhoneApp.js";
-import { ThreadTimeline } from "./today/ThreadTimeline.js";
 import { Timeline } from "./today/Timeline.js";
 import { TimerSheet } from "./today/TimerSheet.js";
 import "./today.css";
@@ -163,7 +162,9 @@ export function PhoneToday({ today, start, onSaved }: PageProps) {
         </p>
       ) : null}
       {showThreads ? (
-        <ThreadTimeline key={date} threads={threads} picked={threadId} onPick={setThreadId} />
+        <div className="mt-threads">
+          <ThreadList threads={threads} picked={threadId} onPick={setThreadId} />
+        </div>
       ) : data ? (
         <Timeline
           locked={over}
@@ -205,7 +206,12 @@ export function PhoneToday({ today, start, onSaved }: PageProps) {
         <span className="tt">{s.last?.label ?? ""}</span>
         <b>Undo</b>
       </button>
-      <Sheet open={!!thread} onClose={closeThread} title="Finished thread" closeText="Close">
+      <Sheet
+        open={!!thread}
+        onClose={closeThread}
+        title={thread?.open ? "Open thread" : "Finished thread"}
+        closeText="Close"
+      >
         {lastThread ? (
           <>
             <h2 className="mt-thread-title">{lastThread.title}</h2>

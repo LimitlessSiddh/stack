@@ -17,7 +17,7 @@ import { Ico } from "./Ideas.js";
 import { KIND_ICON, Priority, hours, minutes, tickable, usePlanMinute } from "./plan-ui.js";
 import { DayNav } from "./schedule/DayNav.js";
 import { Schedule } from "./schedule/Schedule.js";
-import { threadsNote } from "./schedule/thread-layout.js";
+import { threadsNote } from "./schedule/thread-text.js";
 
 /** "Thursday, Dec 10" */
 const planDate = (k: string) => {

@@ -5,7 +5,7 @@ import { overlaps } from "./threads.mjs";
 export const phone = true;
 
 export default async function threadsPhone({ page, step, shot, url }) {
-  const lane = page.getByRole("group", { name: "Finished threads" });
+  const lane = page.getByRole("group", { name: "Threads", exact: true });
 
   await step("a past day opens on its threads and fits the screen", async () => {
     await page.goto(`${url}/#today`);

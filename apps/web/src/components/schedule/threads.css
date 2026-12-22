@@ -1,9 +1,9 @@
 /*
- * Finished threads beside the schedule. Planned blocks are filled boxes; threads are a thin bar at the
- * real time with a line to the title, so the two never look alike.
+ * Threads beside the schedule, as a plain list: orange is still open, green is finished.
+ * No filled boxes, so they never look like something you planned.
  */
 
-/* ---------- desktop: a second column on the same hours ---------- */
+/* ---------- desktop: a second column ---------- */
 .dg.with-threads {
   grid-template-columns: 64px minmax(0, 4fr) minmax(0, 5fr);
   margin-top: 30px;
@@ -31,121 +31,78 @@
 }
 .dg-heads b {
   font-weight: 500;
-  color: var(--ink);
-  margin-left: 4px;
+  margin-left: 12px;
 }
 .dg .tl {
-  padding-left: 24px;
+  padding: 0 0 0 24px;
 }
-/* the plan's hours, carried across faintly; the unknown times under them aren't on any hour */
 .dg.with-threads .dg-lane {
   align-self: start;
 }
-.dg .tl-day {
-  background: repeating-linear-gradient(var(--line) 0 1px, transparent 1px 56px);
-}
 
-/* ---------- the lane ---------- */
+/* ---------- the list ---------- */
 .tl {
-  position: relative;
   min-width: 0;
 }
-.tl-day {
-  position: relative;
+.tl section + section {
+  margin-top: 24px;
 }
-/* the hour lines stop here, so the only lines beside the bars are the threads' own */
-.tl-gutter {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: var(--bg);
+.tl .open {
+  --state: var(--open);
 }
-.tl-leads {
-  position: absolute;
-  inset: 0 auto auto 0;
-  overflow: visible;
-  pointer-events: none;
+.tl .done {
+  --state: var(--win);
 }
-.tl-leads path {
-  fill: none;
-  stroke: var(--faint);
-  stroke-width: 1;
-  shape-rendering: crispEdges;
-  transition: stroke 0.15s;
-}
-.tl-leads path.lit {
-  stroke: var(--ink);
-}
-.tl-bar {
-  position: absolute;
-  width: 4px;
-  background: var(--ink);
-  transition: background 0.15s;
-}
-/* ties a thread's stretches together without claiming the time between them */
-.tl-link {
-  position: absolute;
-  width: 4px;
-  background: linear-gradient(var(--faint) 0 0) center / 1px 100% no-repeat;
-}
-.tl-link.lit {
-  background-image: linear-gradient(var(--ink) 0 0);
-}
-/* dimmed by colour, not opacity: see-through words would let the hour lines run through them */
-.tl-link.dim {
-  opacity: 0.4;
-}
-.tl-bar.dim {
-  background: var(--faint);
-}
-.tl-label.dim .tl-t {
+.tl h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--mute);
 }
-.tl-label {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: stretch;
-  padding: 2px 0 0;
-  min-width: 0;
+.tl-row {
+  display: grid;
+  grid-template-columns: 3px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+  width: 100%;
+  height: 36px;
+  padding-right: 8px;
+  border-top: 1px solid var(--line);
   text-align: left;
 }
-.tl-t,
-.tl-when {
+.tl-row:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.tl-row::before {
+  content: "";
+  height: 16px;
+  background: var(--state);
+}
+.tl-row[aria-pressed="true"] {
+  background: var(--fill);
+}
+@media (hover: hover) {
+  .tl-row:hover {
+    background: var(--fill);
+  }
+}
+.tl-t {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-/* the hour lines stop behind the words */
-.tl-t,
-.tl-when {
-  align-self: flex-start;
-  max-width: 100%;
-  padding-right: 8px;
-  background: var(--bg);
-}
-.tl-t {
-  transition: color 0.15s;
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
 }
 .tl-when {
   font-size: 12px;
-  line-height: 17px;
   color: var(--mute);
-}
-.tl-label[aria-pressed="true"] .tl-t {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-.tl-unknown {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--line);
-}
-.tl-unknown .tl-label {
-  width: 100%;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- one thread in full ---------- */
@@ -184,6 +141,15 @@
 .ins-h h3.td-title {
   line-height: 1.35;
   text-wrap: balance;
+}
+
+.td .done,
+.dg-heads .done {
+  color: var(--winink);
+}
+.td .open,
+.dg-heads .open {
+  color: var(--openink);
 }
 
 /* ---------- moving between days ---------- */
@@ -240,16 +206,11 @@
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
-.mt-threads .tl {
-  position: absolute;
-  inset: 0 0 auto 60px;
+.mt-threads {
+  margin-top: 12px;
 }
-/* the phone's hour lines start a little left of the bars */
-.mt-threads .tl-gutter {
-  box-shadow: -8px 0 0 var(--bg);
-}
-.mt-threads .mt-hour i {
-  opacity: 0.6;
+.mt-threads .tl-row {
+  height: 44px;
 }
 
 @media (max-width: 1240px) {
@@ -267,12 +228,5 @@
   /* the panel sits above the grid here, so it only shows when something is open */
   .sched-side:has(.ins-hints:last-child) {
     display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tl-bar,
-  .tl-t,
-  .tl-leads path {
-    transition: none;
   }
 }

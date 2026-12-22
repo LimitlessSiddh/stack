@@ -4,7 +4,7 @@ import { planClock, type DayThread, type PlanBlock, type PlanItem, type Span } f
 import { BlockIcon, KIND_NAME, Priority, inDay, planRange } from "../plan-ui.js";
 import { clickSpan, hourLines, lengthLabel, minuteAt, nudgeSpan, pxAt, sameSpan } from "./grid-math.js";
 import { useGridDrag } from "./useGridDrag.js";
-import { ThreadLane } from "./ThreadLane.js";
+import { ThreadList } from "./ThreadList.js";
 import type { Selection } from "./useSchedule.js";
 
 /** pixels per hour on the desktop grid: 9 AM to 2 AM is 952 px */
@@ -102,13 +102,16 @@ export function DayGrid({
     if (span && !sameSpan(span, b)) onMove(id, span);
   };
 
+  const still = threads.filter((t) => t.open).length;
   return (
     <div className={`dg${threads.length ? " with-threads" : ""}`} style={{ minHeight: y(lines.at(-1)!) + 1 }}>
       {threads.length ? (
         <div className="dg-heads">
           <span>Planned</span>
           <span>
-            Threads finished <b>{threads.length}</b>
+            Threads
+            {threads.length > still ? <b className="done">{threads.length - still} finished</b> : null}
+            {still ? <b className="open">{still} open</b> : null}
           </span>
         </div>
       ) : null}
@@ -283,9 +286,7 @@ export function DayGrid({
           </div>
         ) : null}
       </div>
-      {threads.length ? (
-        <ThreadLane threads={threads} hourPx={DESK_HOUR} picked={thread} onPick={onThread} />
-      ) : null}
+      {threads.length ? <ThreadList threads={threads} picked={thread} onPick={onThread} /> : null}
     </div>
   );
 }
