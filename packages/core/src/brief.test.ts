@@ -14,6 +14,7 @@ const log = (date: string, entries: Entry[], rest: string | null = null): DayLog
   entries,
   diary: "",
   rest,
+  workoutOff: null,
   editedAt: null,
   summary: null,
   summaryAt: null,

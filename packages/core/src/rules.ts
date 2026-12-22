@@ -56,17 +56,18 @@ export function totals(entries: Entry[]): Totals {
   return { exMinutes, workHours: Math.round(workHours * 100) / 100, gratCount };
 }
 
-export function hits(entries: Entry[]): PillarHits {
+/** @param workoutOff a rest credit covers the day's workout, so that pillar counts as done */
+export function hits(entries: Entry[], workoutOff = false): PillarHits {
   const t = totals(entries);
   return {
-    ex: t.exMinutes >= RULES.exerciseMinutes,
+    ex: workoutOff || t.exMinutes >= RULES.exerciseMinutes,
     work: t.workHours >= RULES.workHours,
     grat: t.gratCount >= RULES.gratitudeCount,
   };
 }
 
-export function isWon(entries: Entry[]): boolean {
-  const h = hits(entries);
+export function isWon(entries: Entry[], workoutOff = false): boolean {
+  const h = hits(entries, workoutOff);
   return h.ex && h.work && h.grat;
 }
 
@@ -79,16 +80,17 @@ export function dayResult(key: string, log: DayLog | undefined, start: string, t
   if (key > today) return "future";
   if (key < start && !log) return "before";
   if (log?.rest) return "rest";
-  const won = !!log && isWon(log.entries);
+  const won = !!log && isWon(log.entries, !!log.workoutOff);
   if (key === today) return won ? "won" : "live";
   if (won) return "won";
   return !log || (log.entries.length === 0 && !log.diary.trim()) ? "nolog" : "lost";
 }
 
-/** Rest days already used in this day's month, not counting the day itself. */
-export function restDaysUsed(logs: Iterable<DayLog>, key: string): number {
+/** Rest credits used in this day's month (a workout off or a full rest day), not counting the day itself. */
+export function restCreditsUsed(logs: Iterable<DayLog>, key: string): number {
   let n = 0;
-  for (const l of logs) if (l.rest && l.date !== key && monthOf(l.date) === monthOf(key)) n++;
+  for (const l of logs)
+    if ((l.rest || l.workoutOff) && l.date !== key && monthOf(l.date) === monthOf(key)) n++;
   return n;
 }
 
@@ -135,11 +137,13 @@ export function validateDay(input: DayInput): string[] {
 }
 
 /** Stable fingerprint of what a summary is written from. */
-export function contentHash(log: Pick<DayLog, "entries" | "diary" | "rest">): string {
+export function contentHash(log: Pick<DayLog, "entries" | "diary" | "rest" | "workoutOff">): string {
   const s = JSON.stringify([
     log.entries.map((e) => [e.pillar, e.label.trim(), e.amount]),
     log.diary.trim(),
     log.rest,
+    // only when set, so summaries written before this existed keep their fingerprint
+    ...(log.workoutOff ? [log.workoutOff] : []),
   ]);
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) {

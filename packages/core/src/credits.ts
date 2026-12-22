@@ -1,19 +1,21 @@
 /**
- * Rest credits and streak insurance: the month's 2 rest days, shown as credits you cash in.
- * A cashed credit makes today a rest day: no win, no loss, the streak is safe. Pure functions; the
- * result of a day still comes from rules.ts.
+ * Rest credits and streak insurance: 2 credits a month, cashed in on Overview.
+ * A cashed credit takes today's workout off. Work and gratitude still decide the day, so it can be won
+ * or lost. A full rest day (sick, travel) uses a credit too. Pure functions; the result of a day still
+ * comes from rules.ts.
  */
 import { addDays, monthOf } from "./dates.js";
 import type { Stats } from "./stats.js";
-import type { DayResult } from "./types.js";
-import { RULES } from "./rules.js";
+import type { DayLog, DayResult } from "./types.js";
+import { RULES, hits } from "./rules.js";
 
 /**
  * What today means for the streak.
- * won: today is in the bag. rest: a credit was cashed today. insured: on the line, a credit can save it.
+ * won: today is in the bag. rest: a full rest day. off: a credit covers today's workout.
+ * insured: on the line, a credit can cover the workout.
  * exposed: on the line, no credits left. none: no streak to protect yet.
  */
-export type Cover = "won" | "rest" | "insured" | "exposed" | "none";
+export type Cover = "won" | "rest" | "off" | "insured" | "exposed" | "none";
 
 export interface StreakInsurance {
   streak: number;
@@ -23,23 +25,36 @@ export interface StreakInsurance {
   /** first day of next month, when credits refill */
   refill: string;
   cover: Cover;
-  /** today can take a credit: not won, not already a rest day, credits left */
+  /** today's workout is off (a cashed credit) */
+  workoutOff: boolean;
+  /** today's workout is really done, so a credit would be wasted */
+  workoutDone: boolean;
+  /** today can take a credit: still open, workout not done or already off, credits left */
   canCash: boolean;
 }
 
-/** @param restLeft credits left not counting today (restDaysUsed leaves today out) */
-export function streakInsurance(stats: Stats, todayResult: DayResult, restLeft: number): StreakInsurance {
-  const left = Math.max(0, restLeft - (todayResult === "rest" ? 1 : 0));
+/** @param restLeft credits left not counting today (restCreditsUsed leaves today out) */
+export function streakInsurance(
+  stats: Stats,
+  todayResult: DayResult,
+  restLeft: number,
+  log?: Pick<DayLog, "entries" | "workoutOff">,
+): StreakInsurance {
+  const workoutOff = !!log?.workoutOff;
+  const workoutDone = hits(log?.entries ?? []).ex;
+  const left = Math.max(0, restLeft - (todayResult === "rest" || workoutOff ? 1 : 0));
   const cover: Cover =
     todayResult === "won"
       ? "won"
       : todayResult === "rest"
         ? "rest"
-        : stats.streak === 0
-          ? "none"
-          : left > 0
-            ? "insured"
-            : "exposed";
+        : workoutOff
+          ? "off"
+          : stats.streak === 0
+            ? "none"
+            : left > 0
+              ? "insured"
+              : "exposed";
   const next = addDays(`${monthOf(stats.today)}-28`, 4);
   return {
     streak: stats.streak,
@@ -48,6 +63,8 @@ export function streakInsurance(stats: Stats, todayResult: DayResult, restLeft: 
     left,
     refill: `${monthOf(next)}-01`,
     cover,
-    canCash: todayResult === "live" && left > 0,
+    workoutOff,
+    workoutDone,
+    canCash: todayResult === "live" && !workoutOff && !workoutDone && left > 0,
   };
 }

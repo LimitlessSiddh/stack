@@ -58,7 +58,7 @@ describe("last call job", () => {
     const { db, sent, send } = setup();
     setRest(db, "2026-12-03", "Travel", { edited: false });
     await runLastCall(db, { now: at(20, 12), send });
-    expect(sent[0]!.msg.body).toBe("Win it, or take a rest day. 1 left this month.");
+    expect(sent[0]!.msg.body).toBe("Win it. A rest credit can cover the workout. 1 left this month.");
   });
 
   it("a test send doesn't stop the real call that night", async () => {

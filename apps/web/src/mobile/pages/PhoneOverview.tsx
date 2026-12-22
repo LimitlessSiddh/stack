@@ -47,7 +47,8 @@ export function PhoneOverview({ today, onSaved }: PageProps) {
     (date, entries) => {
       if (date !== today) return onSaved("Day won. Your record is updated.");
       const before = qc.getQueryData<Overview>(["overview"])?.stats ?? null;
-      setWon({ date, entries, before });
+      const workoutOff = !!qc.getQueryData<DayOut>(["day", date])?.log?.workoutOff;
+      setWon({ date, entries, before, workoutOff });
     },
     [today, onSaved, qc],
   );
@@ -121,13 +122,16 @@ function TodayCard({
 }) {
   const live = useLiveWork(today);
   const entries: Entry[] = day?.log?.entries ?? [];
-  const h = hits(entries);
+  const workoutOff = !!day?.log?.workoutOff;
+  const h = hits(entries, workoutOff);
   const t = totals(entries);
+  const exOff = workoutOff && t.exMinutes < RULES.exerciseMinutes;
   const rest = day?.log?.rest ?? null;
   const left = toGo(t, h, live);
   const n = hitCount(h);
 
   const value = (p: Pillar) => {
+    if (p === "ex" && exOff) return "Off today";
     if (h[p])
       return p === "ex" ? fmtMinutes(t.exMinutes) : p === "work" ? fmtHours(t.workHours) : gratText(entries);
     if (p === "ex") return t.exMinutes ? `${t.exMinutes} of ${RULES.exerciseMinutes} min` : "Tap to add";
@@ -139,11 +143,13 @@ function TodayCard({
   };
   const goal = (p: Pillar) => (p === "ex" ? RULES.exerciseMinutes : RULES.workHours * 60);
   const pct = (p: Pillar) =>
-    p === "grat"
-      ? h.grat
-        ? 100
-        : 0
-      : Math.min(100, ((p === "ex" ? t.exMinutes : Math.round(t.workHours * 60)) / goal(p)) * 100);
+    p === "ex" && exOff
+      ? 100
+      : p === "grat"
+        ? h.grat
+          ? 100
+          : 0
+        : Math.min(100, ((p === "ex" ? t.exMinutes : Math.round(t.workHours * 60)) / goal(p)) * 100);
 
   return (
     <section className="mo-card mo-today" aria-label="Today">

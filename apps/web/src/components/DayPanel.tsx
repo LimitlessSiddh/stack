@@ -172,10 +172,11 @@ function View({
   ideas: ReactNode;
 }) {
   const log = day.log;
-  const h = hits(log?.entries ?? []);
+  const h = hits(log?.entries ?? [], !!log?.workoutOff);
   const t = totals(log?.entries ?? []);
   const bullets =
     log?.summary ?? (log ? factBullets(log) : ["Nothing was logged, so this day counts as a loss."]);
+  const exOff = !!log?.workoutOff && t.exMinutes < RULES.exerciseMinutes;
   const by = (p: Pillar) => (log?.entries ?? []).filter((e) => e.pillar === p);
   return (
     <>
@@ -197,10 +198,11 @@ function View({
         <>
           <Row
             p="ex"
-            title={`Exercise · ${fmtMinutes(t.exMinutes)}`}
-            detail={by("ex")
-              .map((e) => `${e.label} ${fmtMinutes(e.amount)}`)
-              .join(" · ")}
+            title={exOff ? "Exercise · Off" : `Exercise · ${fmtMinutes(t.exMinutes)}`}
+            detail={[
+              ...by("ex").map((e) => `${e.label} ${fmtMinutes(e.amount)}`),
+              ...(exOff ? [`Rest credit, ${log.workoutOff}`] : []),
+            ].join(" · ")}
             ok={h.ex}
           />
           <Row
@@ -280,6 +282,11 @@ function Editor({
   const panel = useRef<HTMLDivElement>(null);
   const wasWon = useRef(day.result === "won");
 
+  // cashing in a credit can win the day from outside this panel
+  useEffect(() => {
+    wasWon.current = day.result === "won";
+  }, [day.result]);
+
   const live = useLiveWork(day.date);
   /** After the timer stops: pull the day back in, since the server just added to its Work pillar. */
   const reload = async (msg: string) => {
@@ -332,8 +339,10 @@ function Editor({
   });
 
   const entries = draft.entries;
-  const h = hits(entries);
+  const workoutOff = !!day.log?.workoutOff;
+  const h = hits(entries, workoutOff);
   const t = totals(entries);
+  const exOff = workoutOff && t.exMinutes < RULES.exerciseMinutes;
   const won = h.ex && h.work && h.grat;
   const result: DayResult = rest ? "rest" : won ? "won" : isToday ? "live" : "lost";
 
@@ -406,12 +415,16 @@ function Editor({
     );
 
   const prog: Record<Pillar, string> = {
-    ex: h.ex ? fmtMinutes(t.exMinutes) : `${fmtMinutes(t.exMinutes)} of ${RULES.exerciseMinutes} min`,
+    ex: exOff
+      ? "Off today"
+      : h.ex
+        ? fmtMinutes(t.exMinutes)
+        : `${fmtMinutes(t.exMinutes)} of ${RULES.exerciseMinutes} min`,
     work: h.work ? fmtHours(t.workHours) : `${fmtHours(t.workHours)} of ${RULES.workHours} h`,
     grat: t.gratCount ? `${t.gratCount} logged` : "None yet",
   };
   const pct: Record<Pillar, number> = {
-    ex: t.exMinutes / RULES.exerciseMinutes,
+    ex: exOff ? 1 : t.exMinutes / RULES.exerciseMinutes,
     work: t.workHours / RULES.workHours,
     grat: 0,
   };
@@ -495,7 +508,11 @@ function Editor({
               )}
             </div>
           ) : (
-            <p className="empty">Nothing yet. Tap below to add.</p>
+            <p className="empty">
+              {p === "ex" && exOff
+                ? "A rest credit covers this one. Work and gratitude still count."
+                : "Nothing yet. Tap below to add."}
+            </p>
           )}
           <div className="adds">
             {QUICK[p].map(([label, amount]) => (

@@ -1,6 +1,15 @@
 import { useEffect, useRef } from "react";
 import { ArrowRight, Check } from "lucide-react";
-import { daysBetween, fmtHours, fmtMinutes, totals, type Entry, type Pillar, type Stats } from "@stack/core";
+import {
+  RULES,
+  daysBetween,
+  fmtHours,
+  fmtMinutes,
+  totals,
+  type Entry,
+  type Pillar,
+  type Stats,
+} from "@stack/core";
 import { useOverview } from "../../../api.js";
 import { BigButton, Ico } from "../../phone-ui.js";
 import { NAME, dayText } from "./day-logic.js";
@@ -8,6 +17,8 @@ import { NAME, dayText } from "./day-logic.js";
 export interface WonInfo {
   date: string;
   entries: Entry[];
+  /** a rest credit covered the workout */
+  workoutOff: boolean;
   /** the record just before the save that won the day */
   before: Stats | null;
 }
@@ -30,6 +41,7 @@ export function WonMoment({ won, start, onDone }: { won: WonInfo; start: string;
   }, [onDone]);
 
   const t = totals(won.entries);
+  const exOff = won.workoutOff && t.exMinutes < RULES.exerciseMinutes;
   const grats = won.entries.filter((e) => e.pillar === "grat" && e.label.trim());
   const b = won.before;
   // the fresh record arrives a moment after the save; until then show where it was
@@ -37,7 +49,9 @@ export function WonMoment({ won, start, onDone }: { won: WonInfo; start: string;
   const day = daysBetween(start, won.date).length;
 
   const rows: { p: Pillar; sub: string; val: string }[] = [
-    { p: "ex", sub: names(won.entries, "ex") || "Exercise", val: fmtMinutes(t.exMinutes) },
+    exOff
+      ? { p: "ex", sub: "Rest credit", val: "Off" }
+      : { p: "ex", sub: names(won.entries, "ex") || "Exercise", val: fmtMinutes(t.exMinutes) },
     { p: "work", sub: names(won.entries, "work") || "Work", val: fmtHours(t.workHours) },
     {
       p: "grat",
@@ -60,7 +74,9 @@ export function WonMoment({ won, start, onDone }: { won: WonInfo; start: string;
           {day > 0 && ` · Day ${day}`}
         </p>
         <h1 className="mo-won-big">Won</h1>
-        <p className="mo-won-sub">All three pillars done.</p>
+        <p className="mo-won-sub">
+          {exOff ? "Work and gratitude done, workout off." : "All three pillars done."}
+        </p>
         <div className="mo-won-rule" aria-hidden />
         <ul className="mo-won-list">
           {rows.map((r) => (

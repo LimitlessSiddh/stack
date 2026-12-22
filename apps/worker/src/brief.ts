@@ -6,7 +6,7 @@ import {
   logicalToday,
   monthOf,
   morningBrief,
-  restDaysUsed,
+  restCreditsUsed,
   shieldCall,
   weekendShield,
   type BriefKind,
@@ -50,7 +50,7 @@ export async function runBrief(db: Db, opts: BriefOptions = {}): Promise<string>
   const start = startDate(db, today);
   const views = start <= today ? dayViews(logs, start, today, start, today) : [];
   const month = [...logs.values()].filter((l) => monthOf(l.date) === monthOf(today));
-  const restLeft = Math.max(0, RULES.restDaysPerMonth - restDaysUsed(month, today));
+  const restLeft = Math.max(0, RULES.restDaysPerMonth - restCreditsUsed(month, today));
   const msg =
     kind === "morning"
       ? morningBrief({

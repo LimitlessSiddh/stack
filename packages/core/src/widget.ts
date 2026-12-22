@@ -18,6 +18,8 @@ export interface WidgetStatus {
   /** gratitude entries */
   gr: number;
   rest: boolean;
+  /** the workout is off today (a rest credit), so it counts as done */
+  xo: boolean;
   /** all-time record, wins-losses */
   rec: string;
   /** current win streak in days */
@@ -34,6 +36,7 @@ const emptyDay = (date: string): DayLog => ({
   entries: [],
   diary: "",
   rest: null,
+  workoutOff: null,
   editedAt: null,
   summary: null,
   summaryAt: null,
@@ -65,6 +68,7 @@ export function widgetStatus(
     wh: Math.round(t.workHours * 10) / 10,
     gr: t.gratCount,
     rest: !!log?.rest,
+    xo: !!log?.workoutOff,
     rec: `${stats.wins}-${stats.losses}`,
     streak: stats.streak,
     wk: Array.from({ length: 7 }, (_, i) => {

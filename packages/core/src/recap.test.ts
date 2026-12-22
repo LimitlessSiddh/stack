@@ -13,6 +13,7 @@ const facts = (over: Partial<RecapFacts> = {}): RecapFacts => ({
         entries: [{ pillar: "work", label: "Tutoring", amount: 4 }],
         diary: "felt good today",
         rest: null,
+        workoutOff: null,
         editedAt: null,
         summary: ["You won the day."],
         summaryAt: null,

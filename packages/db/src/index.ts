@@ -109,6 +109,7 @@ export function loadDays(db: Db, from?: string, to?: string): Map<string, DayLog
       entries: [],
       diary: r.diary,
       rest: r.rest,
+      workoutOff: r.workoutOff,
       editedAt: r.editedAt,
       summary: parseSummary(r.summary),
       summaryAt: r.summaryAt,
@@ -150,13 +151,26 @@ export function saveDay(
   });
 }
 
+/** Make a day a full rest day, or undo it. It replaces a workout off, so a day never holds both. */
 export function setRest(db: Db, date: string, reason: string | null, opts: { edited: boolean }): void {
   const now = nowIso();
   db.insert(schema.days)
     .values({ date, rest: reason, updatedAt: now, editedAt: opts.edited ? now : null })
     .onConflictDoUpdate({
       target: schema.days.date,
-      set: { rest: reason, updatedAt: now, ...(opts.edited ? { editedAt: now } : {}) },
+      set: { rest: reason, workoutOff: null, updatedAt: now, ...(opts.edited ? { editedAt: now } : {}) },
+    })
+    .run();
+}
+
+/** Take a day's workout off with a rest credit, or undo it. */
+export function setWorkoutOff(db: Db, date: string, reason: string | null, opts: { edited: boolean }): void {
+  const now = nowIso();
+  db.insert(schema.days)
+    .values({ date, workoutOff: reason, updatedAt: now, editedAt: opts.edited ? now : null })
+    .onConflictDoUpdate({
+      target: schema.days.date,
+      set: { workoutOff: reason, updatedAt: now, ...(opts.edited ? { editedAt: now } : {}) },
     })
     .run();
 }

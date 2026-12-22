@@ -145,7 +145,7 @@ function DesktopApp() {
   const selected = picked && picked <= today ? picked : today;
   const month = pickedMonth ?? new Date(dateOf(today).getFullYear(), dateOf(today).getMonth(), 1);
 
-  const h = hits(todayDay?.log?.entries ?? []);
+  const h = hits(todayDay?.log?.entries ?? [], !!todayDay?.log?.workoutOff);
   const n = [h.ex, h.work, h.grat].filter(Boolean).length;
   const r = todayDay?.result;
   const goToday = () => {

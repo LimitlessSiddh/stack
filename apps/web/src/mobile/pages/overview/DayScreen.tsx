@@ -162,8 +162,9 @@ const fmtAmount = (e: Entry) =>
 function Locked({ day, reports, onEdit }: { day: DayOut; reports: Report[]; onEdit: () => void }) {
   const log = day.log;
   const entries = log?.entries ?? [];
-  const h = hits(entries);
+  const h = hits(entries, !!log?.workoutOff);
   const t = totals(entries);
+  const exOff = !!log?.workoutOff && t.exMinutes < RULES.exerciseMinutes;
   const lock = locksAt(day.date);
   const edited = log?.editedAt ? new Date(log.editedAt) : null;
   const big = day.result === "won" ? "Won" : day.result === "rest" ? "Rest day" : "Lost";
@@ -187,7 +188,7 @@ function Locked({ day, reports, onEdit }: { day: DayOut; reports: Report[]; onEd
           <div className="mo-missline">
             <p>
               {day.result === "won" ? (
-                <b>All three pillars done.</b>
+                <b>{exOff ? "Work and gratitude done, workout off." : "All three pillars done."}</b>
               ) : (
                 <>
                   <b>Missing:</b> {list(miss)}
@@ -204,7 +205,9 @@ function Locked({ day, reports, onEdit }: { day: DayOut; reports: Report[]; onEd
               const mine = entries.filter((e) => e.pillar === p && (p !== "grat" || e.label.trim()));
               const val = h[p]
                 ? p === "ex"
-                  ? fmtMinutes(t.exMinutes)
+                  ? exOff
+                    ? "Off"
+                    : fmtMinutes(t.exMinutes)
                   : p === "work"
                     ? fmtHours(t.workHours)
                     : "Done"
@@ -233,7 +236,9 @@ function Locked({ day, reports, onEdit }: { day: DayOut; reports: Report[]; onEd
                       ))
                     ) : (
                       <li>
-                        <span>Nothing logged</span>
+                        <span>
+                          {p === "ex" && exOff ? `Rest credit, ${log.workoutOff}` : "Nothing logged"}
+                        </span>
                       </li>
                     )}
                   </ul>
@@ -321,7 +326,7 @@ function Editor({
   };
 
   const entries = ed.entries;
-  const h = hits(entries);
+  const h = hits(entries, ed.workoutOff);
   const t = totals(entries);
   const left = toGo(t, h, isToday ? live : 0);
 
@@ -483,11 +488,12 @@ function PillarBlock({
   onAdd: (label?: string) => void;
 }) {
   const entries = ed.entries;
-  const h = hits(entries);
+  const h = hits(entries, ed.workoutOff);
   const t = totals(entries);
   const goal = p === "ex" ? RULES.exerciseMinutes : RULES.workHours * 60;
   const done = p === "ex" ? t.exMinutes : Math.round(t.workHours * 60);
-  const pct = p === "grat" ? (h.grat ? 100 : 0) : Math.min(100, (done / goal) * 100);
+  const off = p === "ex" && ed.workoutOff && t.exMinutes < RULES.exerciseMinutes;
+  const pct = off ? 100 : p === "grat" ? (h.grat ? 100 : 0) : Math.min(100, (done / goal) * 100);
   const livePct = Math.min(100 - pct, (live / goal) * 100);
   const rows = entries.map((e, i) => ({ e, i })).filter(({ e }) => e.pillar === p);
   const timerRow = p === "work" && isToday ? <TimerRow ed={ed} /> : null;
@@ -501,7 +507,9 @@ function PillarBlock({
           <span className="mo-hit m-num">
             <Ico I={Check} size={17} />
             {p === "ex"
-              ? fmtMinutes(t.exMinutes)
+              ? off
+                ? "Off today"
+                : fmtMinutes(t.exMinutes)
               : p === "work"
                 ? fmtHours(t.workHours)
                 : `${t.gratCount} logged`}

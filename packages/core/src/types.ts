@@ -19,6 +19,8 @@ export interface DayLog {
   diary: string;
   /** A rest day (sick, travel): not a win, not a loss, the streak is safe. */
   rest: string | null;
+  /** The workout is off for the day (a cashed rest credit), and why. Work and gratitude still decide it. */
+  workoutOff: string | null;
   /** Set when a day is changed after it locked (4 AM the next morning). */
   editedAt: string | null;
   /** Claude's bullet summary, written at night. */
