@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { ArrowRight, Check, ChevronDown, Moon, Share } from "lucide-react";
 import type { JourneyWeek, OpenItem } from "@stack/core";
+import type { JourneyOut } from "../../../api.js";
+import { JourneyHealth } from "../../../components/JourneyHealth.js";
 import { Ico, NavBar } from "../../phone-ui.js";
 import { hrs, shortRange } from "./helpers.js";
 import { Objective, Pips, Record } from "./parts.js";
@@ -56,16 +58,23 @@ function shareText(w: JourneyWeek): string {
 /** A week pushed in from the list: the record, the days, and the Sunday recap. */
 export function WeekDetail({
   w,
+  health,
   onBack,
   busy,
   tick,
 }: {
   w: JourneyWeek;
+  health: JourneyOut["health"];
   onBack: () => void;
   busy: ReadonlySet<number>;
   tick: (o: OpenItem) => void;
 }) {
   const r = w.recap;
+  const body = (
+    <div className="mj-health">
+      <JourneyHealth week={w.week} health={health} />
+    </div>
+  );
   const canShare = !!r && typeof navigator !== "undefined" && "share" in navigator;
   const done: OpenItem[] = (w.report?.open ?? [])
     .filter((i) => i.done)
@@ -106,12 +115,15 @@ export function WeekDetail({
       <Pips days={w.days} big />
 
       {!r ? (
-        <p className="mj-note">
-          <Ico I={Moon} size={17} />
-          {w.current
-            ? "Recap lands after Sunday. It writes itself from your days and your Claude work."
-            : "Recap writes on the next nightly run. The record above already counts."}
-        </p>
+        <>
+          <p className="mj-note">
+            <Ico I={Moon} size={17} />
+            {w.current
+              ? "Recap lands after Sunday. It writes itself from your days and your Claude work."
+              : "Recap writes on the next nightly run. The record above already counts."}
+          </p>
+          {body}
+        </>
       ) : (
         <>
           <div className="mj-folds">
@@ -163,6 +175,7 @@ export function WeekDetail({
               </ul>
             </section>
           )}
+          {body}
         </>
       )}
 

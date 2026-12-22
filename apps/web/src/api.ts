@@ -11,7 +11,9 @@ import type {
   Idea,
   IdeaPatch,
   IdeaTag,
+  HealthWeek,
   JourneyWeek,
+  Unit,
   OpenItem,
   Plan,
   PlanItem,
@@ -406,6 +408,8 @@ export interface JourneyOut {
   /** open items from every week, oldest week first */
   open: OpenItem[];
   shipped: number;
+  /** body, nutrition and focus for each week, newest first, with what they're measured against */
+  health: { weeks: HealthWeek[]; targets: NutritionTargets; unit: Unit };
 }
 
 export const useJourney = () =>

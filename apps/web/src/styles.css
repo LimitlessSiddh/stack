@@ -4490,6 +4490,306 @@ textarea::placeholder {
   flex: none;
   margin-top: 4px;
 }
+/* health under the recap: body and nutrition side by side, focus as one row under them */
+.jh-h {
+  justify-content: space-between;
+}
+.jh-h p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.jh-key {
+  width: 14px;
+  height: 10px;
+  background: var(--win);
+  transform: skewX(-14deg);
+}
+.jh {
+  --jr-line: light-dark(#dcdce0, #2c2c2e);
+}
+.jh :is(h3, p, ul, dl, dd) {
+  margin: 0;
+}
+.jh ul {
+  padding: 0;
+  list-style: none;
+}
+.jh em {
+  font-style: normal;
+}
+.jh .up {
+  color: var(--winink);
+}
+.jh-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  padding-top: 24px;
+}
+.jh article {
+  padding: 18px 20px 20px;
+  background: var(--fill);
+}
+.jh h3 {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.jh-count {
+  font-size: 14px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.jh-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  min-height: 64px;
+}
+article > .jr-row + .jh-hero {
+  margin-top: 12px;
+}
+.jh-hero > p {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 14px;
+  white-space: nowrap;
+}
+.jh-hero strong {
+  font-size: 48px;
+  line-height: 44px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+.jh-hero p > span {
+  display: grid;
+  font-size: 14px;
+  line-height: 20px;
+}
+.jh-hero em {
+  color: var(--mute);
+}
+.jh-hero em.up {
+  color: var(--winink);
+}
+/* columns: weeks beside a big number, days along the bottom */
+.jh-cols {
+  display: flex;
+  gap: 6px;
+}
+.jh-day {
+  flex: 1;
+  gap: 8px;
+}
+.jh-focus .jh-day {
+  flex: 0 1 280px;
+}
+.jh-col {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  width: 24px;
+}
+.jh-day .jh-col {
+  flex: 1;
+  width: auto;
+}
+.jh-bar {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 40px;
+}
+.jh-bar i {
+  width: 100%;
+  min-height: 2px;
+  background: var(--faint);
+}
+.jh-bar i.now {
+  background: var(--ink);
+}
+.jh-bar i.win {
+  background: var(--win);
+}
+.jh-bar i.loss {
+  background: var(--loss);
+}
+/* the line to reach, joined across the gaps */
+.jh-bar u {
+  position: absolute;
+  left: 0;
+  right: -8px;
+  height: 1px;
+  background: var(--mute);
+  opacity: 0.6;
+}
+.jh-col:last-child u {
+  right: 0;
+}
+.jh-col small {
+  font:
+    400 11px/12px "Geist Mono",
+    ui-monospace,
+    monospace;
+  text-align: center;
+  color: var(--mute);
+}
+.jh-col small.now {
+  color: var(--ink);
+}
+.jh-tip {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  display: grid;
+  padding: 8px 12px;
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--faint);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--mute);
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.jh-tip b {
+  font-weight: 500;
+  color: var(--ink);
+}
+/* the last columns sit near the card's edge, so their card opens inward */
+.jh-col:nth-last-child(-n + 2) .jh-tip {
+  left: auto;
+  right: 0;
+  transform: translateY(4px);
+}
+@media (hover: hover) {
+  .jh-col:hover .jh-tip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
+  .jh-col:nth-last-child(-n + 2):hover .jh-tip {
+    transform: none;
+  }
+}
+@media (max-width: 500px) {
+  .jh-week .jh-col:nth-last-child(n + 4) {
+    display: none;
+  }
+  .jh-hero strong {
+    font-size: 40px;
+    line-height: 40px;
+  }
+}
+/* five rows on both cards, one line each, on the same rhythm */
+.jh article > ul {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--jr-line);
+}
+.jh li {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 44px var(--note, 54px);
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.jh-body {
+  --note: 20px;
+}
+.jh li b {
+  font-weight: 500;
+  text-align: right;
+}
+.jh li em {
+  margin-left: -6px;
+  color: var(--mute);
+}
+.jh li em.up {
+  color: var(--winink);
+}
+.jh-meter {
+  display: flex;
+  gap: 3px;
+}
+.jh-meter i {
+  flex: 1;
+  height: 10px;
+  background: var(--fill2);
+  transform: skewX(-14deg);
+}
+.jh-meter i.on {
+  background: var(--ink);
+}
+.jh-meter i.up {
+  background: var(--win);
+  animation: jh-gain 0.45s 0.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes jh-gain {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.jh .jh-foot {
+  display: flex;
+  gap: 20px;
+  min-height: 80px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--jr-line);
+}
+.jh-foot > div:not(.jh-cols) {
+  flex: 1;
+}
+.jh-foot :is(dt, dd) {
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.jh-foot :is(dt, dd + dd) {
+  color: var(--mute);
+}
+.jh-foot dt + dd {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 500;
+}
+/* nothing logged: the card keeps its shape and goes quiet */
+.jh .jh-none li,
+.jh .jh-none li b {
+  font-weight: 400;
+  color: var(--mute);
+}
+.jh .jh-none li em {
+  visibility: hidden;
+}
+.jh .jh-focus {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 64px;
+  padding-block: 18px;
+}
 .jr-ship-h {
   justify-content: space-between;
   gap: 24px;
@@ -4686,6 +4986,9 @@ textarea::placeholder {
   .jr-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .jh-week .jh-col:nth-last-child(n + 6) {
+    display: none;
+  }
   .jr-cards > :last-child:nth-child(n) {
     grid-column: auto;
   }
@@ -4699,6 +5002,13 @@ textarea::placeholder {
   }
   .jr-next {
     grid-column: 1 / -1;
+  }
+  .jh-grid,
+  .jh .jh-focus {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .jh .jh-focus {
+    gap: 18px;
   }
 }
 @media (max-width: 760px) {
@@ -4734,6 +5044,7 @@ textarea::placeholder {
 }
 @media (prefers-reduced-motion: reduce) {
   .jr-recap,
+  .jh-meter i.up,
   .jr-obj.done .jr-box svg {
     animation: none;
   }

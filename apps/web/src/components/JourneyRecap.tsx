@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { shippedGroups, type WeekRecap } from "@stack/core";
 
-/** The Sunday recap under the top section, edge to edge: good, bad, next week, then a card per project. */
-export function JourneyRecap({ r }: { r: WeekRecap }) {
+/** The Sunday recap under the top section, edge to edge: good, bad, next week, a card per project, then health. */
+export function JourneyRecap({ r, health }: { r: WeekRecap; health: ReactNode }) {
   const { groups, also } = shippedGroups(r);
   return (
     <div className="jr-recap">
@@ -70,6 +71,7 @@ export function JourneyRecap({ r }: { r: WeekRecap }) {
           </div>
         </section>
       )}
+      {health}
     </div>
   );
 }

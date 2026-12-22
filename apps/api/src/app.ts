@@ -13,6 +13,7 @@ import {
   cleanJourney,
   journeyProblem,
   journeyWeeks,
+  healthWeeks,
   openItems,
   shippedCount,
   weekProblem,
@@ -902,12 +903,33 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     const { today, start } = ctx();
     const reports = listJourney(db);
     const recaps = listRecaps(db);
+    const profile = getProfile(db);
+    const targets = getTargets(db);
     return {
       today,
       start,
       weeks: journeyWeeks(loadDays(db), reports, start, today, recaps),
       open: openItems(reports, start),
       shipped: shippedCount(recaps),
+      health: {
+        weeks: healthWeeks(
+          {
+            logs: loadDays(db),
+            workouts: listWorkouts(db),
+            weighIns: listWeighIns(db),
+            profile,
+            meals: listMeals(db),
+            water: listWater(db),
+            targets,
+            sessions: listFocusSessions(db),
+            activities: listFocusActivities(db, { archived: true }),
+          },
+          start,
+          today,
+        ),
+        targets,
+        unit: profile.unit,
+      },
       rules: JOURNEY_RULES,
     };
   };
