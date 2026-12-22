@@ -3,7 +3,7 @@ import { ArrowRight, Check, Moon } from "lucide-react";
 import { weekRange, type DayResult, type JourneyWeek, type OpenItem } from "@stack/core";
 import { ApiError, useJourney, useTickJourneyItem } from "../api.js";
 import { Ico } from "./Ideas.js";
-import { JourneyWork } from "./JourneyWork.js";
+import { JourneyBelow, useDemoLayout } from "./JourneyLayouts.js";
 
 /** 33.5 → "33.5h" */
 const hrs = (h: number) => `${Math.round(h * 10) / 10}h`;
@@ -88,7 +88,7 @@ function Objective({ o, tick }: { o: OpenItem; tick: (o: OpenItem) => void }) {
   );
 }
 
-function Week({ w }: { w: JourneyWeek }) {
+function Week({ w, now }: { w: JourneyWeek; now: boolean }) {
   const r = w.recap;
   return (
     <main className="jr-main">
@@ -119,7 +119,7 @@ function Week({ w }: { w: JourneyWeek }) {
               : "It writes on the next nightly run. The record above is already counted."}
           </p>
         </section>
-      ) : (
+      ) : !now ? null : (
         <div className="jr-sum">
           <div className="jr-gb">
             <section>
@@ -192,6 +192,7 @@ export function JourneyPage({ onSaved }: { onSaved: (msg: string) => void }) {
   const { data, error } = useJourney();
   const tickItem = useTickJourneyItem();
   const [picked, setPicked] = useState<string | null>(null);
+  const v = useDemoLayout();
   if (error) return <p className="err">{(error as Error).message}</p>;
   if (!data) return <div aria-busy />;
   const weeks = data.weeks;
@@ -209,7 +210,7 @@ export function JourneyPage({ onSaved }: { onSaved: (msg: string) => void }) {
       .then(() => onSaved(o.done ? "Back on the list" : "Done. Nice."))
       .catch((e) => onSaved(e instanceof ApiError ? e.message : "Couldn't save. Is the app running?"));
   return (
-    <div className="jr">
+    <div className={`jr${v !== "now" && cur.recap ? " jr-full" : ""}`}>
       <nav className="jr-slots" aria-label="Weeks">
         <div className="jr-row jr-head">
           <span className="jr-lbl">Weeks</span>
@@ -219,8 +220,7 @@ export function JourneyPage({ onSaved }: { onSaved: (msg: string) => void }) {
           <Slot key={w.week} w={w} on={w.week === cur.week} pick={() => setPicked(w.week)} />
         ))}
       </nav>
-      <Week key={cur.week} w={cur} />
-      {cur.recap && <JourneyWork key={`w${cur.week}`} r={cur.recap} />}
+      <Week key={cur.week} w={cur} now={v === "now"} />
       <aside className="jr-side" aria-label="Objectives">
         <div className="jr-row">
           <span className="jr-lbl">Objectives</span>
@@ -253,6 +253,7 @@ export function JourneyPage({ onSaved }: { onSaved: (msg: string) => void }) {
           </>
         )}
       </aside>
+      {v !== "now" && cur.recap && <JourneyBelow v={v} r={cur.recap} />}
     </div>
   );
 }
