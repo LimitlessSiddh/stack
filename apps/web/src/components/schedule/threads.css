@@ -53,6 +53,12 @@
 .tl-day {
   position: relative;
 }
+/* the hour lines stop here, so the only lines beside the bars are the threads' own */
+.tl-gutter {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--bg);
+}
 .tl-leads {
   position: absolute;
   inset: 0 auto auto 0;
@@ -63,6 +69,7 @@
   fill: none;
   stroke: var(--faint);
   stroke-width: 1;
+  shape-rendering: crispEdges;
   transition: stroke 0.15s;
 }
 .tl-leads path.lit {
@@ -98,7 +105,6 @@
   flex-direction: column;
   justify-content: flex-start;
   align-items: stretch;
-  gap: 1px;
   padding: 2px 0 0;
   min-width: 0;
   text-align: left;
@@ -125,7 +131,7 @@
 }
 .tl-when {
   font-size: 12px;
-  line-height: 16px;
+  line-height: 17px;
   color: var(--mute);
 }
 .tl-label[aria-pressed="true"] .tl-t {
@@ -237,6 +243,10 @@
 .mt-threads .tl {
   position: absolute;
   inset: 0 0 auto 60px;
+}
+/* the phone's hour lines start a little left of the bars */
+.mt-threads .tl-gutter {
+  box-shadow: -8px 0 0 var(--bg);
 }
 .mt-threads .mt-hour i {
   opacity: 0.6;

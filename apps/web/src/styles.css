@@ -3404,27 +3404,14 @@ textarea::placeholder {
   color: var(--mute);
   margin: 6px 0 0;
 }
-/* the band: same cell rhythm as the record row on the Overview page */
+/* the band: your top 3 over the three pillars, one line each, so the schedule starts high on the page */
 .plan-band {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
   border-block: 1px solid var(--line);
 }
-.plan-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 24px 28px;
-  border-left: 1px solid var(--line);
+.plan-band > .d2 {
+  margin: 0;
+  padding: 12px 0;
 }
-.plan-cell:first-child {
-  border-left: 0;
-  padding-left: 0;
-}
-.plan-cell:last-child {
-  padding-right: 0;
-}
-.plan-cell h2,
 .sched-h h2,
 .plan-empty h2 {
   margin: 0;
@@ -3432,20 +3419,40 @@ textarea::placeholder {
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-.top3 {
+.top3,
+.pcheck {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.top3 + .pcheck,
+.d2 + .pcheck {
   border-top: 1px solid var(--line);
+}
+.top3 > *,
+.pcheck > * {
+  padding: 0 24px;
+  border-left: 1px solid var(--line);
+}
+.top3 > :first-child,
+.pcheck > :first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.top3 > :nth-child(3),
+.pcheck > :last-child {
+  padding-right: 0;
 }
 .top3 button {
   width: 100%;
+  padding: 0;
+  height: 44px;
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
   text-align: left;
   font-weight: 500;
 }
@@ -3481,16 +3488,12 @@ textarea::placeholder {
   height: 22px;
   font-size: 12px;
 }
-.pcheck {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
 .pc-row {
+  height: 40px;
   display: grid;
-  grid-template-columns: 18px 84px minmax(0, 1fr) 76px;
+  grid-template-columns: 22px auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   font-size: 14px;
 }
 .pc-row > svg {
@@ -3519,64 +3522,41 @@ textarea::placeholder {
   text-align: right;
   font-size: 13px;
 }
-.verdict {
-  margin: 2px 0 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--mute);
-}
 .verdict.win {
   color: var(--win);
 }
-.verdict .pip.on {
-  background: var(--win);
-  border-color: var(--win);
+.plan-sent {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 16px;
+  color: var(--ink);
+  padding: 0;
+  font-weight: 500;
+  vertical-align: baseline;
+}
+.plan-sent[aria-expanded="true"] svg {
+  rotate: 180deg;
 }
 .dump {
   margin: 0;
-  padding: 16px 18px;
-  border-radius: 14px;
-  background: var(--fill);
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
   font-size: 14px;
   line-height: 1.6;
   color: var(--mute);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.dump .clamp {
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.plan-note .lnk {
-  margin-left: auto;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink);
-}
-.plan-note .lnk:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.plan-note {
-  margin: auto 0 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--mute);
-}
 .plan-empty {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 20px;
-  border-radius: 14px;
+  align-items: baseline;
+  gap: 16px;
+  padding: 12px 16px;
   border: 1px dashed var(--faint);
+}
+.plan-empty h2 {
+  white-space: nowrap;
 }
 .plan-empty p {
   margin: 0;
@@ -3761,17 +3741,13 @@ textarea::placeholder {
   transform: translateX(-100%);
 }
 @media (max-width: 1100px) {
-  .plan-band {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  .top3 > *,
+  .pcheck > * {
+    padding: 0 14px;
   }
-  .plan-cell:nth-child(2) {
-    padding-right: 0;
-  }
-  .plan-cell:nth-child(3) {
-    grid-column: 1 / -1;
-    border-left: 0;
-    border-top: 1px solid var(--line);
-    padding-left: 0;
+  .top3 button,
+  .pc-row {
+    gap: 8px;
   }
   .nowstrip {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -3816,17 +3792,6 @@ textarea::placeholder {
     flex-direction: column;
     align-items: flex-start;
     gap: 14px;
-  }
-  .plan-band {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .plan-cell,
-  .plan-cell:nth-child(3) {
-    padding: 20px 0;
-    border-left: 0;
-  }
-  .plan-cell + .plan-cell {
-    border-top: 1px solid var(--line);
   }
 }
 @media (max-width: 420px) {

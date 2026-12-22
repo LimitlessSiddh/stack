@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MessageCircle } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import {
   RULES,
   THREAD_RULES,
@@ -48,6 +48,7 @@ export function PlanPage({
 }) {
   // the day picked by hand; null follows today, even past midnight
   const [picked, setPicked] = useState<string | null>(null);
+  const [sentOpen, setSentOpen] = useState(false);
   const [hl, setHl] = useState<PlanItem | null>(null);
   const tomorrow = addDays(today, 1);
   const date = picked ?? today;
@@ -72,6 +73,23 @@ export function PlanPage({
           <p className="d2">
             9 AM to 2 AM ·{" "}
             {plan ? `${t.doneBlocks} of ${t.blocks} done` : over ? "nothing was planned" : "not planned yet"}
+            {plan ? (
+              <>
+                {" · "}
+                <Verdict t={t} />
+              </>
+            ) : null}
+            {plan?.dump ? (
+              <button
+                className="plan-sent"
+                aria-expanded={sentOpen}
+                aria-controls="plan-sent"
+                onClick={() => setSentOpen(!sentOpen)}
+              >
+                What you sent
+                <Ico I={ChevronDown} cls="i s" />
+              </button>
+            ) : null}
           </p>
         </div>
         <DayNav className="day-nav" date={date} today={today} start={start} onChange={setDate}>
@@ -99,38 +117,36 @@ export function PlanPage({
 
       {plan ? (
         <div className="plan-band">
-          <section className="plan-cell">
-            <h2>Top 3</h2>
-            {top.length > 0 ? (
-              <ul className="top3">
-                {top.map((b) => {
-                  const item = items.find((i) => i.id === b.id)!;
-                  return (
-                    <li key={b.id}>
-                      <button
-                        className={b.done ? "done" : ""}
-                        aria-pressed={b.done}
-                        onClick={() => tick(item)}
-                        onMouseEnter={() => setHl(item)}
-                        onMouseLeave={() => setHl(null)}
-                      >
-                        <Priority n={b.priority} />
-                        <span className="tt">{b.title}</span>
-                        <span className="when">{planClock(b.start)}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="d2">No priorities set. Open a block below to pick your top 3.</p>
-            )}
-          </section>
+          {top.length > 0 ? (
+            <ul className="top3" aria-label="Top 3">
+              {top.map((b) => {
+                const item = items.find((i) => i.id === b.id)!;
+                return (
+                  <li key={b.id}>
+                    <button
+                      className={b.done ? "done" : ""}
+                      aria-pressed={b.done}
+                      onClick={() => tick(item)}
+                      onMouseEnter={() => setHl(item)}
+                      onMouseLeave={() => setHl(null)}
+                    >
+                      <Priority n={b.priority} />
+                      <span className="tt">{b.title}</span>
+                      <span className="when">{planClock(b.start)}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : over ? null : (
+            <p className="d2">No priorities set. Open a block below to pick your top 3.</p>
+          )}
           <Pillars t={t} />
-          <section className="plan-cell">
-            <h2>What you sent</h2>
-            <Dump text={plan.dump} over={over} />
-          </section>
+          {sentOpen && plan.dump ? (
+            <p className="dump" id="plan-sent">
+              {plan.dump}
+            </p>
+          ) : null}
         </div>
       ) : over ? null : (
         <section className="plan-empty">
@@ -162,34 +178,28 @@ export function PlanPage({
   );
 }
 
-/** What Siddh sent, four lines until opened. */
-function Dump({ text, over }: { text: string; over: boolean }) {
-  const [open, setOpen] = useState(false);
-  const long = text.length > 180;
+const PILLARS = ["ex", "work", "grat"] as const;
+
+/** Whether the plan covers all three pillars. The log still decides the day. */
+function Verdict({ t }: { t: PlanTotals }) {
+  if (t.coversPillars) return <span className="verdict win">This plan wins the day</span>;
+  const short = {
+    ex: t.exMinutes < RULES.exerciseMinutes,
+    work: t.workMinutes < RULES.workHours * 60,
+    grat: t.gratBlocks < RULES.gratitudeCount,
+  };
+  const names = { ex: "workout", work: "work", grat: "gratitude" };
   return (
-    <>
-      <p className="dump">
-        <span className={open || !long ? "" : "clamp"}>
-          {text || (over ? "Nothing sent." : "Nothing yet.")}
-        </span>
-      </p>
-      <p className="plan-note">
-        {over ? null : (
-          <>
-            <Ico I={MessageCircle} cls="i s" />
-            Edit it below or text Claude.
-          </>
-        )}
-        {long && (
-          <button className="lnk" onClick={() => setOpen(!open)}>
-            {open ? "Show less" : "Show all"}
-          </button>
-        )}
-      </p>
-    </>
+    <span className="verdict">
+      Missing{" "}
+      {PILLARS.filter((k) => short[k])
+        .map((k) => names[k])
+        .join(" and ")}
+    </span>
   );
 }
 
+/** Green is done, grey is still planned. */
 function Pillars({ t }: { t: PlanTotals }) {
   const rows = [
     {
@@ -217,38 +227,25 @@ function Pillars({ t }: { t: PlanTotals }) {
       val: `${t.gratBlocks} / ${RULES.gratitudeCount}`,
     },
   ];
-  const missing = rows.filter((r) => r.plan < r.goal).map((r) => r.name.toLowerCase());
   return (
-    <section className="plan-cell">
-      <h2>Does it win the day?</h2>
-      <div className="pcheck">
-        {rows.map((r) => {
-          const full = Math.max(r.plan, r.goal) || 1;
-          return (
-            <div className="pc-row" key={r.k}>
-              <Ico I={KIND_ICON[r.k]} />
-              <span>{r.name}</span>
-              <span className="pbar">
-                <i className="d" style={{ width: `${(r.done / full) * 100}%` }} />
-                <i
-                  className="p"
-                  style={{ left: `${(r.done / full) * 100}%`, width: `${((r.plan - r.done) / full) * 100}%` }}
-                />
-              </span>
-              <span className="v">{r.val}</span>
-            </div>
-          );
-        })}
-      </div>
-      {t.coversPillars ? (
-        <p className="verdict win">
-          <i className="pip on" />
-          This plan wins the day
-        </p>
-      ) : (
-        <p className="verdict">Missing {missing.join(" and ")}</p>
-      )}
-      <p className="d2">Green is done. Grey is still planned. Your log decides the day.</p>
-    </section>
+    <div className="pcheck" role="group" aria-label="Does it win the day?">
+      {rows.map((r) => {
+        const full = Math.max(r.plan, r.goal) || 1;
+        return (
+          <div className="pc-row" key={r.k}>
+            <Ico I={KIND_ICON[r.k]} />
+            <span>{r.name}</span>
+            <span className="pbar">
+              <i className="d" style={{ width: `${(r.done / full) * 100}%` }} />
+              <i
+                className="p"
+                style={{ left: `${(r.done / full) * 100}%`, width: `${((r.plan - r.done) / full) * 100}%` }}
+              />
+            </span>
+            <span className="v">{r.val}</span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
