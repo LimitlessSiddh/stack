@@ -13,6 +13,7 @@ import { REPO_ROOT } from "@stack/db";
  * - lastcall: 8 PM and 11 PM. Tells your phone what's left to win today (see lastcall.ts).
  * - brief: 9 AM every day (morning brief) and 5 PM Friday (weekend shield). See brief.ts.
  * - widget: every 10 minutes. Keeps the iPhone widget's "what's left to win today" fresh (see widget.ts).
+ * - threads: every 10 minutes. Picks up the finished Claude threads a scheduled Claude task saved (see threads.ts).
  */
 export const LABEL_PREFIX = "com.stack";
 export const NIGHTLY_TIMES: [number, number][] = [
@@ -97,6 +98,13 @@ export function jobSpecs(p: Paths): JobSpec[] {
       interval: 600,
       runAtLoad: true,
       log: join(p.logDir, "widget.log"),
+    },
+    {
+      label: `${LABEL_PREFIX}.threads`,
+      args: [p.node, ...tsx, join(p.repo, "apps/worker/src/cli.ts"), "threads", "--scheduled"],
+      interval: 600,
+      runAtLoad: true,
+      log: join(p.logDir, "threads.log"),
     },
   ];
 }

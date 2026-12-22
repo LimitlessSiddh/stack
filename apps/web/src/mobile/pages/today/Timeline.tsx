@@ -17,9 +17,10 @@ type BlockProps = {
   picked: boolean;
   onPress: (e: React.PointerEvent, b: PlanBlock) => void;
   onPick: (id: number) => void;
+  locked: boolean;
 };
 
-function Block({ b, minute, nowBlock, at, picked, onPress, onPick }: BlockProps) {
+function Block({ b, minute, nowBlock, at, picked, onPress, onPick, locked }: BlockProps) {
   const { top, height, size } = blockBox(at ? { ...b, ...at } : b);
   const style = { top, height };
   const range = dashRange(at?.start ?? b.start, at?.end ?? b.end);
@@ -63,8 +64,8 @@ function Block({ b, minute, nowBlock, at, picked, onPress, onPick }: BlockProps)
     <button
       className={cls}
       style={style}
-      disabled={b.id == null}
-      aria-label={`${b.title}, ${range}${b.done ? ", done" : ""}. Tap to edit, hold to move.`}
+      disabled={b.id == null || locked}
+      aria-label={`${b.title}, ${range}${b.done ? ", done" : ""}.${locked ? "" : " Tap to edit, hold to move."}`}
       onPointerDown={(e) => b.id != null && onPress(e, b as PlanBlock)}
       onClick={(e) => e.detail === 0 && b.id != null && onPick(b.id)}
       onContextMenu={(e) => e.preventDefault()}
@@ -75,6 +76,8 @@ function Block({ b, minute, nowBlock, at, picked, onPress, onPick }: BlockProps)
 }
 
 interface Props {
+  /** a finished day: read only */
+  locked: boolean;
   items: PlanItem[];
   blocks: PlanBlock[];
   /** the plan minute now, or -Infinity on another day */
@@ -95,6 +98,7 @@ interface Props {
  * Tap a block to edit it, hold it to drag it somewhere else, tap open time to add one there.
  */
 export function Timeline({
+  locked,
   items,
   blocks,
   minute,
@@ -138,7 +142,12 @@ export function Timeline({
       aria-label="Schedule"
       style={{ height: y(marks.at(-1)!) + 20 }}
     >
-      <div className="mt-in" ref={grid} onPointerDown={drag.onOpen} onContextMenu={(e) => e.preventDefault()}>
+      <div
+        className="mt-in"
+        ref={grid}
+        onPointerDown={locked ? undefined : drag.onOpen}
+        onContextMenu={(e) => e.preventDefault()}
+      >
         {marks.map((m) => (
           <div className="mt-hour" key={m} style={{ top: y(m) }} aria-hidden>
             <span className="m-num">{planClock(m)}</span>
@@ -159,6 +168,7 @@ export function Timeline({
                 picked={pickedId != null && b.id === pickedId}
                 onPress={drag.onBlock}
                 onPick={onPick}
+                locked={locked}
               />
             </li>
           ))}

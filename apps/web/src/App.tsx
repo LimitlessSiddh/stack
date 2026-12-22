@@ -231,7 +231,7 @@ function DesktopApp() {
           </div>
         </header>
         {page === "today" ? (
-          <PlanPage today={today} onSaved={toast.show} />
+          <PlanPage today={today} start={o?.start ?? today} onSaved={toast.show} />
         ) : page === "journey" ? (
           <JourneyPage onSaved={toast.show} />
         ) : page === "ideas" ? (

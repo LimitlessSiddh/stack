@@ -39,6 +39,7 @@ import {
   withoutBlock,
   type BlockDraft,
   type BlockPatch,
+  type DayThread,
   type PlanBlock,
 } from "@stack/core";
 
@@ -290,6 +291,22 @@ export const usePlan = (date: string) =>
     queryFn: () => call<PlanOut>(`/api/plan/${date}`),
     enabled: !!date,
     // Claude saves plans from outside the page; pick them up without a refresh
+    refetchInterval: 60_000,
+  });
+
+export interface ThreadsOut {
+  date: string;
+  /** when this day was last read from Claude; null when it hasn't been */
+  readAt: string | null;
+  threads: DayThread[];
+}
+/** Claude threads finished on a day. A record only. */
+export const useThreads = (date: string) =>
+  useQuery({
+    queryKey: ["threads", date],
+    queryFn: () => call<ThreadsOut>(`/api/threads/${date}`),
+    enabled: !!date,
+    // the nightly read lands while the page is open
     refetchInterval: 60_000,
   });
 

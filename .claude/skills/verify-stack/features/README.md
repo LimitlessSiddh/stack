@@ -6,6 +6,7 @@ The maintained list of what to prove in Stack and how. Find the feature you chan
 
 - `verify.mjs up` has just run and `verify.mjs doctor` passes.
 - 96 made-up days, a 9 day streak, 16 ideas and four months of workouts. Today has 30 min exercise, 2.5 h work, 1 gratitude.
+- Yesterday has 6 finished threads, the day before was read and had none, and older days were never read.
 - Every journey puts back what it changes, so they can run in any order and more than once. After a FAIL the data may
   be half-changed: run `down`, then `up`, before trusting another result.
 
@@ -18,6 +19,7 @@ The maintained list of what to prove in Stack and how. Find the feature you chan
 
 - [Win the day](./day.md): log work, win, undo
 - [Schedule](./schedule.md): add, move and delete a block
+- [Finished threads](./threads.md): a past day's threads, desktop and phone
 - [Ideas](./ideas.md): capture, search, delete
 - [Health](./health.md): weigh-in and progress chart
 - [Phone app](./phone.md): layout, tabs, add sheet

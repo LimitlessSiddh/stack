@@ -57,11 +57,14 @@ pnpm backup
 pnpm lastcall setup   # print the private ntfy topic to subscribe to on your phone
 pnpm lastcall test    # send today's Last call to your phone now
 pnpm brief test [shield]  # send the morning brief (or the weekend shield) now
+pnpm threads          # pick up finished Claude threads now (the Mac does it every 10 min)
 pnpm widget setup <topic>   # link the iPhone widget (what's left to win today); the Mac then updates it every 10 min
 ```
 
 Last call: at 8 PM and 11 PM, if today isn't won, your phone gets one line saying what's left (free [ntfy](https://ntfy.sh) app, no account). Won days and rest days get nothing.
 
 Morning brief: at 9 AM your phone gets yesterday's result, the record and today's Top 3. Weekend shield: at 5 PM on Friday it gets the weekday vs weekend record, since weekends are where days leak. Same ntfy topic as Last call.
+
+Finished threads: at 12:45 AM a Claude scheduled task saves the threads finished in the last 3 days to the `threads-data` branch (`threads/<project>/<day>.json`: titles and times, no messages). The Mac picks up new files every 10 minutes while it's awake, so a sleeping Mac catches up by itself. Each thread shows on Today beside the plan, on the day it finished. They're a record only: never hours, wins or streaks. The file format is checked in `apps/worker/src/threads.ts`.
 
 Schema changes: edit `packages/db/src/schema.ts`, then `pnpm --filter @stack/db generate`. Never edit generated SQL.

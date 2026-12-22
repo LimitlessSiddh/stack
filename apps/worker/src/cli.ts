@@ -10,6 +10,7 @@ import { writeNudge } from "./nudge.js";
 import { runWidgetPush, setWidgetTopic } from "./widget.js";
 import { writeRecaps } from "./recap.js";
 import { writeSummaries } from "./summary.js";
+import { pullThreads } from "./threads.js";
 
 const [cmd, ...rest] = process.argv.slice(2);
 const scheduled = rest.includes("--scheduled");
@@ -155,6 +156,18 @@ async function main() {
       }
       return;
     }
+    case "threads": {
+      try {
+        const run = await pullThreads(openDb());
+        // every 10 minutes: keep the log to real changes and problems
+        if (!scheduled || run.files || run.problems.length) console.log(`[${stamp()}] threads: ${run.note}`);
+        if (scheduled && run.problems.length)
+          notify("Stack", `Some threads weren't saved: ${run.problems[0]}`);
+      } finally {
+        if (scheduled) trimLog(join(defaultPaths().logDir, "threads.log"));
+      }
+      return;
+    }
     case "schedule": {
       const sub = rest[0] ?? "status";
       if (sub === "install") return console.log(install().join("\n"));
@@ -196,11 +209,17 @@ async function main() {
       );
       const b = lastRun(db, "brief");
       lines.push(b ? `Brief: ${b.startedAt} ${b.ok ? "ok" : "PROBLEM"}: ${b.note ?? ""}` : "Brief: never");
+      const t = lastRun(db, "threads");
+      lines.push(
+        t
+          ? `Threads: ${t.startedAt} ${t.ok ? "ok" : "PROBLEM"}: ${t.note ?? ""}`
+          : "Threads: none picked up yet",
+      );
       return console.log(lines.join("\n"));
     }
     default:
       console.log(
-        "Commands: nightly | summary [YYYY-MM-DD] [--force] | recap [Monday] [--force] | nudge [--force] | backup | lastcall [setup|test] | brief [test [shield]] | widget [setup <topic>] [--force] | schedule [install|remove|restart|status] | health",
+        "Commands: nightly | summary [YYYY-MM-DD] [--force] | recap [Monday] [--force] | nudge [--force] | backup | lastcall [setup|test] | brief [test [shield]] | widget [setup <topic>] [--force] | threads | schedule [install|remove|restart|status] | health",
       );
   }
 }

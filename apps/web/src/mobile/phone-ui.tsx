@@ -100,7 +100,8 @@ export function Segmented<T extends string>({
   label,
 }: {
   options: { id: T; name: ReactNode }[];
-  value: T;
+  /** null when none of them is open */
+  value: T | null;
   onChange: (v: T) => void;
   label: string;
 }) {
@@ -188,6 +189,7 @@ export function Sheet({
   footer,
   children,
   tall,
+  closeText = "Cancel",
 }: {
   open: boolean;
   onClose: () => void;
@@ -197,6 +199,8 @@ export function Sheet({
   children: ReactNode;
   /** full height, for typing */
   tall?: boolean;
+  /** "Close" when there's nothing to cancel */
+  closeText?: string;
 }) {
   const { mounted, shown } = usePresence(open, 300);
   const [drag, setDrag] = useState(0);
@@ -249,7 +253,7 @@ export function Sheet({
           <span className="m-grabber" aria-hidden />
           <div className="m-sheet-bar">
             <button className="m-textbtn" onClick={onClose}>
-              Cancel
+              {closeText}
             </button>
             <div className="m-sheet-title">{title}</div>
             <div className="m-sheet-right">{right}</div>
