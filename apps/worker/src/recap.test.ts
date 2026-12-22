@@ -13,7 +13,7 @@ const REPLY = JSON.stringify({
   bad: "Went 1 and 6.",
   tips: ["Get the workout in early"],
   themes: ["Flow"],
-  shipped: [],
+  shipped: [{ text: "Fixed the Board", project: "Flow" }],
 });
 const SESSION = { project: "stack", days: ["2026-12-08"], minutes: 30, task: "", said: ["hi"], prs: [] };
 
@@ -44,6 +44,8 @@ describe("weekly recap", () => {
     expect(window![1]).toEqual(opts.now); // the week isn't over yet, so up to now
     expect(getRecap(db, "2026-12-07")?.title).toBe("Solid week");
     expect(getRecap(db, "2026-12-07")?.tips).toEqual(["Get the workout in early"]);
+    expect(getRecap(db, "2026-12-07")?.shipped).toEqual(["Fixed the Board"]);
+    expect(getRecap(db, "2026-12-07")?.shippedIn).toEqual(["Flow"]);
 
     // 4:10 AM Monday: nothing changed, nothing to do
     run = await writeRecaps(db, { ...opts, now: new Date(2026, 11, 14, 4, 10) });

@@ -1,0 +1,1 @@
+ALTER TABLE `week_recaps` ADD `shipped_in` text DEFAULT '[]' NOT NULL;

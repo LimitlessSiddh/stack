@@ -4415,7 +4415,20 @@ textarea::placeholder {
 .jr-segs i.on {
   background: var(--ink);
 }
-.jr-sum {
+/* a week with a recap: the top keeps its three columns, the recap below runs edge to edge */
+.jr.full {
+  row-gap: 32px;
+}
+.full .jr-hud {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.jr-recap {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 40px;
+  padding-top: 32px;
+  border-top: 1px solid var(--jr-line);
   animation: jr-rise 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 @keyframes jr-rise {
@@ -4424,54 +4437,31 @@ textarea::placeholder {
     transform: translateY(4px);
   }
 }
-.jr-gb {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 40px;
-  margin-bottom: 40px;
+.jr-recap :is(h3, p, ul) {
+  margin: 0;
 }
-.jr-gb h2 {
+.jr-recap ul {
+  padding: 0;
+  list-style: none;
+}
+/* the text columns and the cards share one grid, so every edge lines up */
+.jr-thirds,
+.jr-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.jr-h {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 12px;
-}
-.jr-gb .jr-summary {
-  margin: 0;
-  font-size: 18px;
-}
-.jr-tips {
-  margin-bottom: 40px;
-  padding: 20px 24px;
-  border-radius: 16px;
-  background: var(--fill);
-}
-.jr-tips h2 {
-  margin: 0 0 12px;
-}
-.jr-tips ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 10px;
-}
-.jr-tips li {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  font-size: 17px;
-  line-height: 1.5;
-}
-.jr-tips li svg {
-  flex: none;
-  position: relative;
-  top: 2px;
+  min-height: 28px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--jr-line);
 }
 .jr-mark {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
 }
 .jr-mark.w {
   background: var(--win);
@@ -4479,66 +4469,112 @@ textarea::placeholder {
 .jr-mark.l {
   background: var(--loss);
 }
-@media (max-width: 720px) {
-  .jr-gb {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-  }
-}
-.jr-summary {
-  margin: 0 0 40px;
-  font-size: 20px;
-  line-height: 1.6;
-  letter-spacing: -0.01em;
-  max-width: 60ch;
+.jr-thirds p {
+  padding-top: 16px;
+  font-size: 16px;
+  line-height: 26px;
   text-wrap: pretty;
 }
-.jr-cols {
+.jr-next ul {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 40px;
-}
-.jr-cols h2 {
-  font-size: 11px;
-}
-.jr-col-h {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--jr-line);
-}
-.jr-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.jr-list li {
-  display: flex;
-  align-items: center;
   gap: 12px;
-  min-height: 48px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--jr-line);
-  font-size: 15px;
+  padding-top: 16px;
+}
+.jr-next li {
+  display: flex;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 24px;
+}
+.jr-next svg {
+  flex: none;
+  margin-top: 4px;
+}
+.jr-ship-h {
+  justify-content: space-between;
+  gap: 24px;
+}
+.jr-ship-h h2 {
+  white-space: nowrap;
+}
+.jr-ship-h p {
+  font-size: 13px;
+  color: var(--mute);
+  text-align: right;
+}
+.jr-cards {
+  padding-top: 24px;
+}
+.jr-cards.pairs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.jr-cards:not(.pairs) > :last-child:nth-child(3n + 1) {
+  grid-column: span 3;
+}
+.jr-cards:not(.pairs) > :last-child:nth-child(3n + 2) {
+  grid-column: span 2;
+}
+.jr-cards article {
+  padding: 18px 20px;
+  background: var(--fill);
+}
+.jr-cards h3 {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.jr-ticks {
+  display: flex;
+  flex: none;
+  gap: 3px;
+}
+.jr-ticks i {
+  width: 14px;
+  height: 10px;
+  background: var(--win);
+  transform: skewX(-14deg);
+}
+/* a card wide enough for it runs its lines in columns */
+.jr-cards ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 6px 24px;
+  padding-top: 12px;
+}
+.jr-cards li {
+  display: flex;
+  gap: 10px;
+  font-size: 14px;
   line-height: 22px;
 }
-.jr-list svg,
-.jr-dot {
+.jr-cards svg {
   flex: none;
   width: 14px;
   height: 14px;
-}
-.jr-dot {
-  display: grid;
-  place-items: center;
-}
-.jr-dot::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 1px;
-  background: var(--mute);
-}
-.jr-list .ok {
+  margin-top: 4px;
   color: var(--win);
+}
+@media (min-width: 761px) {
+  /* three weeks tall, then it scrolls, so the list never pushes the recap down */
+  .full .jr-slots {
+    max-height: 448px;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .full .jr-slots > * {
+    flex: none;
+  }
+  .full .jr-slots :focus-visible {
+    outline-offset: -3px;
+  }
+  .full .jr-slots.more {
+    padding-bottom: 40px;
+    mask-image: linear-gradient(#000 calc(100% - 48px), transparent);
+  }
+  .full .jr-side {
+    align-self: stretch;
+  }
 }
 .jr-empty p {
   margin: 0 0 8px;
@@ -4647,6 +4683,23 @@ textarea::placeholder {
     border-top: 1px solid var(--jr-line);
     padding-top: 20px;
   }
+  .jr-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jr-cards > :last-child:nth-child(n) {
+    grid-column: auto;
+  }
+  .jr-cards > :last-child:nth-child(odd) {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 1000px) {
+  .jr-thirds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jr-next {
+    grid-column: 1 / -1;
+  }
 }
 @media (max-width: 760px) {
   .jr {
@@ -4671,13 +4724,16 @@ textarea::placeholder {
     flex-wrap: wrap;
     gap: 24px;
   }
-  .jr-cols {
+  .jr-thirds,
+  .jr-cards {
     grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
+  }
+  .jr-cards > :last-child:nth-child(n) {
+    grid-column: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .jr-sum,
+  .jr-recap,
   .jr-obj.done .jr-box svg {
     animation: none;
   }

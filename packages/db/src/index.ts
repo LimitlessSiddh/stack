@@ -738,6 +738,7 @@ const recapOut = (r: typeof schema.weekRecaps.$inferSelect): WeekRecap & { hash:
   tips: parseList(r.tips),
   themes: parseList(r.themes),
   shipped: parseList(r.shipped),
+  shippedIn: parseList(r.shippedIn),
   hash: r.hash,
   createdAt: r.createdAt,
   updatedAt: r.updatedAt,
@@ -763,6 +764,7 @@ export function saveRecap(db: Db, week: string, t: RecapText, hash: string): voi
     tips: JSON.stringify(t.tips),
     themes: JSON.stringify(t.themes),
     shipped: JSON.stringify(t.shipped),
+    shippedIn: JSON.stringify(t.shippedIn),
     hash,
     updatedAt,
   };

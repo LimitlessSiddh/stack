@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { ArrowRight, Check, Moon } from "lucide-react";
+import { Check, Moon } from "lucide-react";
 import { weekRange, type DayResult, type JourneyWeek, type OpenItem } from "@stack/core";
 import { ApiError, useJourney, useTickJourneyItem } from "../api.js";
 import { Ico } from "./Ideas.js";
-import { JourneyBelow, useDemoLayout } from "./JourneyLayouts.js";
+import { JourneyRecap } from "./JourneyRecap.js";
 
 /** 33.5 → "33.5h" */
 const hrs = (h: number) => `${Math.round(h * 10) / 10}h`;
@@ -88,7 +88,7 @@ function Objective({ o, tick }: { o: OpenItem; tick: (o: OpenItem) => void }) {
   );
 }
 
-function Week({ w, now }: { w: JourneyWeek; now: boolean }) {
+function Week({ w }: { w: JourneyWeek }) {
   const r = w.recap;
   return (
     <main className="jr-main">
@@ -119,71 +119,7 @@ function Week({ w, now }: { w: JourneyWeek; now: boolean }) {
               : "It writes on the next nightly run. The record above is already counted."}
           </p>
         </section>
-      ) : !now ? null : (
-        <div className="jr-sum">
-          <div className="jr-gb">
-            <section>
-              <h2 className="jr-lbl">
-                <i className="jr-mark w" aria-hidden />
-                What I did good
-              </h2>
-              <p className="jr-summary">{r.good}</p>
-            </section>
-            <section>
-              <h2 className="jr-lbl">
-                <i className="jr-mark l" aria-hidden />
-                What I did bad
-              </h2>
-              <p className="jr-summary">{r.bad}</p>
-            </section>
-          </div>
-          {r.tips.length > 0 && (
-            <section className="jr-tips">
-              <h2 className="jr-lbl">Next week</h2>
-              <ul>
-                {r.tips.map((t) => (
-                  <li key={t}>
-                    <ArrowRight className="i s" strokeWidth={2.2} aria-hidden />
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {(r.themes.length > 0 || r.shipped.length > 0) && (
-            <div className="jr-cols">
-              <section>
-                <div className="jr-row jr-col-h">
-                  <h2 className="jr-lbl">Worked on</h2>
-                  <span className="jr-mono">{r.themes.length}</span>
-                </div>
-                <ul className="jr-list">
-                  {r.themes.map((t) => (
-                    <li key={t}>
-                      <i className="jr-dot" aria-hidden />
-                      {t}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              <section>
-                <div className="jr-row jr-col-h">
-                  <h2 className="jr-lbl">Shipped</h2>
-                  <span className="jr-mono">{r.shipped.length}</span>
-                </div>
-                <ul className="jr-list">
-                  {r.shipped.map((x) => (
-                    <li key={x}>
-                      <Check className="i s ok" strokeWidth={2.2} aria-hidden />
-                      {x}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            </div>
-          )}
-        </div>
-      )}
+      ) : null}
     </main>
   );
 }
@@ -192,7 +128,6 @@ export function JourneyPage({ onSaved }: { onSaved: (msg: string) => void }) {
   const { data, error } = useJourney();
   const tickItem = useTickJourneyItem();
   const [picked, setPicked] = useState<string | null>(null);
-  const v = useDemoLayout();
   if (error) return <p className="err">{(error as Error).message}</p>;
   if (!data) return <div aria-busy />;
   const weeks = data.weeks;
@@ -210,8 +145,8 @@ export function JourneyPage({ onSaved }: { onSaved: (msg: string) => void }) {
       .then(() => onSaved(o.done ? "Back on the list" : "Done. Nice."))
       .catch((e) => onSaved(e instanceof ApiError ? e.message : "Couldn't save. Is the app running?"));
   return (
-    <div className={`jr${v !== "now" && cur.recap ? " jr-full" : ""}`}>
-      <nav className="jr-slots" aria-label="Weeks">
+    <div className={`jr${cur.recap ? " full" : ""}`}>
+      <nav className={`jr-slots${weeks.length > 3 ? " more" : ""}`} aria-label="Weeks">
         <div className="jr-row jr-head">
           <span className="jr-lbl">Weeks</span>
           <span className="jr-lbl">{data.shipped} shipped</span>
@@ -220,7 +155,7 @@ export function JourneyPage({ onSaved }: { onSaved: (msg: string) => void }) {
           <Slot key={w.week} w={w} on={w.week === cur.week} pick={() => setPicked(w.week)} />
         ))}
       </nav>
-      <Week key={cur.week} w={cur} now={v === "now"} />
+      <Week key={cur.week} w={cur} />
       <aside className="jr-side" aria-label="Objectives">
         <div className="jr-row">
           <span className="jr-lbl">Objectives</span>
@@ -253,7 +188,7 @@ export function JourneyPage({ onSaved }: { onSaved: (msg: string) => void }) {
           </>
         )}
       </aside>
-      {v !== "now" && cur.recap && <JourneyBelow v={v} r={cur.recap} />}
+      {cur.recap && <JourneyRecap key={`recap-${cur.week}`} r={cur.recap} />}
     </div>
   );
 }

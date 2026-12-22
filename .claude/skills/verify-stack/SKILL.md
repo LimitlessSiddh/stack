@@ -35,7 +35,7 @@ the code hasn't changed since `up`. `run` does this first and refuses to go on i
 
 ```sh
 node $V run all            # every journey
-node $V run day            # one journey: day, schedule, threads, threads-phone, ideas, health, phone
+node $V run day            # one journey: day, schedule, threads, threads-phone, ideas, health, journey, phone
 node $V look "Health"   # open a page, print its roles and names, save a screenshot
 node $V look --phone       # the same at iPhone 12 Pro Max size
 ```
@@ -66,5 +66,5 @@ up, `VERIFY_RUN=<id>` picks one; otherwise commands use the newest.
 ## What this does not cover
 
 - Nightly summaries, recaps, backups, Last call phone alerts and the iPhone widget (`apps/worker`).
-- Journey and Content. `look` opens them, but no journey drives them yet. The phone journey only opens the Journey tab.
+- Content. `look` opens it, but no journey drives it yet. The phone journey only opens the Journey tab.
 - Safari on a real iPhone. Phone size here is Chrome at 428 x 926, so check Safari-only problems on the phone.
