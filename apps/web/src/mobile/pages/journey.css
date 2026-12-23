@@ -6,13 +6,13 @@
   color: var(--mute);
 }
 .mj-dash {
-  color: var(--faint);
+  color: var(--faintink);
 }
 .mj-w {
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 .mj-l {
-  color: var(--loss);
+  color: light-dark(var(--lossink), var(--loss));
 }
 .mj-empty,
 .mj-hint {
@@ -125,7 +125,7 @@
 }
 .mj-card-go {
   margin: 0 -4px 0 auto;
-  color: var(--faint);
+  color: var(--faintink);
 }
 .mj-card-t {
   display: block;
@@ -239,7 +239,7 @@
   line-height: 20px;
 }
 .mj-ok {
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 .mj-dot {
   width: 6px;

@@ -10,7 +10,7 @@
   margin: 10px 0 0;
   font-size: 15px;
   line-height: 20px;
-  color: var(--loss);
+  color: light-dark(var(--lossink), var(--loss));
 }
 .mh .mh-note {
   margin: 8px 0 0;
@@ -62,7 +62,7 @@
   scroll-margin-top: calc(var(--m-top) + 8px);
 }
 .mh .mh-read .win {
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 
 .mh /* segmented level bars */
@@ -206,7 +206,7 @@
   text-overflow: ellipsis;
 }
 .mh .mh-tile .k.win {
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 .mh .mh-tile b {
   font-size: 40px;
@@ -271,10 +271,10 @@
   font-weight: 500;
 }
 .mh .mh-srow .f.win {
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 .mh .mh-srow .f.loss {
-  color: var(--loss);
+  color: light-dark(var(--lossink), var(--loss));
 }
 .mh .mh-srow > b {
   width: 30px;
@@ -321,7 +321,7 @@
   white-space: nowrap;
 }
 .mh .mh-wcard .h > .m-i {
-  color: var(--faint);
+  color: var(--faintink);
   margin-left: 2px;
 }
 .mh .mh-wcard .rows {
@@ -378,7 +378,7 @@
   padding: 0 8px;
   border-radius: 11px;
   background: var(--winbg);
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
   font-size: 12px;
   line-height: 16px;
   font-weight: 600;
@@ -429,7 +429,7 @@
   color: var(--mute);
 }
 .mh .mh-weigh > .m-i:last-child {
-  color: var(--faint);
+  color: var(--faintink);
 }
 .mh .mh-weigh .t {
   flex: 1;
@@ -493,10 +493,10 @@
   font-size: 13px;
 }
 .mh .mh-facts dd.win {
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 .mh .mh-facts dd.loss {
-  color: var(--loss);
+  color: light-dark(var(--lossink), var(--loss));
 }
 .mh .mh-facts.big {
   margin-top: 12px;
@@ -536,7 +536,7 @@
   stroke-dasharray: 5 4;
 }
 .mh .mh-chart .goaltxt {
-  fill: var(--win);
+  fill: light-dark(var(--winink), var(--win));
   font-size: 11px;
   font-weight: 600;
 }
@@ -684,11 +684,11 @@
   white-space: nowrap;
 }
 .mh .mh-lrow .c.win {
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
   font-weight: 500;
 }
 .mh .mh-lrow .c.loss {
-  color: var(--loss);
+  color: light-dark(var(--lossink), var(--loss));
   font-weight: 500;
 }
 
@@ -753,7 +753,7 @@
   font-size: 22px;
   line-height: 28px;
   font-weight: 400;
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 .mh .mh-exrow {
   padding: 12px 0;
@@ -787,7 +787,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
   font-size: 13px;
   font-weight: 600;
 }
@@ -814,7 +814,7 @@
 }
 .mh .mh-set.pr {
   background: var(--winbg);
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 
 .mh /* ---------- sheets ---------- */
@@ -927,7 +927,7 @@
   min-width: 30px;
 }
 .mh .mh-earn > b.win {
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 .mh .mh-earn .t {
   flex: 1;
@@ -982,7 +982,7 @@
   outline: none;
 }
 .mh .mh-field::placeholder {
-  color: var(--faint);
+  color: var(--faintink);
 }
 .mh .mh-field.row {
   display: flex;
@@ -1039,7 +1039,7 @@
   outline: none;
 }
 .mh .mh-num-v input::placeholder {
-  color: var(--faint);
+  color: var(--faintink);
 }
 .mh .mh-num-v span {
   font-size: 13px;
@@ -1237,7 +1237,7 @@
   height: 27px;
   border-radius: 14px;
   background: #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 6px light-dark(rgba(58, 52, 42, 0.12), rgba(0, 0, 0, 0.2));
   transition: transform 0.25s var(--m-ease);
 }
 .mh .mh-switch:checked {
@@ -1450,7 +1450,7 @@
   white-space: nowrap;
 }
 .mh .mh-sess .x.win {
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
   font-weight: 500;
 }
 .mh .mh-sess .m-iconbtn {

@@ -144,8 +144,16 @@
 .mt-bar {
   height: 8px;
   transform: skewX(-14deg);
-  -webkit-mask: repeating-linear-gradient(90deg, #000 0 var(--seg), transparent var(--seg) calc(var(--seg) + var(--gap)));
-  mask: repeating-linear-gradient(90deg, #000 0 var(--seg), transparent var(--seg) calc(var(--seg) + var(--gap)));
+  -webkit-mask: repeating-linear-gradient(
+    90deg,
+    #000 0 var(--seg),
+    transparent var(--seg) calc(var(--seg) + var(--gap))
+  );
+  mask: repeating-linear-gradient(
+    90deg,
+    #000 0 var(--seg),
+    transparent var(--seg) calc(var(--seg) + var(--gap))
+  );
 }
 
 /* 4. marks ---------------------------------------------------------------- */
@@ -193,11 +201,23 @@
     linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink)),
     linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink));
   background-size:
-    var(--tick) 2px, 2px var(--tick), var(--tick) 2px, 2px var(--tick),
-    var(--tick) 2px, 2px var(--tick), var(--tick) 2px, 2px var(--tick);
+    var(--tick) 2px,
+    2px var(--tick),
+    var(--tick) 2px,
+    2px var(--tick),
+    var(--tick) 2px,
+    2px var(--tick),
+    var(--tick) 2px,
+    2px var(--tick);
   background-position:
-    0 0, 0 0, 100% 0, 100% 0,
-    0 100%, 0 100%, 100% 100%, 100% 100%;
+    0 0,
+    0 0,
+    100% 0,
+    100% 0,
+    0 100%,
+    0 100%,
+    100% 100%,
+    100% 100%;
   background-repeat: no-repeat;
 }
 .day.sel {
@@ -230,4 +250,100 @@
   box-shadow:
     inset 0 0 0 1px var(--line),
     0 -2px 0 var(--bg);
+}
+
+/* 6. light mode: quiet text stays readable --------------------------------
+   Dark mode dims with opacity. On paper that drops text under the 4.5:1 AA line, so light mode
+   dims with colour instead: the text stays at --mute, only the marks around it fade. */
+:root[data-theme="light"] {
+  ::placeholder {
+    color: var(--mute);
+    opacity: 1;
+  }
+  .chip:not(.on) .c,
+  .m-chip:not(.on) .mi-c,
+  .m-seg button:not(.on) .mi-c {
+    opacity: 1;
+    color: var(--mute);
+  }
+  .chip.on .c,
+  .mi-c {
+    opacity: 0.85;
+  }
+
+  /* calendar: days outside the month are paler tiles, not see-through ones */
+  .day.out {
+    opacity: 1;
+  }
+  .day.out.won {
+    background-color: color-mix(in srgb, var(--winbg) 40%, var(--bg));
+  }
+  .day.out.lost {
+    background-color: color-mix(in srgb, var(--lossbg) 40%, var(--bg));
+  }
+  .day.out.future {
+    box-shadow: none;
+  }
+  .day.out .n {
+    color: var(--mute);
+  }
+  .day.out .dots {
+    opacity: 0.45;
+  }
+
+  .jr-slot.miss:not(.on) {
+    opacity: 1;
+  }
+  .jr-slot.miss:not(.on) .jr-slot-l {
+    color: var(--mute);
+  }
+  .jr-slot.miss:not(.on) .jr-pips {
+    opacity: 0.6;
+  }
+  .srow.off {
+    opacity: 1;
+    color: var(--mute);
+  }
+  .srow.off .sbar,
+  .srow.off .meter {
+    opacity: 0.4;
+  }
+
+  .hsw kbd {
+    opacity: 1;
+  }
+
+  /* tags: the word is a shade darker than its colour mark */
+  .tagl[class*="tc-"],
+  .chip[class*="tc-"].on,
+  .sticky:not(.pin) .st {
+    color: color-mix(in srgb, var(--c) 82%, #000) !important;
+  }
+  .chip[class*="tc-"].on .c {
+    opacity: 1;
+    color: inherit;
+  }
+
+  /* posted notes sink into the board */
+  .sticky.s-posted:not(.dim) {
+    opacity: 1;
+  }
+  .sticky.s-posted:not(.pin) {
+    background: color-mix(in srgb, var(--paper) 45%, var(--board));
+  }
+  .sticky.s-posted:not(.pin) h4 {
+    color: var(--mute);
+  }
+  /* a pinned note is a dark plate, so its tag needs light tones */
+  .sticky.pin {
+    --c-idea: #f0a59c;
+    --c-making: #9dbbe6;
+    --c-posted: #7cc79a;
+  }
+
+  /* the picked option inside a phone sheet is the same ink plate as everywhere else */
+  .mi .m-sheet .m-seg button.on {
+    background: var(--ink);
+    color: var(--bg);
+  }
 }
