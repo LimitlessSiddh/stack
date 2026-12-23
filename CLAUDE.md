@@ -5,5 +5,5 @@
 - Run `pnpm check` before committing.
 - Schema changes: edit `packages/db/src/schema.ts`, then `pnpm --filter @stack/db generate`. Never edit generated SQL.
 - Back up the database (`pnpm backup`) before any data change.
-- Look: minimal, pure white light mode and pure black dark mode, green = won, red = lost, Lucide icons, Geist font.
+- Look: minimal, soft warm paper light mode (#f4f3ee) and pure black dark mode, green = won, red = lost, Lucide icons, Geist font.
 - Copy is short and plain.

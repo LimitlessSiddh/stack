@@ -128,7 +128,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--faint) !important;
+  color: var(--faintink) !important;
 }
 .mi-star.on {
   color: var(--ink) !important;
@@ -228,7 +228,7 @@
   color: var(--mute);
 }
 .mi-chev {
-  color: var(--faint);
+  color: var(--faintink);
   transition: transform 0.25s var(--m-ease);
 }
 .mi-spot.open .mi-chev {
@@ -554,7 +554,7 @@
   height: 27px;
   border-radius: 14px;
   background: #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 6px light-dark(rgba(58, 52, 42, 0.12), rgba(0, 0, 0, 0.2));
   transition: transform 0.25s var(--m-ease);
 }
 .mi-switch.on {

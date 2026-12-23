@@ -107,7 +107,7 @@
   flex: none;
   width: 15px;
   height: 15px;
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 .mt-day .mt-b.xs {
   padding: 0 8px;
@@ -401,7 +401,7 @@
   scale: 1.02;
   box-shadow:
     inset 0 0 0 2px var(--ink),
-    0 14px 32px rgb(0 0 0 / 0.4);
+    0 14px 32px light-dark(rgba(58, 52, 42, 0.24), rgba(0, 0, 0, 0.4));
 }
 .mt-day .mt-b.saving {
   opacity: 0.7;

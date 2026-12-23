@@ -22,7 +22,7 @@
   margin: 12px 0 0;
   font-size: 15px;
   line-height: 20px;
-  color: var(--loss);
+  color: light-dark(var(--lossink), var(--loss));
 }
 .mo-skel {
   border-radius: 16px;
@@ -126,7 +126,7 @@
   max-width: 60%;
 }
 .mo-trow-v.won {
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
   font-weight: 500;
 }
 .mo-today-f {
@@ -140,7 +140,7 @@
   font-weight: 600;
 }
 .mo-today-f b.won {
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 
 /* ---------- record ---------- */
@@ -167,7 +167,7 @@
   white-space: nowrap;
 }
 .mo-dash {
-  color: var(--faint);
+  color: var(--faintink);
 }
 .mo-unit {
   margin-left: 5px;
@@ -221,7 +221,7 @@
   font-weight: 500;
 }
 .mo-day.off {
-  color: var(--faint);
+  color: var(--faintink);
   box-shadow: inset 0 0 0 1px var(--line);
 }
 .mo-day.future {
@@ -230,11 +230,11 @@
 }
 .mo-day.won {
   background: var(--winbg);
-  color: var(--win) !important;
+  color: light-dark(var(--winink), var(--win)) !important;
 }
 .mo-day.lost {
   background: var(--lossbg);
-  color: var(--loss) !important;
+  color: light-dark(var(--lossink), var(--loss)) !important;
 }
 .mo-day.rest {
   background: var(--fill2);
@@ -271,11 +271,11 @@ button.mo-day:active {
 }
 .mo-pill.won {
   background: var(--winbg);
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 .mo-pill.lost {
   background: var(--lossbg);
-  color: var(--loss);
+  color: light-dark(var(--lossink), var(--loss));
 }
 .mo-lockico {
   width: 44px;
@@ -335,7 +335,7 @@ button.mo-day:active {
   gap: 4px;
   font-size: 15px;
   font-weight: 500;
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 .mo-prog {
   font-size: 15px;
@@ -637,10 +637,10 @@ button.mo-day:active {
   letter-spacing: -0.04em;
 }
 .mo-verdict.won {
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 .mo-verdict.lost {
-  color: var(--loss);
+  color: light-dark(var(--lossink), var(--loss));
 }
 .mo-verdict.rest {
   color: var(--ink);
@@ -703,10 +703,10 @@ button.mo-day:active {
   font-weight: 500;
 }
 .mo-lp-v.won {
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 .mo-lp-v.lost {
-  color: var(--loss);
+  color: light-dark(var(--lossink), var(--loss));
 }
 .mo-lp-list {
   list-style: none;
@@ -843,7 +843,7 @@ button.mo-day:active {
   line-height: 0.94;
   font-weight: 700;
   letter-spacing: -0.06em;
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
   transform-origin: left bottom;
   animation: mo-won-pop 0.6s var(--m-ease) both;
 }
@@ -937,7 +937,7 @@ button.mo-day:active {
   font-size: 20px;
   line-height: 25px;
   font-weight: 300;
-  color: var(--faint);
+  color: var(--faintink);
   text-decoration-thickness: 1px;
 }
 .mo-won-ba .m-i {
@@ -948,7 +948,7 @@ button.mo-day:active {
   font-size: 48px;
   line-height: 52px;
   font-weight: 300;
-  color: var(--win);
+  color: light-dark(var(--winink), var(--win));
 }
 .mo-won-note {
   margin-top: 2px;
