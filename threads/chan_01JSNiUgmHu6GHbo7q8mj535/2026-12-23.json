@@ -1,0 +1,25 @@
+{
+  "v": 1,
+  "project": "Monarque Tutoring",
+  "projectId": "chan_01JSNiUgmHu6GHbo7q8mj535",
+  "from": "2026-12-21",
+  "to": "2026-12-23",
+  "readAt": "2026-12-24T05:53:50Z",
+  "threads": [
+    {
+      "id": "cmsg_01JSNiUgmHu6GHbo7q8mj535QQAtzvwDGmgdq8fBWGn4LU",
+      "title": "Make student's fractions cheat sheet",
+      "startedAt": "2026-12-16T21:38:52Z",
+      "resolvedAt": "2026-12-24T01:38:14Z",
+      "times": [
+        "2026-12-16T21:38:44Z",
+        "2026-12-16T21:38:51Z",
+        "2026-12-16T21:38:56Z",
+        "2026-12-16T21:40:57Z",
+        "2026-12-16T21:41:01Z",
+        "2026-12-16T21:45:59Z",
+        "2026-12-16T21:46:04Z"
+      ]
+    }
+  ]
+}
