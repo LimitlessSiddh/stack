@@ -1,0 +1,52 @@
+{
+  "v": 1,
+  "project": "Stack",
+  "projectId": "chan_011ezg3kY2UpqaBPddNn98m3",
+  "from": "2026-12-22",
+  "to": "2026-12-24",
+  "readAt": "2026-12-25T05:47:34Z",
+  "threads": [
+    {
+      "id": "cmsg_011ezg3kY2UpqaBPddNn98m3CbmwLE1RfkUNNMbMtAveAn",
+      "title": "Save personal brand niche idea",
+      "startedAt": "2026-12-25T04:36:27Z",
+      "resolvedAt": null,
+      "times": [
+        "2026-12-25T04:36:21Z",
+        "2026-12-25T04:36:26Z",
+        "2026-12-25T04:36:34Z",
+        "2026-12-25T04:36:43Z",
+        "2026-12-25T04:36:45Z"
+      ],
+      "open": true
+    },
+    {
+      "id": "cmsg_011ezg3kY2UpqaBPddNn98m3MyYaVMYzfwyLkknv7PJrEk",
+      "title": "Log Dec 24 smoothie lunch",
+      "startedAt": "2026-12-24T20:17:20Z",
+      "resolvedAt": "2026-12-24T20:17:44Z",
+      "times": [
+        "2026-12-24T20:17:14Z",
+        "2026-12-24T20:17:19Z",
+        "2026-12-24T20:17:27Z",
+        "2026-12-24T20:17:41Z",
+        "2026-12-24T20:17:43Z"
+      ]
+    },
+    {
+      "id": "cmsg_011ezg3kY2UpqaBPddNn98m3JCYwapNr1rpxBs7umzyiLf",
+      "title": "Log Dec 23 salmon dinner",
+      "startedAt": "2026-12-24T16:46:58Z",
+      "resolvedAt": "2026-12-24T20:16:49Z",
+      "times": [
+        "2026-12-24T16:46:53Z",
+        "2026-12-24T16:46:56Z",
+        "2026-12-24T16:47:05Z",
+        "2026-12-24T16:47:18Z",
+        "2026-12-24T16:47:22Z",
+        "2026-12-24T20:16:47Z",
+        "2026-12-24T20:16:49Z"
+      ]
+    }
+  ]
+}
