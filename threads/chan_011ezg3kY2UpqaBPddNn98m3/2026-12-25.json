@@ -1,0 +1,24 @@
+{
+  "v": 1,
+  "project": "Stack",
+  "projectId": "chan_011ezg3kY2UpqaBPddNn98m3",
+  "from": "2026-12-23",
+  "to": "2026-12-25",
+  "readAt": "2026-12-26T05:47:29Z",
+  "threads": [
+    {
+      "id": "cmsg_011ezg3kY2UpqaBPddNn98m3CbmwLE1RfkUNNMbMtAveAn",
+      "title": "Save personal brand niche idea",
+      "startedAt": "2026-12-25T04:36:27Z",
+      "resolvedAt": null,
+      "open": true,
+      "times": [
+        "2026-12-25T04:36:21Z",
+        "2026-12-25T04:36:26Z",
+        "2026-12-25T04:36:34Z",
+        "2026-12-25T04:36:43Z",
+        "2026-12-25T04:36:45Z"
+      ]
+    }
+  ]
+}
