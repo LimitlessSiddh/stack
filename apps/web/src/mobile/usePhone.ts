@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from "react";
 
-/** Phone layout below this width: an iPhone held upright (the widest is 440 pt). */
-export const PHONE_QUERY = "(max-width: 640px)";
+/** An iPhone held upright (the widest is 440 pt), or on its side: a touch screen at most 500 pt tall. */
+export const PHONE_QUERY =
+  "(max-width: 640px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)";
 
 const subscribe = (cb: () => void) => {
   const m = matchMedia(PHONE_QUERY);

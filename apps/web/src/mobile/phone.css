@@ -518,3 +518,47 @@
   backdrop-filter: blur(20px) saturate(180%);
   pointer-events: none;
 }
+
+/* on its side: clear the Dynamic Island, and give the short screen back to the page */
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .m-app {
+    --m-pad: max(
+      20px,
+      var(--m-safe-left, env(safe-area-inset-left, 0px)),
+      var(--m-safe-right, env(safe-area-inset-right, 0px))
+    );
+    --m-tabbar: calc(44px + var(--m-bottom));
+  }
+  .m-title {
+    font-size: 28px;
+    line-height: 34px;
+  }
+  .m-tabbar {
+    padding-inline: var(--m-pad);
+  }
+  .m-tab {
+    height: 44px;
+    flex-direction: row;
+    gap: 6px;
+    font-size: 12px !important;
+  }
+  .m-live {
+    left: var(--m-pad);
+    right: var(--m-pad);
+    height: 48px;
+  }
+  .m-navbar {
+    padding-left: calc(var(--m-pad) - 12px);
+  }
+  .m-sheet {
+    max-width: 620px;
+    margin-inline: auto;
+    --m-pad: 20px;
+  }
+  .m-sheet-bar {
+    height: 44px;
+  }
+  .m-sheet-foot {
+    padding-bottom: max(var(--m-bottom), 12px);
+  }
+}
