@@ -33,6 +33,20 @@ export default async function phoneApp({ page, step, shot, api, url }) {
     await page.getByRole("button", { name: "Work: 3 h of 4 h" }).waitFor();
     assert.ok((await work()).includes("Verify work"));
   });
+  await step("turned on its side, the phone layout stays and fits", async () => {
+    const upright = page.viewportSize();
+    await page.setViewportSize({ width: 926, height: 428 });
+    for (const name of ["Today", "Health", "Ideas", "Journey", "Overview"]) {
+      await page.getByRole("navigation", { name: "Pages" }).getByRole("button", { name }).tap();
+      await page.locator('nav.m-tabbar [aria-current="page"]', { hasText: name }).waitFor();
+      const [wide, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+      assert.ok(wide <= screen, `${name} is ${wide}px wide on a ${screen}px screen`);
+    }
+    await shot("landscape");
+    const manifest = await (await fetch(`${url}/manifest.webmanifest`)).json();
+    assert.notEqual(manifest.orientation, "portrait", "the Home Screen app is locked upright");
+    await page.setViewportSize(upright);
+  });
   // cleanup, so the next journey starts from the demo day
   const { entries, diary } = before;
   const put = await fetch(`${url}/api/days/${today}`, {
