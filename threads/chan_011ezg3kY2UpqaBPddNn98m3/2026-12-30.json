@@ -1,0 +1,23 @@
+{
+ "v": 1,
+ "project": "Stack",
+ "projectId": "chan_011ezg3kY2UpqaBPddNn98m3",
+ "from": "2026-12-28",
+ "to": "2026-12-30",
+ "readAt": "2026-12-31T05:47:38Z",
+ "threads": [
+  {
+   "id": "cmsg_011ezg3kY2UpqaBPddNn98m33fJVDgasPgMYip3oib2Xzr",
+   "title": "Research leaked content takedown business",
+   "startedAt": "2026-12-23T23:52:28Z",
+   "resolvedAt": "2026-12-31T01:30:06Z",
+   "times": [
+    "2026-12-23T23:52:26Z",
+    "2026-12-23T23:52:35Z",
+    "2026-12-23T23:54:02Z",
+    "2026-12-23T23:54:56Z",
+    "2026-12-23T23:55:02Z"
+   ]
+  }
+ ]
+}
