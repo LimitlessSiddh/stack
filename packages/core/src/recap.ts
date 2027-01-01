@@ -7,7 +7,7 @@
  */
 import { addDays, dateOf, weekStart } from "./dates.js";
 import { JOURNEY_RULES, weekLabel, weekRange, type WeekEffort } from "./journey.js";
-import { factBullets } from "./summary.js";
+import { factBullets, winRules } from "./summary.js";
 import type { DayLog, DayResult } from "./types.js";
 
 /** A saved recap: title, what went well, what didn't, tips for next week, worked on, shipped. */
@@ -106,8 +106,9 @@ function sessionBlock(s: ClaudeSession): string[] {
 export function recapPrompt(f: RecapFacts): string {
   const e = f.effort;
   const head = [
-    "You write the weekly recap in Siddh's personal life log, Stack. He wins a day by doing all three:",
-    "a workout (20+ min), 4+ hours of work, and one act of gratitude.",
+    "You write the weekly recap in Siddh's personal life log, Stack. He wins a day by doing all of:",
+    // a week that crosses into 2027 is judged by its later days' rules in words; results are already decided
+    `${winRules(addDays(f.week, 6))}.`,
     "",
     `Week: ${weekLabel(f.week)} (${weekRange(f.week)}, Monday to Sunday).`,
     `Record (decided in code, use exactly, never recompute): ${e.wins} won, ${e.losses} lost, ${e.rest} rest.`,

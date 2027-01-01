@@ -1,10 +1,10 @@
 import { addDays, weekStart } from "./dates.js";
-import { dayResult, totals } from "./rules.js";
+import { dayResult, pillarsOn, totals } from "./rules.js";
 import { computeStats } from "./stats.js";
 import type { DayLog, DayResult } from "./types.js";
 
 /**
- * What the iPhone widget shows: today's pillar totals, this week's W/L and the record.
+ * What the iPhone widget shows: today's totals, this week's W/L and the record.
  * Every number comes from the rules here. The widget only draws them.
  * Short keys keep the message small.
  */
@@ -13,6 +13,8 @@ export interface WidgetStatus {
   d: string;
   /** workout minutes */
   ex: number;
+  /** mental minutes; null on a day that doesn't need Mental */
+  me: number | null;
   /** work hours, one decimal */
   wh: number;
   /** gratitude entries */
@@ -65,6 +67,7 @@ export function widgetStatus(
   return {
     d: today,
     ex: t.exMinutes,
+    me: pillarsOn(today).includes("ment") ? t.mentMinutes : null,
     wh: Math.round(t.workHours * 10) / 10,
     gr: t.gratCount,
     rest: !!log?.rest,

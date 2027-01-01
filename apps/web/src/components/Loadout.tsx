@@ -64,7 +64,7 @@ const coverText = (c: StreakInsurance) => {
     case "rest":
       return "Rest day today. Streak is safe";
     case "off":
-      return "Workout off today. Work and gratitude still count";
+      return "Workout off today. The other wins still count";
     case "insured":
       return c.workoutDone
         ? "Workout already done today. Keep the credit"
@@ -93,7 +93,7 @@ const tokens = (c: StreakInsurance, armed: boolean) => (
   </div>
 );
 
-/** Cash in or undo a rest credit for today: the workout is off, work and gratitude still count. */
+/** Cash in or undo a rest credit for today: the workout is off, the other wins still count. */
 function useCashIn(c: StreakInsurance, today: string, onSaved: (m: string) => void) {
   const refresh = useRefresh();
   const [picking, setPicking] = useState(false);

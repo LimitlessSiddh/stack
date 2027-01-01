@@ -48,7 +48,10 @@ import {
   bodyweightOn,
   goalKindFor,
   goalProblem,
+  focusEntry,
   focusStats,
+  PILLARS,
+  pillarsOn,
   activityMap,
   focusActivityProblem,
   focusCustomId,
@@ -153,12 +156,12 @@ export interface AppOptions {
 }
 
 const EntrySchema = z.object({
-  pillar: z.enum(["ex", "work", "grat"]),
+  pillar: z.enum(PILLARS),
   label: z.string().max(RULES.maxLabelLength),
   amount: z.number(),
 });
 const DaySchema = z.object({
-  entries: z.array(EntrySchema).max(RULES.maxEntriesPerPillar * 3),
+  entries: z.array(EntrySchema).max(RULES.maxEntriesPerPillar * PILLARS.length),
   diary: z.string().max(RULES.maxDiaryLength),
 });
 const RestSchema = z.object({ reason: z.string().trim().min(1).max(RULES.maxRestReasonLength) });
@@ -385,6 +388,8 @@ export function buildApp(opts: AppOptions): FastifyInstance {
         amount: e.pillar === "grat" ? 0 : e.amount,
       })),
     };
+    if (input.entries.some((e) => !pillarsOn(date).includes(e.pillar)))
+      return reply.code(400).send({ error: "Mental counts from January 1, 2027." });
     const errs = validateDay(input);
     if (errs.length) return reply.code(400).send({ error: errs[0], errors: errs });
     saveDay(db, date, input, { edited: isLocked(date, today) });
@@ -438,7 +443,7 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     return dayOut(date, loadDay(db, date) ?? empty(date), start, today);
   });
 
-  /** Cash a rest credit: the day's workout is off, work and gratitude still count. Or undo it. */
+  /** Cash a rest credit: the day's workout is off, the other wins still count. Or undo it. */
   app.put<{ Params: { date: string } }>("/api/days/:date/workout-off", async (req, reply) => {
     const { today, start } = ctx();
     const date = req.params.date;
@@ -466,7 +471,7 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     return dayOut(date, loadDay(db, date) ?? empty(date), start, today);
   });
 
-  /* ---------- work timer: start, stop, and the time lands on the Work pillar ---------- */
+  /* ---------- work timer: start, stop, and the time lands on Financial ---------- */
 
   app.get("/api/timer", async () => ({ timer: getTimer(db) }));
 
@@ -481,7 +486,7 @@ export function buildApp(opts: AppOptions): FastifyInstance {
   });
 
   /**
-   * Stop: the time goes onto the Work pillar of the day(s) it ran in, split at the 4 AM lock.
+   * Stop: the time goes onto Financial of the day(s) it ran in, split at the 4 AM lock.
    * Time before a lock was worked while that day was open, so it never marks the day "edited".
    */
   app.post("/api/timer/stop", async (_req, reply) => {
@@ -796,7 +801,7 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     return bad ? ({ error: bad } as const) : ({ w } as const);
   };
 
-  /** Add the workout to its day on the Record as one Exercise entry (once, open days only). */
+  /** Add the workout to its day on the Record as one Physical entry (once, open days only). */
   const addToRecord = (id: number, w: { date: string; name: string; minutes: number }, today: string) => {
     if (w.minutes < 1 || isLocked(w.date, today)) return false;
     const log = loadDay(db, w.date) ?? empty(w.date);
@@ -860,6 +865,17 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     activity: z.string().max(60),
     minutes: z.number(),
   });
+  /** A focus session also counts toward its daily win (reading onto Mental, and so on), or comes back off. */
+  const focusToDay = (s: { date: string; activity: string; minutes: number }, sign: 1 | -1) => {
+    const a = activityMap(listFocusActivities(db)).get(s.activity);
+    if (!a) return;
+    const log = loadDay(db, s.date) ?? empty(s.date);
+    const same = listFocusSessions(db).filter((x) => x.date === s.date && x.activity === s.activity);
+    const entries = focusEntry(log.entries, a, s, sign, same.length);
+    if (!entries || validateDay({ entries, diary: log.diary }).length) return;
+    saveDay(db, s.date, { entries, diary: log.diary }, { edited: isLocked(s.date, ctx().today) });
+  };
+
   app.post("/api/fitness/focus/sessions", async (req, reply) => {
     const { today } = ctx();
     const body = FocusSessionSchema.safeParse(req.body);
@@ -870,13 +886,15 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     const bad = focusSessionProblem(s, today, acts);
     if (bad) return reply.code(400).send({ error: bad });
     const id = addFocusSession(db, s);
+    focusToDay(s, 1);
     return { id, ...fitnessOut() };
   });
 
   app.delete<{ Params: { id: string } }>("/api/fitness/focus/sessions/:id", async (req, reply) => {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || !deleteFocusSession(db, id))
-      return reply.code(404).send({ error: "That session is gone." });
+    const s = listFocusSessions(db).find((x) => x.id === id);
+    if (!s || !deleteFocusSession(db, id)) return reply.code(404).send({ error: "That session is gone." });
+    focusToDay(s, -1);
     return fitnessOut();
   });
 

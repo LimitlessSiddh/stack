@@ -1,9 +1,15 @@
-/** The three things that win a day. */
-export type Pillar = "ex" | "work" | "grat";
-export const PILLARS: readonly Pillar[] = ["ex", "work", "grat"] as const;
+/** The daily wins, in the order they show. Which ones a day needs: `pillarsOn` in rules.ts. */
+export type Pillar = "ex" | "ment" | "work" | "grat";
+export const PILLARS: readonly Pillar[] = ["ex", "ment", "work", "grat"] as const;
+export const PILLAR_NAME: Record<Pillar, string> = {
+  ex: "Physical",
+  ment: "Mental",
+  work: "Financial",
+  grat: "Spiritual",
+};
 
 /**
- * One thing you did. `amount` is minutes for exercise, hours for work, and unused (0) for gratitude.
+ * One thing you did. `amount` is minutes for physical and mental, hours for financial, and unused (0) for spiritual.
  * A pillar can have many entries a day: 2 h tutoring + 3 h Flow are two work entries.
  */
 export interface Entry {
@@ -19,7 +25,7 @@ export interface DayLog {
   diary: string;
   /** A rest day (sick, travel): not a win, not a loss, the streak is safe. */
   rest: string | null;
-  /** The workout is off for the day (a cashed rest credit), and why. Work and gratitude still decide it. */
+  /** The workout is off for the day (a cashed rest credit), and why. The other wins still decide it. */
   workoutOff: string | null;
   /** Set when a day is changed after it locked (4 AM the next morning). */
   editedAt: string | null;
@@ -39,12 +45,14 @@ export type DayResult = "won" | "lost" | "live" | "rest" | "nolog" | "before" | 
 
 export interface PillarHits {
   ex: boolean;
+  ment: boolean;
   work: boolean;
   grat: boolean;
 }
 
 export interface Totals {
   exMinutes: number;
+  mentMinutes: number;
   workHours: number;
   gratCount: number;
 }

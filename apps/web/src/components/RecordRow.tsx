@@ -2,7 +2,7 @@ import { Flame } from "lucide-react";
 import type { Stats, StreakInsurance, WeekendShield } from "@stack/core";
 import { CreditsStat, WeekendStat } from "./Loadout.js";
 import { MONTHS } from "../format.js";
-import { dateOf } from "@stack/core";
+import { PILLAR_NAME, dateOf, pillarsOn } from "@stack/core";
 
 const WL = ({ w, l }: { w: number; l: number }) => (
   <>
@@ -64,19 +64,13 @@ export function RecordRow({
       <div className="stat">
         <span className="lbl">Where you win</span>
         <div className="pillars">
-          {(
-            [
-              ["Exercise", s.pillarRates.ex],
-              ["Work 4 h", s.pillarRates.work],
-              ["Gratitude", s.pillarRates.grat],
-            ] as const
-          ).map(([n, v]) => (
-            <div className="prow" key={n}>
-              <span>{n}</span>
+          {pillarsOn(today).map((p) => (
+            <div className="prow" key={p}>
+              <span>{PILLAR_NAME[p]}</span>
               <div className="meter">
-                <i style={{ width: `${v}%` }} />
+                <i style={{ width: `${s.pillarRates[p] ?? 0}%` }} />
               </div>
-              <b>{v}%</b>
+              <b>{s.pillarRates[p] === null ? "New" : `${s.pillarRates[p]}%`}</b>
             </div>
           ))}
         </div>

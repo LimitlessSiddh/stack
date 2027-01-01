@@ -3,11 +3,12 @@
  *  - a work day (4+ hours, entries add up) is worth a full level, as it always was;
  *  - focus training (meditation, reading, a walk outside…) earns a little XP, capped each day.
  * 10 XP is one level, so a work day is exactly +1 level, the same as before training existed.
- * Focus never changes a day's win or loss. Pure functions, no I/O.
+ * Focus points never change a day's win or loss. The time itself can: reading or journaling also goes
+ * onto Mental, meditation onto Spiritual and a walk onto Physical (focusEntry). Pure functions, no I/O.
  */
 import { addDays } from "./dates.js";
-import { RULES, totals } from "./rules.js";
-import type { DayLog } from "./types.js";
+import { RULES, pillarsOn, totals } from "./rules.js";
+import type { DayLog, Entry, Pillar } from "./types.js";
 
 export const FOCUS_RULES = {
   /** capped like every other stat */
@@ -37,18 +38,20 @@ export interface FocusActivity {
   /** a session shorter than this earns no XP */
   minMinutes: number;
   custom?: boolean;
+  /** the daily win a session also counts toward; none for work sprints and your own activities */
+  pillar?: Exclude<Pillar, "work">;
 }
 
 /** Quick options, each backed by research. See the PR for sources. */
 export const FOCUS_ACTIVITIES: readonly FocusActivity[] = [
-  { id: "meditation", name: "Meditation", minMinutes: 10 },
-  { id: "breathwork", name: "Breathwork", minMinutes: 5 },
-  { id: "reading", name: "Reading", minMinutes: 20 },
-  { id: "walk", name: "Walk outside", minMinutes: 20 },
-  { id: "yoga", name: "Stretch or yoga", minMinutes: 15 },
+  { id: "meditation", name: "Meditation", minMinutes: 10, pillar: "grat" },
+  { id: "breathwork", name: "Breathwork", minMinutes: 5, pillar: "grat" },
+  { id: "reading", name: "Reading", minMinutes: 20, pillar: "ment" },
+  { id: "walk", name: "Walk outside", minMinutes: 20, pillar: "ex" },
+  { id: "yoga", name: "Stretch or yoga", minMinutes: 15, pillar: "ex" },
   { id: "sprint", name: "Phone-free sprint", minMinutes: 25 },
-  { id: "journal", name: "Journaling", minMinutes: 10 },
-  { id: "drill", name: "Skill drill", minMinutes: 15 },
+  { id: "journal", name: "Journaling", minMinutes: 10, pillar: "ment" },
+  { id: "drill", name: "Skill drill", minMinutes: 15, pillar: "ment" },
 ];
 
 export interface FocusSession {
@@ -181,6 +184,39 @@ export function focusStats(
     streak,
     last: [...xpOn.keys()].sort().pop() ?? null,
   };
+}
+
+/**
+ * The day's entries after a focus session is added (sign 1) or removed (sign -1). Same name adds onto
+ * that row. Returns null when nothing changes: no win for this activity, a day before the four wins,
+ * or no room left.
+ * @param others sessions of the same activity still on that day, so removing one keeps a shared Spiritual row
+ */
+export function focusEntry(
+  entries: readonly Entry[],
+  a: FocusActivity,
+  s: Pick<FocusSession, "date" | "minutes">,
+  sign: 1 | -1,
+  others = 0,
+): Entry[] | null {
+  const p = a.pillar;
+  if (!p || !pillarsOn(s.date).includes("ment")) return null;
+  const i = entries.findIndex((e) => e.pillar === p && e.label.trim().toLowerCase() === a.name.toLowerCase());
+  const row = entries[i];
+  if (p === "grat") {
+    if (sign < 0) return row && !others ? entries.filter((_, j) => j !== i) : null;
+    if (row || entries.filter((e) => e.pillar === p).length >= RULES.maxEntriesPerPillar) return null;
+    return [...entries, { pillar: p, label: a.name, amount: 0 }];
+  }
+  if (!row) {
+    if (sign < 0 || s.minutes < RULES.minExerciseMinutes) return null;
+    if (entries.filter((e) => e.pillar === p).length >= RULES.maxEntriesPerPillar) return null;
+    return [...entries, { pillar: p, label: a.name, amount: s.minutes }];
+  }
+  const amount = Math.min(RULES.maxExerciseMinutesPerEntry, row.amount + sign * s.minutes);
+  return amount < RULES.minExerciseMinutes
+    ? entries.filter((_, j) => j !== i)
+    : entries.map((e, j) => (j === i ? { ...e, amount } : e));
 }
 
 /** Why a session can't be saved, in plain words, or null. */

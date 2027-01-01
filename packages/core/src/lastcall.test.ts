@@ -31,19 +31,19 @@ describe("last call", () => {
 
   it("says exactly what's left, from the rules", () => {
     const m = lastCall("2026-12-14", day([gym, prayer, work(1)]), "first", 2, at(20));
-    expect(m?.title).toBe("3 h work left to win today");
-    expect(m?.body).toBe("Workout 45 min ✓\nGratitude done ✓\nWork 1 h of 4 ✗");
+    expect(m?.title).toBe("3 h financial left to win today");
+    expect(m?.body).toBe("Physical 45 min ✓\nSpiritual done ✓\nFinancial 1 h of 4 ✗");
   });
 
   it("lists every missing pillar and the time to the lock on the final call", () => {
     const m = lastCall("2026-12-14", day([prayer, work(2.5)]), "final", 2, at(23));
-    expect(m?.title).toBe("Final call: a 20 min workout + 1.5 h work left");
+    expect(m?.title).toBe("Final call: 20 min physical + 1.5 h financial left");
     expect(m?.body.split("\n")[0]).toBe("5 h until the 4 AM lock.");
   });
 
   it("counts a short workout toward the 20 minutes", () => {
     const m = lastCall("2026-12-14", day([{ ...gym, amount: 10 }, prayer, work(4)]), "first", 2, at(20));
-    expect(m?.title).toBe("10 min workout left to win today");
+    expect(m?.title).toBe("10 min physical left to win today");
   });
 
   it("offers a rest credit on an empty day, only while some are left", () => {
@@ -59,10 +59,10 @@ describe("last call", () => {
   it("leaves the workout out when a credit covers it, and keeps asking for the rest", () => {
     const off = (entries: Entry[]) => ({ ...day(entries), workoutOff: "Recovery" });
     const m = lastCall("2026-12-14", off([work(1)]), "first", 1, at(20));
-    expect(m?.title).toBe("3 h work + gratitude left to win today");
-    expect(m?.body).toContain("Workout off ✓");
+    expect(m?.title).toBe("3 h financial + spiritual left to win today");
+    expect(m?.body).toContain("Physical off ✓");
     expect(lastCall("2026-12-14", off([]), "first", 1, at(20))?.title).toBe(
-      "4 h work + gratitude left to win today",
+      "4 h financial + spiritual left to win today",
     );
     expect(lastCall("2026-12-14", off([prayer, work(4)]), "first", 1, at(20))).toBeNull();
   });
@@ -73,11 +73,20 @@ describe("last call", () => {
   });
 });
 
+describe("last call with four wins", () => {
+  it("asks for Mental from 2027 on", () => {
+    const now = new Date(2027, 0, 5, 20);
+    const m = lastCall("2027-01-05", { ...day([gym, prayer, work(4)]), date: "2027-01-05" }, "first", 2, now);
+    expect(m?.title).toBe("20 min mental left to win today");
+    expect(m?.body).toContain("Mental missing ✗");
+  });
+});
+
 describe("last call with the work timer running", () => {
   it("counts the running timer toward work", () => {
     const m = lastCall("2026-12-14", day([gym, prayer, work(3)]), "first", 2, at(20), 30);
-    expect(m!.title).toBe("0.5 h work left to win today");
-    expect(m!.body).toContain("Work 3.5 h of 4 ✗ (timer running)");
+    expect(m!.title).toBe("0.5 h financial left to win today");
+    expect(m!.body).toContain("Financial 3.5 h of 4 ✗ (timer running)");
     expect(lastCall("2026-12-14", day([gym, prayer, work(3)]), "first", 2, at(20), 60)).toBeNull();
   });
 });

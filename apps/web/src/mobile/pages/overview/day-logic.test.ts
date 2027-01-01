@@ -6,8 +6,10 @@ import {
   bigParts,
   clampWork,
   dayText,
+  hitCount,
   hourText,
   missing,
+  needCount,
   sheetMax,
   stepEntry,
   toGo,
@@ -58,11 +60,18 @@ describe("stepEntry", () => {
 describe("words", () => {
   it("says what's left today, counting the running timer", () => {
     const e = [ex("Gym", 40), work("Ben", 2)];
-    expect(toGo(totals(e), hits(e), 17)).toEqual(["1 h 43 more work", "one gratitude"]);
+    expect(toGo("2026-12-16", totals(e), hits(e), 17)).toEqual(["1 h 43 financial", "1 spiritual"]);
   });
   it("says what a lost day was missing", () => {
     const e = [work("Tutoring", 2), grat("Helped someone")];
-    expect(missing(totals(e), hits(e))).toEqual(["exercise", "2 h of work"]);
+    expect(missing("2026-12-16", totals(e), hits(e))).toEqual(["physical", "2 h financial"]);
+  });
+  it("asks for Mental too from 2027 on", () => {
+    const e = [ex("Gym", 40), { pillar: "ment" as const, label: "Read", amount: 5 }, work("Ben", 4)];
+    expect(toGo("2027-01-01", totals(e), hits(e))).toEqual(["15 min mental", "1 spiritual"]);
+    expect([hitCount(hits(e), "2027-01-01"), needCount("2027-01-01"), needCount("2026-12-31")]).toEqual([
+      2, 4, 3,
+    ]);
   });
   it("formats hours and big numbers", () => {
     expect(hourText(new Date(2026, 0, 1, 4))).toBe("4 AM");

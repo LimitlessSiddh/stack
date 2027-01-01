@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { hits, totals } from "@stack/core";
+import { PILLAR_NAME, hits, pillarsOn, totals } from "@stack/core";
 import type { DayOut } from "../api.js";
 import { fmtHours, fmtMinutes, shortDate } from "../format.js";
 
@@ -62,7 +62,7 @@ export function Peek({ target }: { target: PeekTarget | null }) {
       ) : (
         <>
           <div className="r">
-            <span>Exercise</span>
+            <span>{PILLAR_NAME.ex}</span>
             <span className={h.ex ? "" : "x"}>
               {names("ex").length
                 ? `${fmtMinutes(tot.exMinutes)} · ${names("ex").join(", ")}`
@@ -71,8 +71,18 @@ export function Peek({ target }: { target: PeekTarget | null }) {
                   : "Missed"}
             </span>
           </div>
+          {pillarsOn(day.date).includes("ment") && (
+            <div className="r">
+              <span>{PILLAR_NAME.ment}</span>
+              <span className={h.ment ? "" : "x"}>
+                {names("ment").length
+                  ? `${fmtMinutes(tot.mentMinutes)} · ${names("ment").join(", ")}`
+                  : "Missed"}
+              </span>
+            </div>
+          )}
           <div className="r">
-            <span>Work</span>
+            <span>{PILLAR_NAME.work}</span>
             <span className={h.work ? "" : "x"}>
               {work.length
                 ? `${fmtHours(tot.workHours)} · ${work.length} ${work.length > 1 ? "sessions" : "session"}`
@@ -80,7 +90,7 @@ export function Peek({ target }: { target: PeekTarget | null }) {
             </span>
           </div>
           <div className="r">
-            <span>Gratitude</span>
+            <span>{PILLAR_NAME.grat}</span>
             <span className={h.grat ? "" : "x"}>{names("grat").join(", ") || "Missed"}</span>
           </div>
         </>

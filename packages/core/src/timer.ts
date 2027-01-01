@@ -3,7 +3,7 @@ import { RULES, locksAt, logicalToday } from "./rules.js";
 import type { Entry } from "./types.js";
 
 /**
- * The work timer: tap start, tap stop, and the time lands on the Work pillar by itself.
+ * The work timer: tap start, tap stop, and the time lands on Financial by itself.
  * Only one runs at a time. It lives on the server, so a refresh or a restart never loses it.
  */
 export interface RunningTimer {

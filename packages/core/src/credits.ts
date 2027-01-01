@@ -1,6 +1,6 @@
 /**
  * Rest credits and streak insurance: 2 credits a month, cashed in on Overview.
- * A cashed credit takes today's workout off. Work and gratitude still decide the day, so it can be won
+ * A cashed credit takes today's workout off. The other wins still decide the day, so it can be won
  * or lost. A full rest day (sick, travel) uses a credit too. Pure functions; the result of a day still
  * comes from rules.ts.
  */

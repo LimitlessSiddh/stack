@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Undo2 } from "lucide-react";
 import {
+  PILLAR_NAME,
   PLAN_RULES,
   firstOpenSlot,
   type BlockDraft,
@@ -114,7 +115,7 @@ export function Schedule({
   }, []);
 
   const about = plan
-    ? `${blockCount} blocks · Work ${hours(workMinutes)}h planned`
+    ? `${blockCount} blocks · ${PILLAR_NAME.work} ${hours(workMinutes)}h planned`
     : locked
       ? null
       : "Lunch and dinner are blocked";

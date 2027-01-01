@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Check, Minus, Plus, Trash2 } from "lucide-react";
 import {
+  PILLARS,
+  PILLAR_NAME,
   PLAN_RULES,
   planClock,
   planProblem,
@@ -13,11 +15,9 @@ import {
 import { KIND_ICON } from "../plan-ui.js";
 import { lengthLabel } from "./grid-math.js";
 
-/** The kinds you pick from, pillars first. */
+/** The kinds you pick from, the daily wins first. */
 const KINDS: { k: PlanKind; name: string }[] = [
-  { k: "work", name: "Work" },
-  { k: "ex", name: "Workout" },
-  { k: "grat", name: "Gratitude" },
+  ...PILLARS.map((k) => ({ k, name: PILLAR_NAME[k] })),
   { k: "task", name: "Task" },
   { k: "free", name: "Free" },
 ];

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { RULES, hits, type DayLog, type DayResult, type Entry, type Pillar } from "@stack/core";
+import { RULES, allHit, hits, type DayLog, type DayResult, type Entry, type Pillar } from "@stack/core";
 import {
   ApiError,
   clearRest,
@@ -136,10 +136,10 @@ export function useDayEditor({
   const entries = draft.entries;
   const workoutOff = !!day.log?.workoutOff;
   const h = hits(entries, workoutOff);
-  const won = h.ex && h.work && h.grat;
+  const won = allHit(h, day.date);
   const result: DayResult = rest ? "rest" : won ? "won" : isToday ? "live" : "lost";
 
-  /** amount: minutes for exercise, hours for work */
+  /** amount: minutes for physical and mental, hours for financial */
   const add = (p: Pillar, label: string, amount: number) => {
     const r = addEntry(entries, p, label, amount);
     if (r.error !== null) return setErr(r.error);

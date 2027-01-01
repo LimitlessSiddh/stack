@@ -7,6 +7,7 @@ import {
   fmtHours,
   fmtMinutes,
   hits,
+  pillarsOn,
   totals,
   type DayResult,
   type Entry,
@@ -21,8 +22,9 @@ import { MONTHS, WEEKDAYS, list } from "../../format.js";
 import { Ico, IconButton, LargeTitle, Pushed } from "../phone-ui.js";
 import type { PageProps } from "../PhoneApp.js";
 import { AddSheet } from "./overview/AddSheet.js";
-import { DayScreen, Dots, PILLAR_ICON } from "./overview/DayScreen.js";
-import { NAME, dayText, hitCount, hourText, toGo } from "./overview/day-logic.js";
+import { DayScreen, Dots } from "./overview/DayScreen.js";
+import { PILLAR_ICON } from "../../pillars.js";
+import { NAME, dayText, hitCount, hourText, needCount, toGo } from "./overview/day-logic.js";
 import { addToDay, type OnWon } from "./overview/useDayEditor.js";
 import { WonMoment, type WonInfo } from "./overview/WonMoment.js";
 import "./overview.css";
@@ -85,6 +87,7 @@ export function PhoneOverview({ today, onSaved }: PageProps) {
 
       <AddSheet
         open={adding}
+        date={today}
         onClose={() => setAdding(false)}
         pillar={null}
         entries={todayDay?.log?.entries ?? []}
@@ -127,21 +130,29 @@ function TodayCard({
   const t = totals(entries);
   const exOff = workoutOff && t.exMinutes < RULES.exerciseMinutes;
   const rest = day?.log?.rest ?? null;
-  const left = toGo(t, h, live);
-  const n = hitCount(h);
+  const left = toGo(today, t, h, live);
+  const n = hitCount(h, today);
 
   const value = (p: Pillar) => {
     if (p === "ex" && exOff) return "Off today";
     if (h[p])
-      return p === "ex" ? fmtMinutes(t.exMinutes) : p === "work" ? fmtHours(t.workHours) : gratText(entries);
+      return p === "ex"
+        ? fmtMinutes(t.exMinutes)
+        : p === "ment"
+          ? fmtMinutes(t.mentMinutes)
+          : p === "work"
+            ? fmtHours(t.workHours)
+            : gratText(entries);
     if (p === "ex") return t.exMinutes ? `${t.exMinutes} of ${RULES.exerciseMinutes} min` : "Tap to add";
+    if (p === "ment") return t.mentMinutes ? `${t.mentMinutes} of ${RULES.mentalMinutes} min` : "Tap to add";
     if (p === "work")
       return t.workHours || live
         ? `${fmtHours(t.workHours + live / 60)} of ${RULES.workHours} h`
         : "Tap to add";
     return "Tap to add";
   };
-  const goal = (p: Pillar) => (p === "ex" ? RULES.exerciseMinutes : RULES.workHours * 60);
+  const goal = (p: Pillar) =>
+    p === "ex" ? RULES.exerciseMinutes : p === "ment" ? RULES.mentalMinutes : RULES.workHours * 60;
   const pct = (p: Pillar) =>
     p === "ex" && exOff
       ? 100
@@ -149,7 +160,12 @@ function TodayCard({
         ? h.grat
           ? 100
           : 0
-        : Math.min(100, ((p === "ex" ? t.exMinutes : Math.round(t.workHours * 60)) / goal(p)) * 100);
+        : Math.min(
+            100,
+            ((p === "ex" ? t.exMinutes : p === "ment" ? t.mentMinutes : Math.round(t.workHours * 60)) /
+              goal(p)) *
+              100,
+          );
 
   return (
     <section className="mo-card mo-today" aria-label="Today">
@@ -159,12 +175,12 @@ function TodayCard({
           <span className="mo-count">Rest day</span>
         ) : (
           <span className="mo-count m-num">
-            <Dots h={h} />
-            {n === 3 ? "Won" : `${n} of 3`}
+            <Dots h={h} date={today} />
+            {n === needCount(today) ? "Won" : `${n} of ${needCount(today)}`}
           </span>
         )}
       </div>
-      {(["ex", "work", "grat"] as const).map((p) => {
+      {pillarsOn(today).map((p) => {
         const lp = p === "work" ? Math.min(100 - pct(p), (live / goal(p)) * 100) : 0;
         return (
           <button

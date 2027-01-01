@@ -136,4 +136,38 @@ describe("focus training api", () => {
         (await app.inject({ method: "POST", url: "/api/fitness/focus/sessions", payload })).statusCode,
       ).toBe(400);
   });
+
+  it("counts a session toward its daily win from 2027 on, and takes it back when deleted", async () => {
+    const app = setup(new Date(2027, 0, 5, 15, 0));
+    const entries = async () =>
+      ((await app.inject("/api/days/2027-01-05")).json() as { log: { entries: unknown[] } | null }).log
+        ?.entries;
+    const post = async (activity: string, minutes: number) =>
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/fitness/focus/sessions",
+          payload: { activity, minutes },
+        })
+      ).json() as Out & { id: number };
+    const a = await post("reading", 30);
+    await post("reading", 10);
+    const m = await post("meditation", 10);
+    await post("sprint", 25);
+    expect(await entries()).toEqual([
+      { pillar: "ment", label: "Reading", amount: 40 },
+      { pillar: "grat", label: "Meditation", amount: 0 },
+    ]);
+    for (const id of [a.id, m.id])
+      await app.inject({ method: "DELETE", url: `/api/fitness/focus/sessions/${id}` });
+    expect(await entries()).toEqual([{ pillar: "ment", label: "Reading", amount: 10 }]);
+  });
+  it("turns down Mental on a day before 2027", async () => {
+    const r = await setup().inject({
+      method: "PUT",
+      url: "/api/days/2026-12-10",
+      payload: { entries: [{ pillar: "ment", label: "Read", amount: 20 }], diary: "" },
+    });
+    expect(r.statusCode).toBe(400);
+  });
 });

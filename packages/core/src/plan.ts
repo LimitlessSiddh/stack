@@ -2,10 +2,10 @@
  * The daily plan: a list of time blocks from 9 AM to 2 AM, with lunch and dinner always blocked.
  * Siddh sends Claude a to-do list; Claude turns it into blocks and saves them. Pure functions, no I/O.
  *
- * A plan never decides a win or a loss. It only says whether the plan, if done, would cover all
- * three pillars. Results still come from the log (rules.ts).
+ * A plan never decides a win or a loss. It only says whether the plan, if done, would cover every
+ * win that day needs. Results still come from the log (rules.ts).
  */
-import { RULES } from "./rules.js";
+import { RULES, pillarsOn } from "./rules.js";
 
 /** Minutes are counted from the plan day's midnight, so 2 AM the next morning is 26 * 60. */
 export const PLAN_RULES = {
@@ -31,8 +31,8 @@ export const MEALS = [
   { start: 19 * 60 + 45, end: 20 * 60 + 30, title: "Dinner" },
 ] as const;
 
-/** work, workout and gratitude count toward the pillars; task is anything else; free is open time */
-export const PLAN_KINDS = ["work", "ex", "grat", "task", "free"] as const;
+/** work, ex, ment and grat count toward the daily wins; task is anything else; free is open time */
+export const PLAN_KINDS = ["ex", "ment", "work", "grat", "task", "free"] as const;
 export type PlanKind = (typeof PLAN_KINDS)[number];
 
 export interface PlanBlock {
@@ -156,26 +156,30 @@ export interface PlanTotals {
   /** planned minutes per pillar */
   workMinutes: number;
   exMinutes: number;
+  mentMinutes: number;
   gratBlocks: number;
   /** done so far */
   workDone: number;
   exDone: number;
+  mentDone: number;
   gratDone: number;
   /** blocks you can tick off (not meals, not free time) */
   blocks: number;
   doneBlocks: number;
-  /** done, the plan would cover all three pillars (a preview, never a result) */
+  /** done, the plan would cover every win the day needs (a preview, never a result) */
   coversPillars: boolean;
 }
 
 /** @param workoutOff a rest credit covers the day's workout, so the plan doesn't need one */
-export function planTotals(items: readonly PlanItem[], workoutOff = false): PlanTotals {
+export function planTotals(items: readonly PlanItem[], date: string, workoutOff = false): PlanTotals {
   const t: PlanTotals = {
     workMinutes: 0,
     exMinutes: 0,
+    mentMinutes: 0,
     gratBlocks: 0,
     workDone: 0,
     exDone: 0,
+    mentDone: 0,
     gratDone: 0,
     blocks: 0,
     doneBlocks: 0,
@@ -189,6 +193,9 @@ export function planTotals(items: readonly PlanItem[], workoutOff = false): Plan
     } else if (b.kind === "ex") {
       t.exMinutes += len;
       if (b.done) t.exDone += len;
+    } else if (b.kind === "ment") {
+      t.mentMinutes += len;
+      if (b.done) t.mentDone += len;
     } else if (b.kind === "grat") {
       t.gratBlocks++;
       if (b.done) t.gratDone++;
@@ -201,6 +208,7 @@ export function planTotals(items: readonly PlanItem[], workoutOff = false): Plan
   t.coversPillars =
     t.workMinutes >= RULES.workHours * 60 &&
     (workoutOff || t.exMinutes >= RULES.exerciseMinutes) &&
+    (!pillarsOn(date).includes("ment") || t.mentMinutes >= RULES.mentalMinutes) &&
     t.gratBlocks >= RULES.gratitudeCount;
   return t;
 }

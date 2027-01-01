@@ -5,6 +5,7 @@ import {
   daysBetween,
   fmtHours,
   fmtMinutes,
+  pillarsOn,
   totals,
   type Entry,
   type Pillar,
@@ -12,7 +13,7 @@ import {
 } from "@stack/core";
 import { useOverview } from "../../../api.js";
 import { BigButton, Ico } from "../../phone-ui.js";
-import { NAME, dayText } from "./day-logic.js";
+import { NAME, dayText, wonText } from "./day-logic.js";
 
 export interface WonInfo {
   date: string;
@@ -51,8 +52,11 @@ export function WonMoment({ won, start, onDone }: { won: WonInfo; start: string;
   const rows: { p: Pillar; sub: string; val: string }[] = [
     exOff
       ? { p: "ex", sub: "Rest credit", val: "Off" }
-      : { p: "ex", sub: names(won.entries, "ex") || "Exercise", val: fmtMinutes(t.exMinutes) },
-    { p: "work", sub: names(won.entries, "work") || "Work", val: fmtHours(t.workHours) },
+      : { p: "ex", sub: names(won.entries, "ex") || NAME.ex, val: fmtMinutes(t.exMinutes) },
+    ...(pillarsOn(won.date).includes("ment")
+      ? [{ p: "ment" as const, sub: names(won.entries, "ment") || NAME.ment, val: fmtMinutes(t.mentMinutes) }]
+      : []),
+    { p: "work", sub: names(won.entries, "work") || NAME.work, val: fmtHours(t.workHours) },
     {
       p: "grat",
       sub:
@@ -74,9 +78,7 @@ export function WonMoment({ won, start, onDone }: { won: WonInfo; start: string;
           {day > 0 && ` · Day ${day}`}
         </p>
         <h1 className="mo-won-big">Won</h1>
-        <p className="mo-won-sub">
-          {exOff ? "Work and gratitude done, workout off." : "All three pillars done."}
-        </p>
+        <p className="mo-won-sub">{wonText(won.date, exOff)}</p>
         <div className="mo-won-rule" aria-hidden />
         <ul className="mo-won-list">
           {rows.map((r) => (
