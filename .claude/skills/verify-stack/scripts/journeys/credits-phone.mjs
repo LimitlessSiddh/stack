@@ -11,16 +11,16 @@ export default async function creditsPhone({ page, step, shot, api, url }) {
     await page.goto(url);
     await page.getByRole("button", { name: "Cash in" }).tap();
     await page.getByRole("button", { name: "Recovery" }).tap();
-    await page.getByRole("button", { name: "Exercise: Off today" }).waitFor();
-    await page.getByText("1 to go.").waitFor();
+    await page.getByRole("button", { name: "Physical: Off today" }).waitFor();
+    await page.getByText("2 to go.").waitFor();
     assert.equal((await api(`/api/days/${day.today}`)).result, "live");
     const [wide, screen] = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
     assert.ok(wide <= screen, `page is ${wide}px wide on a ${screen}px screen`);
     await shot("off");
   });
   await step("the day screen says the workout is off", async () => {
-    await page.getByRole("button", { name: "Exercise: Off today" }).tap();
-    await page.getByRole("region", { name: "Exercise" }).getByText("Off today").waitFor();
+    await page.getByRole("button", { name: "Physical: Off today" }).tap();
+    await page.getByRole("region", { name: "Physical" }).getByText("Off today").waitFor();
     await shot("day");
   });
   await day.restore();

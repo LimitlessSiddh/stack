@@ -2,7 +2,7 @@
  * Fills a separate demo database with three months of made-up days, for screenshots and trying things out.
  * Never touches your real data: run with DATABASE_PATH=data/demo.db (the "seed:demo" script does).
  */
-import { addDays, logicalToday, weekStart, type Entry, type IdeaTag } from "@stack/core";
+import { RULES, addDays, logicalToday, weekStart, type Entry, type IdeaTag } from "@stack/core";
 import {
   addFocusSession,
   addIdea,
@@ -68,6 +68,9 @@ for (let i = 0; i < 96; i++) {
       amount: 0,
     },
   ];
+  // four wins from 2027 on; the days before it need three
+  const ment: Entry[] =
+    d >= RULES.fourWinsFrom ? [{ pillar: "ment", label: pick(["Read", "Write", "Create"]), amount: 25 }] : [];
   let move = ex;
   if (!win) {
     const miss = pick(["work", "work", "ex", "grat"]);
@@ -82,10 +85,10 @@ for (let i = 0; i < 96; i++) {
     "Family dinner, no screens.",
     "",
   ]);
-  saveDay(db, d, { entries: [...move, ...work, ...grat], diary }, { edited: false });
+  saveDay(db, d, { entries: [...move, ...ment, ...work, ...grat], diary }, { edited: false });
   const log = {
     date: d,
-    entries: [...move, ...work, ...grat],
+    entries: [...move, ...ment, ...work, ...grat],
     diary,
     rest: null,
     workoutOff: null,
@@ -102,6 +105,7 @@ saveDay(
   {
     entries: [
       { pillar: "ex", label: "Walk", amount: 30 },
+      ...(today >= RULES.fourWinsFrom ? [{ pillar: "ment" as const, label: "Read", amount: 20 }] : []),
       { pillar: "work", label: "Flow", amount: 2.5 },
       { pillar: "grat", label: "Morning prayer", amount: 0 },
     ],
@@ -168,7 +172,12 @@ const eat = (date: string, scale: number) => {
     [1200, "Pasta with beef", 980, 58, 125, 30],
   ];
   for (const [at, name, ...m] of meals) {
-    const [kcal, protein, carbs, fat] = m.map((v) => Math.round(v * scale)) as [number, number, number, number];
+    const [kcal, protein, carbs, fat] = m.map((v) => Math.round(v * scale)) as [
+      number,
+      number,
+      number,
+      number,
+    ];
     addMeal(db, { date, at, name, kcal, protein, carbs, fat, estimate: true });
   }
   setWater(db, date, scale < 1 ? 2000 : 3000);

@@ -19,7 +19,7 @@ node $V up            # prints: UP stack http://127.0.0.1:<port> (run <id>)
 ```
 
 `up` seeds `data/verify/<id>/demo.db`, builds the web app, and starts the API and the page. It returns once the
-page can reach the API. Today starts at 2 of 3, needing 1.5 more hours of work. The web build is made once, so after any code edit run `down`, then `up`.
+page can reach the API. Today starts at 3 of 4, needing 1.5 more Financial hours. The web build is made once, so after any code edit run `down`, then `up`.
 Needs Google Chrome installed and Node 22 or newer.
 
 ## Doctor

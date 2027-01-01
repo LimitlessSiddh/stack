@@ -2,7 +2,7 @@
   "name": "stack",
   "private": true,
   "version": "0.1.0",
-  "description": "Stack: a record of your life. Win the day with exercise, work and gratitude, and keep the streak rolling.",
+  "description": "Stack: a record of your life. Win the day with four daily wins: physical, mental, financial and spiritual, and keep the streak rolling.",
   "type": "module",
   "packageManager": "pnpm@10.28.0",
   "engines": {
