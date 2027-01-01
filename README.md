@@ -1,10 +1,13 @@
 # Stack
 
-Win the day. A day is **won** only when all three are done:
+Win the day. A day is **won** only when all four are done:
 
-- **Exercise**: 20+ minutes of any movement, across one or more sessions.
-- **Work**: 4+ hours of any work (tutoring, Flow, content, learning), summed across sessions.
-- **Gratitude**: at least one (prayer, time with loved ones, helping someone).
+- **Physical**: 20+ minutes of any movement (gym, run, walk), across one or more sessions.
+- **Mental**: 20+ minutes of reading, writing or creating.
+- **Financial**: 4+ hours of business, job or investing, summed across sessions.
+- **Spiritual**: at least one (gratitude, prayer, meditation, visualization, time with loved ones, helping someone).
+
+Mental counts from January 1, 2027. Days before it needed the other three and keep their results.
 
 Miss one and the day is **lost**. A past day with nothing logged is a loss too.
 
@@ -13,7 +16,7 @@ Miss one and the day is **lost**. A past day with nothing logged is a loss too.
 - Log each day with quick chips, steppers and a diary. It saves as you type.
 - Logging after midnight counts for the day before, until 4 AM. Then the day locks.
 - Locked days can still be fixed with "Fix this day". They are marked as edited.
-- 2 rest credits a month. Cash one in and that day's workout is off; work and gratitude still decide the day.
+- 2 rest credits a month. Cash one in and that day's workout is off; the other wins still decide the day.
   Sick or travelling? The same credit can make it a full rest day, which is neither a win nor a loss.
 - Every night a short bullet summary of each day is written from your log and diary.
   The summary is words only. Wins and losses are always computed in code (`packages/core`).

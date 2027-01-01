@@ -36,6 +36,7 @@ describe("widget status", () => {
     expect(widgetStatus(logs, "2026-12-14", "2026-12-16")).toEqual({
       d: "2026-12-16",
       ex: 45,
+      me: null,
       wh: 1.3,
       gr: 0,
       rest: false,

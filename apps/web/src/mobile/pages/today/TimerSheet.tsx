@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Briefcase, Play, Square, Trash2 } from "lucide-react";
-import { RULES, TIMER_RULES, fmtMinutes, totals } from "@stack/core";
+import { PILLAR_NAME, RULES, TIMER_RULES, fmtMinutes, totals } from "@stack/core";
 import { ApiError, discardTimer, startTimer, stopTimer, useDay, useTimer } from "../../../api.js";
 import { clock, stoppedText, useLiveWork, useNow } from "../../../components/WorkTimer.js";
 import { Sheet } from "../../phone-ui.js";
@@ -98,7 +98,7 @@ export function TimerSheet({
           <span className="mt-label">{t.label}</span>
           <p className="mt-clock m-num">{clock(t, now)}</p>
           <p className="mt-counts m-num">
-            Counts to Work · <b>{fmtMinutes(after)}</b> of {RULES.workHours} h after this
+            Counts to {PILLAR_NAME.work} · <b>{fmtMinutes(after)}</b> of {RULES.workHours} h after this
           </p>
           <span className="mt-bar" aria-hidden>
             <i style={{ width: `${(logged / full) * 100}%` }} />
@@ -163,7 +163,7 @@ export function TimerSheet({
                 <Briefcase className="m-i s" strokeWidth={1.75} aria-hidden />
               </span>
               <span className="mt-what">
-                <span>{e.label || "Work"}</span>
+                <span>{e.label || PILLAR_NAME.work}</span>
               </span>
               <span className="m-num mute">{fmtMinutes(Math.round(e.amount * 60))}</span>
             </li>

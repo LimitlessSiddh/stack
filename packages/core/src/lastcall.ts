@@ -1,4 +1,4 @@
-import { RULES, locksAt, totals, isWon } from "./rules.js";
+import { RULES, locksAt, pillarsOn, totals, isWon } from "./rules.js";
 import type { DayLog } from "./types.js";
 
 /**
@@ -47,7 +47,7 @@ export function lastCall(
     ...(timerMinutes > 0 ? [{ pillar: "work" as const, label: "Timer", amount: timerMinutes / 60 }] : []),
   ];
   const off = !!log?.workoutOff;
-  if (entries.length && isWon(entries, off)) return null;
+  if (entries.length && isWon(date, entries, off)) return null;
   const final = kind === "final";
   const lock = final ? untilLock(date, now) : "";
 
@@ -65,21 +65,25 @@ export function lastCall(
   const t = totals(entries);
   const left: string[] = [];
   if (!off && t.exMinutes < RULES.exerciseMinutes)
-    left.push(
-      t.exMinutes
-        ? `${RULES.exerciseMinutes - t.exMinutes} min workout`
-        : `a ${RULES.exerciseMinutes} min workout`,
-    );
-  if (t.workHours < RULES.workHours) left.push(`${hours(RULES.workHours - t.workHours)} work`);
-  if (t.gratCount < RULES.gratitudeCount) left.push("gratitude");
+    left.push(`${RULES.exerciseMinutes - t.exMinutes} min physical`);
+  const mental = pillarsOn(date).includes("ment");
+  if (mental && t.mentMinutes < RULES.mentalMinutes)
+    left.push(`${RULES.mentalMinutes - t.mentMinutes} min mental`);
+  if (t.workHours < RULES.workHours) left.push(`${hours(RULES.workHours - t.workHours)} financial`);
+  if (t.gratCount < RULES.gratitudeCount) left.push("spiritual");
   const what = left.join(" + ");
   const tick = (ok: boolean) => (ok ? "✓" : "✗");
   const rows = [
     off && t.exMinutes < RULES.exerciseMinutes
-      ? "Workout off ✓"
-      : `Workout ${t.exMinutes ? `${t.exMinutes} min` : "missing"} ${tick(t.exMinutes >= RULES.exerciseMinutes)}`,
-    `Gratitude ${t.gratCount ? "done" : "missing"} ${tick(t.gratCount >= RULES.gratitudeCount)}`,
-    `Work ${hours(t.workHours)} of ${RULES.workHours} ${tick(t.workHours >= RULES.workHours)}${timerMinutes > 0 ? " (timer running)" : ""}`,
+      ? "Physical off ✓"
+      : `Physical ${t.exMinutes ? `${t.exMinutes} min` : "missing"} ${tick(t.exMinutes >= RULES.exerciseMinutes)}`,
+    ...(mental
+      ? [
+          `Mental ${t.mentMinutes ? `${t.mentMinutes} min` : "missing"} ${tick(t.mentMinutes >= RULES.mentalMinutes)}`,
+        ]
+      : []),
+    `Spiritual ${t.gratCount ? "done" : "missing"} ${tick(t.gratCount >= RULES.gratitudeCount)}`,
+    `Financial ${hours(t.workHours)} of ${RULES.workHours} ${tick(t.workHours >= RULES.workHours)}${timerMinutes > 0 ? " (timer running)" : ""}`,
   ];
   return {
     title: final ? `Final call: ${what} left` : `${what[0]!.toUpperCase()}${what.slice(1)} left to win today`,

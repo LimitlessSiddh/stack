@@ -6,7 +6,8 @@
 import { addDays, dateOf, daysBetween, monthOf } from "./dates.js";
 import { exerciseInfo, liftProgress, type Workout } from "./fitness.js";
 import { isWeekend } from "./brief.js";
-import { RULES, hits, totals } from "./rules.js";
+import { RULES, hits, pillarsOn, totals } from "./rules.js";
+import { PILLARS, type Pillar } from "./types.js";
 import type { DayView } from "./stats.js";
 
 export const CHALLENGE_KINDS = ["posts", "work", "wins", "weekendWins", "lift", "sessions"] as const;
@@ -21,7 +22,7 @@ export const CHALLENGE_INFO: Record<
   { label: string; unit: string; from: string; max: number }
 > = {
   posts: { label: "Post videos", unit: "videos", from: "Content page, moved to Posted", max: 500 },
-  work: { label: "Work hours", unit: "hours", from: "Work pillar and the timer", max: 400 },
+  work: { label: "Work hours", unit: "hours", from: "Financial and the timer", max: 400 },
   wins: { label: "Win days", unit: "days", from: "your record", max: 31 },
   weekendWins: { label: "Win weekend days", unit: "days", from: "your record, Fri to Sun", max: 15 },
   lift: { label: "Hit a lift", unit: "lb", from: "Health, best top set", max: 1000 },
@@ -254,7 +255,7 @@ export const weekendDaysIn = (month: string) => monthDays(month).filter(isWeeken
 
 /**
  * Stack's suggestion for a month, from the month before (or, in your first month, the days so far):
- * the weak spot. Weekends far behind weekdays: win weekend days. Work the weakest pillar: work hours.
+ * the weak spot. Weekends far behind weekdays: win weekend days. Financial the weakest win: work hours.
  * Otherwise: win days. Targets ask a bit more than you did.
  */
 export function suggestChallenge(month: string, before: readonly DayView[]): Challenge {
@@ -279,18 +280,20 @@ export function suggestChallenge(month: string, before: readonly DayView[]): Cha
       note: `Weekends went ${wl(wk)} and weekdays ${wl(wd)}. This goes after the leak.`,
     };
   }
-  const pct = (p: "ex" | "work" | "grat") =>
-    played.length
-      ? played.filter((v) => hits(v.log?.entries ?? [], !!v.log?.workoutOff)[p]).length / played.length
+  const pct = (p: Pillar) => {
+    const asked = played.filter((v) => pillarsOn(v.date).includes(p));
+    return asked.length
+      ? asked.filter((v) => hits(v.log?.entries ?? [], !!v.log?.workoutOff)[p]).length / asked.length
       : 1;
+  };
   const work = pct("work");
-  if (played.length >= 5 && work < 0.8 && work <= pct("ex") && work <= pct("grat")) {
+  if (played.length >= 5 && work < 0.8 && PILLARS.every((p) => work <= pct(p))) {
     const target = Math.max(10, Math.round((days * RULES.workHours * Math.min(0.9, work + 0.15)) / 10) * 10);
     return {
       ...base,
       kind: "work",
       target,
-      note: `Work was your weakest pillar, hit on ${Math.round(work * 100)}% of days.`,
+      note: `Financial was your weakest win, hit on ${Math.round(work * 100)}% of days.`,
     };
   }
   const target = Math.max(1, Math.min(days, Math.ceil(days * Math.max(0.65, rate(played) + 0.1))));

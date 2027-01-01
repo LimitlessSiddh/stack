@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Activity, Briefcase, Check, Heart, Minus, PenLine, Plus, X, type LucideIcon } from "lucide-react";
+import { Check, Minus, PenLine, Plus, X, type LucideIcon } from "lucide-react";
 import {
+  PILLAR_NAME as NAME,
   RULES,
+  allHit,
   factBullets,
   hits,
+  pillarsOn,
   totals,
   type DayLog,
   type DayResult,
@@ -12,32 +15,12 @@ import {
   type WorkoutReport as WorkoutReportData,
 } from "@stack/core";
 import { ApiError, clearRest, fetchDay, saveDay, setRest, useDay, useRefresh, type DayOut } from "../api.js";
+import { PILLAR_ICON as ICON, QUICK, SPIRITUAL_HINT } from "../pillars.js";
 import { fmtHours, fmtMinutes, list, longDate } from "../format.js";
 import { DayIdeas } from "./Ideas.js";
 import { WorkoutReport } from "./WorkoutReport.js";
 import { WorkTimer, useLiveWork } from "./WorkTimer.js";
 
-const ICON: Record<Pillar, LucideIcon> = { ex: Activity, work: Briefcase, grat: Heart };
-const NAME: Record<Pillar, string> = { ex: "Exercise", work: "Work", grat: "Gratitude" };
-const QUICK: Record<Pillar, [string, number][]> = {
-  ex: [
-    ["Walk", 30],
-    ["Gym", 60],
-    ["Run", 30],
-    ["Sport", 60],
-  ],
-  work: [
-    ["Tutoring", 1],
-    ["Flow", 1],
-    ["Betting content", 1],
-    ["Learning", 1],
-  ],
-  grat: [
-    ["Morning prayer", 0],
-    ["Family time", 0],
-    ["Helped someone", 0],
-  ],
-};
 const Ico = ({ I, cls = "i" }: { I: LucideIcon; cls?: string }) => (
   <I className={cls} strokeWidth={1.75} aria-hidden />
 );
@@ -177,6 +160,12 @@ function View({
   const bullets =
     log?.summary ?? (log ? factBullets(log) : ["Nothing was logged, so this day counts as a loss."]);
   const exOff = !!log?.workoutOff && t.exMinutes < RULES.exerciseMinutes;
+  const total: Record<Pillar, string> = {
+    ex: fmtMinutes(t.exMinutes),
+    ment: fmtMinutes(t.mentMinutes),
+    work: fmtHours(t.workHours),
+    grat: String(t.gratCount),
+  };
   const by = (p: Pillar) => (log?.entries ?? []).filter((e) => e.pillar === p);
   return (
     <>
@@ -196,31 +185,18 @@ function View({
       </ul>
       {log && !log.rest && day.result !== "nolog" && (
         <>
-          <Row
-            p="ex"
-            title={exOff ? "Exercise · Off" : `Exercise · ${fmtMinutes(t.exMinutes)}`}
-            detail={[
-              ...by("ex").map((e) => `${e.label} ${fmtMinutes(e.amount)}`),
-              ...(exOff ? [`Rest credit, ${log.workoutOff}`] : []),
-            ].join(" · ")}
-            ok={h.ex}
-          />
-          <Row
-            p="work"
-            title={`Work · ${fmtHours(t.workHours)}`}
-            detail={by("work")
-              .map((e) => `${e.label} ${fmtHours(e.amount)}`)
-              .join(" · ")}
-            ok={h.work}
-          />
-          <Row
-            p="grat"
-            title={`Gratitude · ${t.gratCount}`}
-            detail={by("grat")
-              .map((e) => e.label)
-              .join(" · ")}
-            ok={h.grat}
-          />
+          {pillarsOn(day.date).map((p) => (
+            <Row
+              key={p}
+              p={p}
+              title={`${NAME[p]} · ${p === "ex" && exOff ? "Off" : total[p]}`}
+              detail={[
+                ...by(p).map((e) => (p === "grat" ? e.label : `${e.label} ${amountText(e)}`)),
+                ...(p === "ex" && exOff ? [`Rest credit, ${log.workoutOff}`] : []),
+              ].join(" · ")}
+              ok={h[p]}
+            />
+          ))}
         </>
       )}
       {reports.map((r) => (
@@ -244,6 +220,9 @@ function View({
     </>
   );
 }
+
+/** An entry's size: hours for financial, minutes for physical and mental. */
+const amountText = (e: Entry) => (e.pillar === "work" ? fmtHours(e.amount) : fmtMinutes(e.amount));
 
 const clampWork = (entries: Entry[], i: number, v: number) => {
   const others = entries.reduce((s, e, j) => (e.pillar === "work" && j !== i ? s + e.amount : s), 0);
@@ -288,7 +267,7 @@ function Editor({
   }, [day.result]);
 
   const live = useLiveWork(day.date);
-  /** After the timer stops: pull the day back in, since the server just added to its Work pillar. */
+  /** After the timer stops: pull the day back in, since the server just added to Financial. */
   const reload = async (msg: string) => {
     const d = await fetchDay(day.date);
     setDraft({ entries: d.log?.entries ?? [], diary: d.log?.diary ?? "" });
@@ -343,13 +322,14 @@ function Editor({
   const h = hits(entries, workoutOff);
   const t = totals(entries);
   const exOff = workoutOff && t.exMinutes < RULES.exerciseMinutes;
-  const won = h.ex && h.work && h.grat;
+  const won = allHit(h, day.date);
+  const needed = pillarsOn(day.date);
   const result: DayResult = rest ? "rest" : won ? "won" : isToday ? "live" : "lost";
 
   const add = (p: Pillar, label: string, amount: number) => {
     // Tapping a chip that is already logged adds to that row instead of a duplicate.
     const same = label ? entries.findIndex((e) => e.pillar === p && e.label.trim() === label) : -1;
-    if (same >= 0) return p === "grat" ? undefined : step(same, p === "work" ? 0.5 : 15);
+    if (same >= 0) return p === "grat" ? undefined : step(same, p === "work" ? 0.5 : p === "ment" ? 5 : 15);
     if (entries.filter((e) => e.pillar === p).length >= RULES.maxEntriesPerPillar)
       return setErr(`Up to ${RULES.maxEntriesPerPillar} per section.`);
     if (!label) focusLast.current = p;
@@ -420,24 +400,28 @@ function Editor({
       : h.ex
         ? fmtMinutes(t.exMinutes)
         : `${fmtMinutes(t.exMinutes)} of ${RULES.exerciseMinutes} min`,
+    ment: h.ment ? fmtMinutes(t.mentMinutes) : `${fmtMinutes(t.mentMinutes)} of ${RULES.mentalMinutes} min`,
     work: h.work ? fmtHours(t.workHours) : `${fmtHours(t.workHours)} of ${RULES.workHours} h`,
     grat: t.gratCount ? `${t.gratCount} logged` : "None yet",
   };
   const pct: Record<Pillar, number> = {
     ex: exOff ? 1 : t.exMinutes / RULES.exerciseMinutes,
+    ment: t.mentMinutes / RULES.mentalMinutes,
     work: t.workHours / RULES.workHours,
     grat: 0,
   };
   // the running timer, drawn after what's logged
   const livePct: Record<Pillar, number> = {
     ex: 0,
+    ment: 0,
     work: isToday ? live / 60 / RULES.workHours : 0,
     grat: 0,
   };
   const miss = [
-    !h.ex && `${Math.max(0, RULES.exerciseMinutes - t.exMinutes)} more min of exercise`,
-    !h.work && `${fmtHours(Math.max(0, RULES.workHours - t.workHours))} more work`,
-    !h.grat && "gratitude",
+    !h.ex && `${Math.max(0, RULES.exerciseMinutes - t.exMinutes)} min physical`,
+    needed.includes("ment") && !h.ment && `${Math.max(0, RULES.mentalMinutes - t.mentMinutes)} min mental`,
+    !h.work && `${fmtHours(Math.max(0, RULES.workHours - t.workHours))} financial`,
+    !h.grat && "1 spiritual",
   ].filter((x): x is string => !!x);
 
   return (
@@ -449,7 +433,7 @@ function Editor({
           summary tonight.
         </p>
       )}
-      {(["ex", "work", "grat"] as const).map((p) => (
+      {needed.map((p) => (
         <div className="blk" key={p}>
           <div className="blk-h">
             <div className="pi">
@@ -486,16 +470,22 @@ function Editor({
                       value={e.label}
                       p={p}
                       label={`${NAME[p]} name`}
-                      placeholder={p === "grat" ? "What are you grateful for?" : "What was it?"}
+                      placeholder={p === "grat" ? SPIRITUAL_HINT : "What was it?"}
                       onChange={(v) => rename(i, v)}
                     />
                     {p !== "grat" && (
                       <div className="stepper">
-                        <button aria-label="Less" onClick={() => step(i, p === "ex" ? -15 : -0.5)}>
+                        <button
+                          aria-label="Less"
+                          onClick={() => step(i, p === "work" ? -0.5 : p === "ment" ? -5 : -15)}
+                        >
                           <Ico I={Minus} cls="i s" />
                         </button>
-                        <span>{p === "ex" ? fmtMinutes(e.amount) : fmtHours(e.amount)}</span>
-                        <button aria-label="More" onClick={() => step(i, p === "ex" ? 15 : 0.5)}>
+                        <span>{amountText(e)}</span>
+                        <button
+                          aria-label="More"
+                          onClick={() => step(i, p === "work" ? 0.5 : p === "ment" ? 5 : 15)}
+                        >
                           <Ico I={Plus} cls="i s" />
                         </button>
                       </div>
@@ -510,7 +500,7 @@ function Editor({
           ) : (
             <p className="empty">
               {p === "ex" && exOff
-                ? "A rest credit covers this one. Work and gratitude still count."
+                ? "A rest credit covers this one. The other wins still count."
                 : "Nothing yet. Tap below to add."}
             </p>
           )}
@@ -523,7 +513,7 @@ function Editor({
             <button
               className="chip own"
               aria-label={`Add your own ${NAME[p].toLowerCase()}`}
-              onClick={() => add(p, "", p === "ex" ? 30 : 1)}
+              onClick={() => add(p, "", p === "work" ? 1 : p === "ment" ? 20 : 30)}
             >
               <Ico I={Plus} cls="i s" />
             </button>

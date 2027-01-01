@@ -1,8 +1,10 @@
 import {
+  PILLAR_NAME,
   RULES,
   dateOf,
   fmtHours,
   fmtMinutes,
+  pillarsOn,
   type Entry,
   type PillarHits,
   type Pillar,
@@ -13,32 +15,16 @@ import { MONTHS, WEEKDAYS } from "../../../format.js";
 
 /** Pure helpers for the phone's day screen. The rules themselves live in @stack/core. */
 
-export const NAME: Record<Pillar, string> = { ex: "Exercise", work: "Work", grat: "Gratitude" };
+export const NAME = PILLAR_NAME;
+export { QUICK } from "../../../pillars.js";
 
-/** Quick adds, the same as the desktop day panel. Amounts: minutes for exercise, hours for work. */
-export const QUICK: Record<Pillar, [string, number][]> = {
-  ex: [
-    ["Walk", 30],
-    ["Gym", 60],
-    ["Run", 30],
-    ["Sport", 60],
-  ],
-  work: [
-    ["Tutoring", 1],
-    ["Flow", 1],
-    ["Betting content", 1],
-    ["Learning", 1],
-  ],
-  grat: [
-    ["Morning prayer", 0],
-    ["Family time", 0],
-    ["Helped someone", 0],
-  ],
-};
+/** The wins measured in time; Spiritual is just done or not. */
+export type Timed = Exclude<Pillar, "grat">;
 
-/** The add sheet works in minutes for both timed pillars. */
-export const SHEET: Record<"ex" | "work", { step: number; min: number; start: number; presets: number[] }> = {
+/** The add sheet works in minutes for every timed win. */
+export const SHEET: Record<Timed, { step: number; min: number; start: number; presets: number[] }> = {
   ex: { step: 5, min: RULES.minExerciseMinutes, start: 30, presets: [15, 20, 30, 60] },
+  ment: { step: 5, min: RULES.minExerciseMinutes, start: 20, presets: [10, 20, 30, 60] },
   work: { step: 15, min: 15, start: 60, presets: [30, 60, 90, 120] },
 };
 
@@ -54,14 +40,14 @@ export function clampWork(entries: Entry[], i: number, v: number, min = 0.5): nu
   );
 }
 
-/** One exercise entry's minutes, kept inside the limits. */
+/** One physical or mental entry's minutes, kept inside the limits. */
 export const clampEx = (v: number) =>
   Math.max(RULES.minExerciseMinutes, Math.min(RULES.maxExerciseMinutesPerEntry, v));
 
 /** The most minutes the sheet can add to this pillar today. */
-export function sheetMax(entries: Entry[], p: "ex" | "work", label: string): number {
-  if (p === "ex") {
-    const same = entries.find((e) => e.pillar === "ex" && e.label.trim() === label.trim());
+export function sheetMax(entries: Entry[], p: Timed, label: string): number {
+  if (p !== "work") {
+    const same = entries.find((e) => e.pillar === p && e.label.trim() === label.trim());
     return RULES.maxExerciseMinutesPerEntry - (same?.amount ?? 0);
   }
   const used = entries.reduce((s, e) => (e.pillar === "work" ? s + e.amount : s), 0);
@@ -74,7 +60,7 @@ export type AddResult = { entries: Entry[]; error: null } | { entries: null; err
 
 /**
  * Adds one entry. A name that's already logged adds onto that row instead of a duplicate;
- * gratitude that's already there is left alone. `amount`: minutes for exercise, hours for work.
+ * a spiritual one that's already there is left alone. `amount`: minutes for physical and mental, hours for financial.
  */
 export function addEntry(entries: Entry[], p: Pillar, label: string, amount: number): AddResult {
   const name = label.trim().slice(0, RULES.maxLabelLength);
@@ -90,12 +76,12 @@ export function addEntry(entries: Entry[], p: Pillar, label: string, amount: num
   const next: Entry = { pillar: p, label: name, amount: p === "grat" ? 0 : amount };
   const all = [...entries, next];
   if (p === "work") next.amount = clampWork(all, all.length - 1, amount, Math.min(0.5, amount));
-  if (p === "ex") next.amount = clampEx(amount);
+  if (p === "ex" || p === "ment") next.amount = clampEx(amount);
   return { entries: all, error: null };
 }
 
 /**
- * Steps one row by `by` (minutes for exercise, hours for work).
+ * Steps one row by `by` (minutes for physical and mental, hours for financial).
  * Stepping down from the smallest amount removes the row.
  */
 export function stepEntry(entries: Entry[], i: number, by: number): Entry[] {
@@ -110,27 +96,38 @@ export function stepEntry(entries: Entry[], i: number, by: number): Entry[] {
 
 /** True when − would remove the row rather than shrink it. */
 export const atMin = (e: Entry) =>
-  e.pillar === "work" ? e.amount <= 0.5 : e.pillar === "ex" ? e.amount <= RULES.minExerciseMinutes : true;
+  e.pillar === "work" ? e.amount <= 0.5 : e.pillar !== "grat" ? e.amount <= RULES.minExerciseMinutes : true;
 
-/** How many pillars are hit. */
-export const hitCount = (h: PillarHits) => Number(h.ex) + Number(h.work) + Number(h.grat);
+/** How many of the day's wins are in, and how many it needs. */
+export const hitCount = (h: PillarHits, date: string) => pillarsOn(date).filter((p) => h[p]).length;
+export const needCount = (date: string) => pillarsOn(date).length;
 
-/** What's left today, in words: "1 h 43 more work and one gratitude". */
-export function toGo(t: Totals, h: PillarHits, liveMin = 0): string[] {
+const needsMental = (date: string) => pillarsOn(date).includes("ment");
+
+/** What's left today, in words: "1 h 43 financial and 1 spiritual". */
+export function toGo(date: string, t: Totals, h: PillarHits, liveMin = 0): string[] {
   const workMin = Math.round(t.workHours * 60) + liveMin;
   return [
-    !h.ex && `${Math.max(0, RULES.exerciseMinutes - t.exMinutes)} more min of exercise`,
-    !h.work && `${fmtMinutes(Math.max(0, RULES.workHours * 60 - workMin))} more work`,
-    !h.grat && "one gratitude",
+    !h.ex && `${Math.max(0, RULES.exerciseMinutes - t.exMinutes)} min physical`,
+    needsMental(date) && !h.ment && `${Math.max(0, RULES.mentalMinutes - t.mentMinutes)} min mental`,
+    !h.work && `${fmtMinutes(Math.max(0, RULES.workHours * 60 - workMin))} financial`,
+    !h.grat && "1 spiritual",
   ].filter((x): x is string => !!x);
 }
 
-/** What a lost day was missing: "exercise and 2 h of work". */
-export function missing(t: Totals, h: PillarHits): string[] {
+/** The line under a won day: "All 4 wins done." */
+export const wonText = (date: string, workoutOff: boolean) =>
+  workoutOff ? `${needCount(date) - 1} wins done, workout off.` : `All ${needCount(date)} wins done.`;
+
+/** What a lost day was missing: "physical and 2 h financial". */
+export function missing(date: string, t: Totals, h: PillarHits): string[] {
   return [
-    !h.ex && (t.exMinutes ? `${RULES.exerciseMinutes - t.exMinutes} min of exercise` : "exercise"),
-    !h.work && (t.workHours ? `${fmtHours(RULES.workHours - t.workHours)} of work` : "work"),
-    !h.grat && "gratitude",
+    !h.ex && (t.exMinutes ? `${RULES.exerciseMinutes - t.exMinutes} min physical` : "physical"),
+    needsMental(date) &&
+      !h.ment &&
+      (t.mentMinutes ? `${RULES.mentalMinutes - t.mentMinutes} min mental` : "mental"),
+    !h.work && (t.workHours ? `${fmtHours(RULES.workHours - t.workHours)} financial` : "financial"),
+    !h.grat && "spiritual",
   ].filter((x): x is string => !!x);
 }
 

@@ -1,6 +1,6 @@
 # Win the day
 
-Logging exercise, work and gratitude for today, and the moment the day is won.
+Logging the four daily wins for today, and the moment the day is won.
 
 ## Sub-features
 
@@ -17,10 +17,10 @@ Logging exercise, work and gratitude for today, and the moment the day is won.
 Preconditions: the baseline in [README.md](./README.md).
 
 - **All of it.** `node $V run day`. Four `ok day:` lines.
-- **Start.** The panel says `1 to go: 1.5 h more work` and the top bar says `Today 2 of 3`.
+- **Start.** The panel says `1 to go: 1.5 h financial` and the top bar says `Today 3 of 4`.
 - **Win.** Press `More` on the work entry until 4 h. The top bar says `Today won` and `/api/days/<today>` returns `won`. Proof: `day-won.png`.
 - **Keep.** Reload. Still won, and the streak is 10.
-- **Undo.** Press `Less` back to 2.5 h. The top bar says `Today 2 of 3`.
+- **Undo.** Press `Less` back to 2.5 h. The top bar says `Today 3 of 4`.
 
 ## Gotchas
 

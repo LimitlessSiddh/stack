@@ -26,7 +26,10 @@ describe("last call job", () => {
     expect(await runLastCall(db, { now: at(21), send })).toMatch(/already sent/);
     await runLastCall(db, { now: at(23), send });
     expect(await runLastCall(db, { now: at(1, 15), send })).toMatch(/already sent/);
-    expect(sent.map((s) => s.msg.title)).toEqual(["3 h work left to win today", "Final call: 3 h work left"]);
+    expect(sent.map((s) => s.msg.title)).toEqual([
+      "3 h financial left to win today",
+      "Final call: 3 h financial left",
+    ]);
     expect(sent[0]!.topic).toMatch(/^stack-[0-9a-f]{24}$/);
     expect(sent[1]!.topic).toBe(getSetting(db, "ntfy_topic"));
   });
@@ -36,7 +39,7 @@ describe("last call job", () => {
     saveDay(db, "2026-12-14", { entries: PART, diary: "" }, { edited: false });
     setTimer(db, { label: "Flow", startedAt: at(18).toISOString() });
     await runLastCall(db, { now: at(20), send });
-    expect(sent[0]!.msg.title).toBe("1 h work left to win today");
+    expect(sent[0]!.msg.title).toBe("1 h financial left to win today");
   });
 
   it("skips the 8 PM call when the Mac wakes after 11 PM", async () => {

@@ -128,7 +128,7 @@ describe("now and next", () => {
 
 describe("plan totals", () => {
   it("adds up each pillar and says if the plan covers all three", () => {
-    const t = planTotals(planItems(DAY));
+    const t = planTotals(planItems(DAY), "2026-12-16");
     expect(t.workMinutes).toBe(h(5, 30));
     expect(t.exMinutes).toBe(60);
     expect(t.gratBlocks).toBe(1);
@@ -137,15 +137,18 @@ describe("plan totals", () => {
   });
 
   it("needs 4 hours of work, 20 minutes of workout and one gratitude", () => {
-    const noGrat = planTotals(planItems(DAY.filter((b) => b.kind !== "grat")));
+    const noGrat = planTotals(planItems(DAY.filter((b) => b.kind !== "grat")), "2026-12-16");
     expect(noGrat.coversPillars).toBe(false);
-    const short = planTotals(planItems(DAY.filter((b) => b.title !== "Tutoring")));
+    const short = planTotals(planItems(DAY.filter((b) => b.title !== "Tutoring")), "2026-12-16");
     expect(short.workMinutes).toBe(h(3, 30));
     expect(short.coversPillars).toBe(false);
   });
 
   it("counts what's done", () => {
-    const t = planTotals(planItems(DAY.map((b) => (b.kind === "work" ? { ...b, done: true } : b))));
+    const t = planTotals(
+      planItems(DAY.map((b) => (b.kind === "work" ? { ...b, done: true } : b))),
+      "2026-12-16",
+    );
     expect(t.workDone).toBe(h(5, 30));
     expect(t.doneBlocks).toBe(3);
   });

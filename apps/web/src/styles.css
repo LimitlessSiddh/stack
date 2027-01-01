@@ -3416,7 +3416,7 @@ textarea::placeholder {
   color: var(--mute);
   margin: 6px 0 0;
 }
-/* the band: your top 3 over the three pillars, one line each, so the schedule starts high on the page */
+/* the band: your top 3 over the daily wins, one line each, so the schedule starts high on the page */
 .plan-band {
   border-block: 1px solid var(--line);
 }
@@ -3438,6 +3438,12 @@ textarea::placeholder {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* three wins before 2027, four after */
+.pcheck {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
 }
 .top3 + .pcheck,
 .d2 + .pcheck {

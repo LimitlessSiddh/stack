@@ -21,6 +21,7 @@ import {
 
 const ex = (label: string, amount: number): Entry => ({ pillar: "ex", label, amount });
 const work = (label: string, amount: number): Entry => ({ pillar: "work", label, amount });
+const ment = (label: string, amount: number): Entry => ({ pillar: "ment", label, amount });
 const grat = (label: string): Entry => ({ pillar: "grat", label, amount: 0 });
 const WIN = [ex("Gym", 60), work("Tutoring", 2), work("Flow", 3), grat("Morning prayer")];
 const log = (date: string, entries: Entry[], extra: Partial<DayLog> = {}): DayLog => ({
@@ -54,6 +55,39 @@ describe("winning a day", () => {
   it("wins only with all three", () => {
     expect(dayResult("2026-12-01", log("2026-12-01", WIN), "2026-11-01", "2026-12-06")).toBe("won");
     expect(dayResult("2026-12-01", log("2026-12-01", WIN.slice(1)), "2026-11-01", "2026-12-06")).toBe("lost");
+  });
+});
+
+describe("four daily wins, from January 1, 2027", () => {
+  const four = [...WIN, ment("Read", 20)];
+  const on = (d: string, e: Entry[], extra: Partial<DayLog> = {}) =>
+    dayResult(d, log(d, e, extra), "2026-12-07", "2027-01-20");
+  it("keeps three wins for days before it, and needs Mental after", () => {
+    expect(on("2026-12-31", WIN)).toBe("won");
+    expect(on("2027-01-01", WIN)).toBe("lost");
+    expect(on("2027-01-01", four)).toBe("won");
+    expect(on("2027-01-01", [...WIN, ment("Read", 15)])).toBe("lost");
+    expect(on("2027-01-01", [...WIN, ment("Read", 10), ment("Write", 10)])).toBe("won");
+  });
+  it("a workout off covers Physical only", () => {
+    expect(on("2027-01-02", four.slice(1), { workoutOff: "Recovery" })).toBe("won");
+    expect(on("2027-01-02", WIN.slice(1), { workoutOff: "Recovery" })).toBe("lost");
+  });
+  it("rates Mental only over the days that needed it", () => {
+    const old = computeStats(map(log("2026-12-31", WIN)), "2026-12-31", "2026-12-31");
+    expect(old.pillarRates).toEqual({ ex: 100, ment: null, work: 100, grat: 100 });
+    const s = computeStats(
+      map(log("2026-12-31", WIN), log("2027-01-01", four), log("2027-01-02", WIN)),
+      "2026-12-31",
+      "2027-01-03",
+    );
+    expect(s.pillarRates).toEqual({ ex: 100, ment: 50, work: 100, grat: 100 });
+    expect([s.wins, s.losses]).toEqual([2, 1]);
+  });
+  it("names Mental in the facts and the miss", () => {
+    expect(factBullets(log("2027-01-01", four))).toContain("Mental, 20 min: Read.");
+    expect(factBullets(log("2027-01-01", WIN)).at(-1)).toBe("Missed mental.");
+    expect(factBullets(log("2026-12-31", WIN)).at(-1)).not.toMatch(/Missed/);
   });
 });
 
@@ -174,7 +208,7 @@ describe("summaries", () => {
     const b = factBullets(log("2026-12-03", WIN));
     expect(b[1]).toBe("Worked 5 h: Tutoring 2 h and Flow 3 h.");
     expect(factBullets(log("2026-12-03", [work("Flow", 2)])).at(-1)).toBe(
-      "Missed exercise, work (2 h of 4 h) and gratitude.",
+      "Missed physical, financial (2 h of 4 h) and spiritual.",
     );
   });
   it("reads Claude's JSON reply and rejects junk", () => {

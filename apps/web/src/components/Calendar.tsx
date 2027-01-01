@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { addDays, dateOf, hits, keyOf, weekRecord, weekStart, type DayView } from "@stack/core";
+import { addDays, dateOf, hits, keyOf, pillarsOn, weekRecord, weekStart, type DayView } from "@stack/core";
 import { useDays, type DayOut } from "../api.js";
 import { MONTHS, WEEKDAYS } from "../format.js";
 import type { PeekTarget } from "./Peek.js";
@@ -157,7 +157,7 @@ function DayCell({
       {tag && <span className="tag">{tag}</span>}
       <span className="dots">
         {d.result !== "rest" &&
-          (["ex", "work", "grat"] as const).map((p) => <i key={p} className={`dot${h[p] ? " on" : ""}`} />)}
+          pillarsOn(d.date).map((p) => <i key={p} className={`dot${h[p] ? " on" : ""}`} />)}
       </span>
     </button>
   );

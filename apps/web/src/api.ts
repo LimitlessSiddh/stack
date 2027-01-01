@@ -126,7 +126,7 @@ export const setRest = (date: string, reason: string) =>
   call<DayOut>(`/api/days/${date}/rest`, { method: "PUT", body: JSON.stringify({ reason }) });
 export const clearRest = (date: string) => call<DayOut>(`/api/days/${date}/rest`, { method: "DELETE" });
 
-/** Cash a rest credit: the workout is off, work and gratitude still count. */
+/** Cash a rest credit: the workout is off, the other wins still count. */
 export const setWorkoutOff = (date: string, reason: string) =>
   call<DayOut>(`/api/days/${date}/workout-off`, { method: "PUT", body: JSON.stringify({ reason }) });
 export const clearWorkoutOff = (date: string) =>

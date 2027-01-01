@@ -1,5 +1,5 @@
 import { addDays, daysBetween, monthOf, weekStart } from "./dates.js";
-import { dayResult, hits } from "./rules.js";
+import { dayResult, hits, pillarsOn } from "./rules.js";
 import type { DayLog, DayResult, Pillar } from "./types.js";
 
 export interface DayView {
@@ -19,8 +19,11 @@ export interface Stats {
   month: { key: string; wins: number; losses: number };
   /** wins ÷ finished days, 0-100 */
   winRate: number;
-  /** share of finished days each pillar was hit, 0-100; a workout off is left out of the workout share */
-  pillarRates: Record<Pillar, number>;
+  /**
+   * Share of finished days each win was hit, 0-100, out of the days that needed it. A workout off is
+   * left out of the Physical share. Null when no finished day has needed it yet.
+   */
+  pillarRates: Record<Pillar, number | null>;
   perfectWeeks: number;
 }
 
@@ -46,9 +49,9 @@ export function computeStats(logs: Map<string, DayLog>, start: string, today: st
   let losses = 0;
   let run = 0;
   let best = 0;
-  const pillarHit: Record<Pillar, number> = { ex: 0, work: 0, grat: 0 };
+  const pillarHit: Record<Pillar, number> = { ex: 0, ment: 0, work: 0, grat: 0 };
+  const pillarDays: Record<Pillar, number> = { ex: 0, ment: 0, work: 0, grat: 0 };
   let finished = 0;
-  let workoutsOff = 0;
   for (const v of views) {
     if (v.result === "won") {
       wins++;
@@ -62,8 +65,11 @@ export function computeStats(logs: Map<string, DayLog>, start: string, today: st
     if (counts(v.result)) {
       finished++;
       const h = hits(v.log?.entries ?? []);
-      if (v.log?.workoutOff && !h.ex) workoutsOff++;
-      for (const p of ["ex", "work", "grat"] as const) if (h[p]) pillarHit[p]++;
+      for (const p of pillarsOn(v.date)) {
+        if (p === "ex" && v.log?.workoutOff && !h.ex) continue;
+        pillarDays[p]++;
+        if (h[p]) pillarHit[p]++;
+      }
     }
   }
   let streak = 0;
@@ -75,7 +81,8 @@ export function computeStats(logs: Map<string, DayLog>, start: string, today: st
   }
   const m = monthOf(today);
   const inMonth = views.filter((v) => monthOf(v.date) === m);
-  const pct = (n: number, of = finished) => (of ? Math.round((n / of) * 100) : 0);
+  const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
+  const share = (p: Pillar) => (pillarDays[p] ? pct(pillarHit[p], pillarDays[p]) : null);
   return {
     start,
     today,
@@ -88,11 +95,12 @@ export function computeStats(logs: Map<string, DayLog>, start: string, today: st
       wins: inMonth.filter((v) => v.result === "won").length,
       losses: inMonth.filter((v) => v.result === "lost" || v.result === "nolog").length,
     },
-    winRate: pct(wins),
+    winRate: pct(wins, finished),
     pillarRates: {
-      ex: pct(pillarHit.ex, finished - workoutsOff),
-      work: pct(pillarHit.work),
-      grat: pct(pillarHit.grat),
+      ex: share("ex"),
+      ment: share("ment"),
+      work: share("work"),
+      grat: share("grat"),
     },
     perfectWeeks: countPerfectWeeks(views),
   };

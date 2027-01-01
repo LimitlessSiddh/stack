@@ -149,7 +149,7 @@ describe("morning brief", () => {
     const m = morningBrief({ ...r, restLeft: 1, plan: undefined });
     expect(m.title).toBe("Good morning. Record 4–1");
     expect(m.body.split("\n")).toEqual([
-      "Yesterday: lost ✗ (work 2.5 h of 4, no gratitude)",
+      "Yesterday: lost ✗ (financial 2.5 h of 4, no spiritual)",
       "No plan for today yet. Send Claude your list.",
       "Weekend shield: weekends are 0–1. Win this one.",
       "1 rest credit left this month.",
@@ -163,7 +163,7 @@ describe("morning brief", () => {
       "Yesterday: rest day",
       "Top 3:",
       "1. Errands (10 AM)",
-      "Heads up: today's plan doesn't cover all 3 pillars.",
+      "Heads up: today's plan doesn't cover all 3 wins.",
       "No rest credits left this month.",
     ]);
     const sun = record(WEEK1, "2026-12-13");

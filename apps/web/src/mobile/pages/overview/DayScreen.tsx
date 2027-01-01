@@ -1,21 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import {
-  Activity,
-  Briefcase,
-  Check,
-  Heart,
-  Lightbulb,
-  Lock,
-  Minus,
-  PenLine,
-  Plus,
-  Square,
-  Star,
-  Trash2,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { Check, Lightbulb, Lock, Minus, PenLine, Plus, Square, Star, Trash2, X } from "lucide-react";
 import {
   IDEA_RULES,
   RULES,
@@ -24,6 +9,7 @@ import {
   fmtMinutes,
   hits,
   locksAt,
+  pillarsOn,
   sortIdeas,
   totals,
   type DayResult,
@@ -39,17 +25,15 @@ import { WorkoutReport } from "../../../components/WorkoutReport.js";
 import { clock, useLiveWork, useNow } from "../../../components/WorkTimer.js";
 import { BigButton, Ico, NavBar, Sheet } from "../../phone-ui.js";
 import { AddSheet } from "./AddSheet.js";
-import { NAME, QUICK, atMin, hitCount, hourText, missing, toGo } from "./day-logic.js";
+import { PILLAR_ICON, SPIRITUAL_HINT } from "../../../pillars.js";
+import { NAME, QUICK, atMin, hitCount, hourText, missing, needCount, toGo, wonText } from "./day-logic.js";
 import { useDayEditor, type DayEditor, type OnWon } from "./useDayEditor.js";
 
-export const PILLAR_ICON: Record<Pillar, LucideIcon> = { ex: Activity, work: Briefcase, grat: Heart };
-const PILLARS = ["ex", "work", "grat"] as const;
-
-/** Three dots: green for a hit pillar; on a finished day, red for a missed one. */
-export function Dots({ h, done }: { h: Record<Pillar, boolean>; done?: boolean }) {
+/** One dot per win the day needs: green when it's in; on a finished day, red for a missed one. */
+export function Dots({ h, date, done }: { h: Record<Pillar, boolean>; date: string; done?: boolean }) {
   return (
     <span className="mo-dots" aria-hidden>
-      {PILLARS.map((p) => (
+      {pillarsOn(date).map((p) => (
         <i key={p} className={h[p] ? "on" : done ? "no" : ""} />
       ))}
     </span>
@@ -157,7 +141,7 @@ export function DayScreen({
 /* ---------- a locked day ---------- */
 
 const fmtAmount = (e: Entry) =>
-  e.pillar === "ex" ? fmtMinutes(e.amount) : e.pillar === "work" ? fmtHours(e.amount) : "";
+  e.pillar === "work" ? fmtHours(e.amount) : e.pillar === "grat" ? "" : fmtMinutes(e.amount);
 
 function Locked({ day, reports, onEdit }: { day: DayOut; reports: Report[]; onEdit: () => void }) {
   const log = day.log;
@@ -171,7 +155,8 @@ function Locked({ day, reports, onEdit }: { day: DayOut; reports: Report[]; onEd
   const bullets =
     log?.summary ?? (log ? factBullets(log) : ["Nothing was logged, so this day counts as a loss."]);
   const showPillars = !!log && !log.rest && day.result !== "nolog";
-  const miss = missing(t, h);
+  const date = day.date;
+  const miss = missing(date, t, h);
 
   return (
     <div className="mo-locked">
@@ -188,7 +173,7 @@ function Locked({ day, reports, onEdit }: { day: DayOut; reports: Report[]; onEd
           <div className="mo-missline">
             <p>
               {day.result === "won" ? (
-                <b>{exOff ? "Work and gratitude done, workout off." : "All three pillars done."}</b>
+                <b>{wonText(date, exOff)}</b>
               ) : (
                 <>
                   <b>Missing:</b> {list(miss)}
@@ -196,26 +181,30 @@ function Locked({ day, reports, onEdit }: { day: DayOut; reports: Report[]; onEd
               )}
             </p>
             <span className="mo-count m-num">
-              <Dots h={h} done />
-              {hitCount(h)} of 3
+              <Dots h={h} date={date} done />
+              {hitCount(h, date)} of {needCount(date)}
             </span>
           </div>
-          <section className="mo-card mo-lockcard" aria-label="Pillars">
-            {PILLARS.map((p) => {
+          <section className="mo-card mo-lockcard" aria-label="Daily wins">
+            {pillarsOn(date).map((p) => {
               const mine = entries.filter((e) => e.pillar === p && (p !== "grat" || e.label.trim()));
               const val = h[p]
                 ? p === "ex"
                   ? exOff
                     ? "Off"
                     : fmtMinutes(t.exMinutes)
-                  : p === "work"
-                    ? fmtHours(t.workHours)
-                    : "Done"
+                  : p === "ment"
+                    ? fmtMinutes(t.mentMinutes)
+                    : p === "work"
+                      ? fmtHours(t.workHours)
+                      : "Done"
                 : p === "ex"
                   ? `${t.exMinutes} of ${RULES.exerciseMinutes} min`
-                  : p === "work"
-                    ? `${fmtHours(t.workHours)} of ${RULES.workHours} h`
-                    : "None";
+                  : p === "ment"
+                    ? `${t.mentMinutes} of ${RULES.mentalMinutes} min`
+                    : p === "work"
+                      ? `${fmtHours(t.workHours)} of ${RULES.workHours} h`
+                      : "None";
               return (
                 <div className="mo-lp" key={p}>
                   <div className="mo-lp-h">
@@ -328,7 +317,8 @@ function Editor({
   const entries = ed.entries;
   const h = hits(entries, ed.workoutOff);
   const t = totals(entries);
-  const left = toGo(t, h, isToday ? live : 0);
+  const date = day.date;
+  const left = toGo(date, t, h, isToday ? live : 0);
 
   if (ed.rest)
     return (
@@ -359,9 +349,11 @@ function Editor({
       {bar(<Pill result={ed.result} />)}
       <div className="mo-statusline">
         <span className="mo-count m-num">
-          <Dots h={h} />
+          <Dots h={h} date={date} />
           <span>
-            <b>{hitCount(h)} of 3</b>
+            <b>
+              {hitCount(h, date)} of {needCount(date)}
+            </b>
             {left.length ? ` · ${left.length} to go` : " · won"}
           </span>
         </span>
@@ -372,7 +364,7 @@ function Editor({
           Your record updates now, the day shows "edited", and Claude rewrites its summary tonight.
         </p>
       )}
-      {PILLARS.map((p) => (
+      {pillarsOn(date).map((p) => (
         <PillarBlock
           key={p}
           p={p}
@@ -433,6 +425,7 @@ function Editor({
       <InApp>
         <AddSheet
           open={!!sheet}
+          date={date}
           onClose={() => setSheet(null)}
           pillar={(sheet ?? lastSheet).p}
           label={(sheet ?? lastSheet).label}
@@ -490,8 +483,8 @@ function PillarBlock({
   const entries = ed.entries;
   const h = hits(entries, ed.workoutOff);
   const t = totals(entries);
-  const goal = p === "ex" ? RULES.exerciseMinutes : RULES.workHours * 60;
-  const done = p === "ex" ? t.exMinutes : Math.round(t.workHours * 60);
+  const goal = p === "ex" ? RULES.exerciseMinutes : p === "ment" ? RULES.mentalMinutes : RULES.workHours * 60;
+  const done = p === "ex" ? t.exMinutes : p === "ment" ? t.mentMinutes : Math.round(t.workHours * 60);
   const off = p === "ex" && ed.workoutOff && t.exMinutes < RULES.exerciseMinutes;
   const pct = off ? 100 : p === "grat" ? (h.grat ? 100 : 0) : Math.min(100, (done / goal) * 100);
   const livePct = Math.min(100 - pct, (live / goal) * 100);
@@ -510,9 +503,11 @@ function PillarBlock({
               ? off
                 ? "Off today"
                 : fmtMinutes(t.exMinutes)
-              : p === "work"
-                ? fmtHours(t.workHours)
-                : `${t.gratCount} logged`}
+              : p === "ment"
+                ? fmtMinutes(t.mentMinutes)
+                : p === "work"
+                  ? fmtHours(t.workHours)
+                  : `${t.gratCount} logged`}
           </span>
         ) : (
           <span className="mo-prog m-num">
@@ -520,8 +515,8 @@ function PillarBlock({
               "None yet"
             ) : (
               <>
-                <b>{p === "ex" ? fmtMinutes(t.exMinutes) : fmtHours(t.workHours + live / 60)}</b> of{" "}
-                {p === "ex" ? `${RULES.exerciseMinutes} min` : `${RULES.workHours} h`}
+                <b>{p === "work" ? fmtHours(t.workHours + live / 60) : fmtMinutes(done)}</b> of{" "}
+                {p === "work" ? `${RULES.workHours} h` : `${goal} min`}
               </>
             )}
           </span>
@@ -565,7 +560,7 @@ function EntryRow({ e, i, ed }: { e: Entry; i: number; ed: DayEditor }) {
         className="mo-name"
         value={e.label}
         aria-label={`${NAME[e.pillar]} name`}
-        placeholder={e.pillar === "grat" ? "What are you grateful for?" : "What was it?"}
+        placeholder={e.pillar === "grat" ? SPIRITUAL_HINT : "What was it?"}
         maxLength={RULES.maxLabelLength}
         enterKeyHint="done"
         onChange={(ev) => ed.rename(i, ev.target.value)}
@@ -580,7 +575,7 @@ function EntryRow({ e, i, ed }: { e: Entry; i: number; ed: DayEditor }) {
           <button
             className="mo-step"
             aria-label={atMin(e) ? `Remove ${name}` : `Less ${name}`}
-            onClick={() => ed.step(i, e.pillar === "ex" ? -15 : -0.5)}
+            onClick={() => ed.step(i, e.pillar === "work" ? -0.5 : e.pillar === "ment" ? -5 : -15)}
           >
             <Ico I={atMin(e) ? Trash2 : Minus} size={17} />
           </button>
@@ -588,7 +583,7 @@ function EntryRow({ e, i, ed }: { e: Entry; i: number; ed: DayEditor }) {
           <button
             className="mo-step"
             aria-label={`More ${name}`}
-            onClick={() => ed.step(i, e.pillar === "ex" ? 15 : 0.5)}
+            onClick={() => ed.step(i, e.pillar === "work" ? 0.5 : e.pillar === "ment" ? 5 : 15)}
           >
             <Ico I={Plus} size={17} />
           </button>

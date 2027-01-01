@@ -914,7 +914,8 @@ button.mo-day:active {
 }
 .mo-won-rec {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* the record is the longer one: 27–11 beside 4 */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   border-top: 0.5px solid var(--line);
   border-bottom: 0.5px solid var(--line);
 }
@@ -945,8 +946,8 @@ button.mo-day:active {
   align-self: center;
 }
 .mo-won-ba b {
-  font-size: 48px;
-  line-height: 52px;
+  font-size: 36px;
+  line-height: 44px;
   font-weight: 300;
   color: light-dark(var(--winink), var(--win));
 }

@@ -1,20 +1,18 @@
 import { useEffect, useState } from "react";
-import { Activity, Briefcase, Check, Circle, Heart, Moon, Utensils, type LucideIcon } from "lucide-react";
-import { PLAN_RULES, planClock, planMinute, type PlanItem } from "@stack/core";
+import { Check, Circle, Moon, Utensils, type LucideIcon } from "lucide-react";
+import { PILLAR_NAME, PLAN_RULES, planClock, planMinute, type PlanItem } from "@stack/core";
 
-/** Same pillar icons as the day panel. */
+import { PILLAR_ICON } from "../pillars.js";
+
+/** Same icons as the day panel. */
 export const KIND_ICON: Record<PlanItem["kind"], LucideIcon> = {
-  work: Briefcase,
-  ex: Activity,
-  grat: Heart,
+  ...PILLAR_ICON,
   task: Circle,
   free: Moon,
   meal: Utensils,
 };
 export const KIND_NAME: Record<PlanItem["kind"], string> = {
-  work: "Work",
-  ex: "Workout",
-  grat: "Gratitude",
+  ...PILLAR_NAME,
   task: "",
   free: "",
   meal: "Blocked",

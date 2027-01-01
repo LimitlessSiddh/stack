@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { ArrowRight, Minus, Plus, X } from "lucide-react";
-import { RULES, fmtHours, fmtMinutes, totals, type Entry, type Pillar } from "@stack/core";
+import { RULES, fmtHours, fmtMinutes, pillarsOn, totals, type Entry, type Pillar } from "@stack/core";
 import { BigButton, Ico, Segmented, Sheet } from "../../phone-ui.js";
-import { NAME, QUICK, SHEET, bigParts, sheetMax } from "./day-logic.js";
+import { SPIRITUAL_HINT } from "../../../pillars.js";
+import { NAME, QUICK, SHEET, bigParts, sheetMax, type Timed } from "./day-logic.js";
 
 /**
  * The log sheet: a name, a big amount and presets, and what the day's total becomes.
@@ -10,6 +11,7 @@ import { NAME, QUICK, SHEET, bigParts, sheetMax } from "./day-logic.js";
  */
 export function AddSheet({
   open,
+  date,
   onClose,
   pillar,
   label,
@@ -18,6 +20,8 @@ export function AddSheet({
   onAdd,
 }: {
   open: boolean;
+  /** the day it adds to, which decides the wins to pick from */
+  date: string;
   onClose: () => void;
   pillar: Pillar | null;
   /** a name to start with, from a chip */
@@ -25,7 +29,7 @@ export function AddSheet({
   entries: Entry[];
   /** minutes the running work timer adds to the day so far */
   live?: number;
-  /** amount: minutes for exercise, hours for work. Resolves once saved. */
+  /** amount: minutes for physical and mental, hours for financial. Resolves once saved. */
   onAdd: (p: Pillar, label: string, amount: number) => Promise<void> | void;
 }) {
   // fresh state each time it opens
@@ -39,6 +43,7 @@ export function AddSheet({
     <Body
       key={n}
       open={open}
+      date={date}
       onClose={onClose}
       pillar={pillar}
       label={label}
@@ -51,6 +56,7 @@ export function AddSheet({
 
 function Body({
   open,
+  date,
   onClose,
   pillar,
   label: startLabel,
@@ -60,8 +66,9 @@ function Body({
 }: Parameters<typeof AddSheet>[0]) {
   const [p, setP] = useState<Pillar>(pillar ?? "work");
   const [label, setLabel] = useState(startLabel ?? "");
-  const [mins, setMins] = useState<Record<"ex" | "work", number>>({
+  const [mins, setMins] = useState<Record<Timed, number>>({
     ex: SHEET.ex.start,
+    ment: SHEET.ment.start,
     work: SHEET.work.start,
   });
   const [busy, setBusy] = useState(false);
@@ -95,10 +102,10 @@ function Body({
   };
 
   // the day's total now and after this add, for the line under the presets
-  const goal = p === "ex" ? RULES.exerciseMinutes : RULES.workHours * 60;
-  const now = p === "ex" ? t.exMinutes : Math.round(t.workHours * 60) + live;
+  const goal = p === "ex" ? RULES.exerciseMinutes : p === "ment" ? RULES.mentalMinutes : RULES.workHours * 60;
+  const now = p === "ex" ? t.exMinutes : p === "ment" ? t.mentMinutes : Math.round(t.workHours * 60) + live;
   const after = now + amt;
-  const fmtTotal = (m: number) => (p === "ex" ? fmtMinutes(m) : fmtHours(m / 60));
+  const fmtTotal = (m: number) => (p !== "work" ? fmtMinutes(m) : fmtHours(m / 60));
   const [big, unit, rest] = bigParts(amt);
 
   return (
@@ -115,7 +122,7 @@ function Body({
               : full
                 ? "Day is full"
                 : p === "grat"
-                  ? "Add gratitude"
+                  ? "Add spiritual"
                   : `Add ${fmtMinutes(amt)}`}
         </BigButton>
       }
@@ -123,13 +130,13 @@ function Body({
       {!fixed && (
         <div className="mo-sheet-seg">
           <Segmented
-            label="Pillar"
+            label="Daily win"
             value={p}
             onChange={(v) => {
               setP(v);
               setLabel("");
             }}
-            options={(["ex", "work", "grat"] as const).map((id) => ({ id, name: NAME[id] }))}
+            options={pillarsOn(date).map((id) => ({ id, name: NAME[id] }))}
           />
         </div>
       )}
@@ -139,12 +146,14 @@ function Body({
           maxLength={RULES.maxLabelLength}
           placeholder={
             p === "grat"
-              ? "What are you grateful for?"
+              ? SPIRITUAL_HINT
               : p === "ex"
                 ? "What did you do?"
-                : "What did you work on?"
+                : p === "ment"
+                  ? "What did you read, write or make?"
+                  : "What did you work on?"
           }
-          aria-label={p === "grat" ? "What are you grateful for?" : "Name"}
+          aria-label={p === "grat" ? SPIRITUAL_HINT : "Name"}
           autoComplete="off"
           enterKeyHint="done"
           onChange={(e) => setLabel(e.target.value)}
@@ -228,7 +237,7 @@ function Body({
         </>
       ) : (
         <p className="mo-prev m-num">
-          <span>Gratitude today</span>
+          <span>{NAME.grat} today</span>
           <span className="mo-prev-r">
             {t.gratCount}
             <Ico I={ArrowRight} size={14} />

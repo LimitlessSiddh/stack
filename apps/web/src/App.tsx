@@ -3,7 +3,7 @@ import { useTheme } from "./theme.js";
 import { PhoneApp } from "./mobile/PhoneApp.js";
 import { usePhone } from "./mobile/usePhone.js";
 import { Check, Lightbulb, Moon, Sun } from "lucide-react";
-import { dateOf, hits } from "@stack/core";
+import { dateOf, hits, pillarsOn } from "@stack/core";
 import { useDay, useIdeas, useOverview } from "./api.js";
 import { Calendar } from "./components/Calendar.js";
 import { DayPanel } from "./components/DayPanel.js";
@@ -146,7 +146,8 @@ function DesktopApp() {
   const month = pickedMonth ?? new Date(dateOf(today).getFullYear(), dateOf(today).getMonth(), 1);
 
   const h = hits(todayDay?.log?.entries ?? [], !!todayDay?.log?.workoutOff);
-  const n = [h.ex, h.work, h.grat].filter(Boolean).length;
+  const needed = pillarsOn(today);
+  const n = needed.filter((p) => h[p]).length;
   const r = todayDay?.result;
   const goToday = () => {
     setPage("overview");
@@ -210,15 +211,17 @@ function DesktopApp() {
             <button
               className={`today-chip${r === "won" ? " won" : ""}`}
               onClick={goToday}
-              aria-label={r === "won" ? "Today won" : r === "rest" ? "Rest day" : `Today ${n} of 3`}
+              aria-label={
+                r === "won" ? "Today won" : r === "rest" ? "Rest day" : `Today ${n} of ${needed.length}`
+              }
             >
               <span className="pips" aria-hidden>
-                {[h.ex, h.work, h.grat].map((on, i) => (
-                  <i key={i} className={`pip${on ? " on" : ""}`} />
+                {needed.map((p) => (
+                  <i key={p} className={`pip${h[p] ? " on" : ""}`} />
                 ))}
               </span>
               <span className="txt">
-                {r === "won" ? "Today won" : r === "rest" ? "Rest day" : `Today ${n} of 3`}
+                {r === "won" ? "Today won" : r === "rest" ? "Rest day" : `Today ${n} of ${needed.length}`}
               </span>
             </button>
             <button className="icon-btn" aria-label="Switch light or dark" onClick={toggle}>

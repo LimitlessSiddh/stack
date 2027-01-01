@@ -300,7 +300,7 @@ export function WorkoutSheet({
               {locked
                 ? "Day is locked, not counted"
                 : Number(minutes) > 0
-                  ? `Count ${minutes} min toward Exercise`
+                  ? `Count ${minutes} min toward Physical`
                   : "Add minutes to count it for the day"}
             </label>
           ) : (

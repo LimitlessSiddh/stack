@@ -25,12 +25,12 @@ export default async function phoneApp({ page, step, shot, api, url }) {
   });
   await step("the add sheet logs work to today", async () => {
     await page.getByRole("button", { name: "Log to today" }).tap();
-    const sheet = page.getByRole("dialog", { name: "Add work" });
+    const sheet = page.getByRole("dialog", { name: "Add financial" });
     await sheet.getByRole("textbox", { name: "Name" }).fill("Verify work");
     await sheet.getByRole("button", { name: "30 min", exact: true }).tap();
     await shot("sheet");
     await sheet.getByRole("button", { name: /^Add 30/ }).tap();
-    await page.getByRole("button", { name: "Work: 3 h of 4 h" }).waitFor();
+    await page.getByRole("button", { name: "Financial: 3 h of 4 h" }).waitFor();
     assert.ok((await work()).includes("Verify work"));
   });
   await step("turned on its side, the phone layout stays and fits", async () => {

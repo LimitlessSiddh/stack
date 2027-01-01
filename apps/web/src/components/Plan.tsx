@@ -11,8 +11,8 @@ import {
   type PlanTotals,
 } from "@stack/core";
 import { ApiError, useDay, usePlan, useThreads, useTickBlock } from "../api.js";
-import { MONTHS, WEEKDAYS } from "../format.js";
-import { dateOf } from "@stack/core";
+import { MONTHS, WEEKDAYS, list } from "../format.js";
+import { PILLAR_NAME, dateOf, pillarsOn } from "@stack/core";
 import { Ico } from "./Ideas.js";
 import { KIND_ICON, Priority, hours, minutes, tickable, usePlanMinute } from "./plan-ui.js";
 import { DayNav } from "./schedule/DayNav.js";
@@ -63,7 +63,7 @@ export function PlanPage({
   const plan = data?.plan ?? null;
   const { data: day } = useDay(date);
   const workoutOff = !!day?.log?.workoutOff;
-  const t = planTotals(items, workoutOff);
+  const t = planTotals(items, date, workoutOff);
   const at = date === today ? minute : -Infinity;
   const top = plan ? planTop(plan.blocks) : [];
 
@@ -78,7 +78,7 @@ export function PlanPage({
             {plan ? (
               <>
                 {" · "}
-                <Verdict t={t} workoutOff={workoutOff} />
+                <Verdict t={t} date={date} workoutOff={workoutOff} />
               </>
             ) : null}
             {plan?.dump ? (
@@ -143,7 +143,7 @@ export function PlanPage({
           ) : over ? null : (
             <p className="d2">No priorities set. Open a block below to pick your top 3.</p>
           )}
-          <Pillars t={t} workoutOff={workoutOff} />
+          <Pillars t={t} date={date} workoutOff={workoutOff} />
           {sentOpen && plan.dump ? (
             <p className="dump" id="plan-sent">
               {plan.dump}
@@ -180,41 +180,43 @@ export function PlanPage({
   );
 }
 
-const PILLARS = ["ex", "work", "grat"] as const;
-
-/** Whether the plan covers all three pillars. The log still decides the day. */
-function Verdict({ t, workoutOff }: { t: PlanTotals; workoutOff: boolean }) {
+/** Whether the plan covers every win the day needs. The log still decides the day. */
+function Verdict({ t, date, workoutOff }: { t: PlanTotals; date: string; workoutOff: boolean }) {
   if (t.coversPillars) return <span className="verdict win">This plan wins the day</span>;
   const short = {
     ex: !workoutOff && t.exMinutes < RULES.exerciseMinutes,
+    ment: t.mentMinutes < RULES.mentalMinutes,
     work: t.workMinutes < RULES.workHours * 60,
     grat: t.gratBlocks < RULES.gratitudeCount,
   };
-  const names = { ex: "workout", work: "work", grat: "gratitude" };
-  return (
-    <span className="verdict">
-      Missing{" "}
-      {PILLARS.filter((k) => short[k])
-        .map((k) => names[k])
-        .join(" and ")}
-    </span>
-  );
+  const miss = pillarsOn(date)
+    .filter((k) => short[k])
+    .map((k) => PILLAR_NAME[k].toLowerCase());
+  return <span className="verdict">Missing {list(miss)}</span>;
 }
 
 /** Green is done, grey is still planned. */
-function Pillars({ t, workoutOff }: { t: PlanTotals; workoutOff: boolean }) {
+function Pillars({ t, date, workoutOff }: { t: PlanTotals; date: string; workoutOff: boolean }) {
   const rows = [
     {
       k: "ex" as const,
-      name: "Workout",
+      name: PILLAR_NAME.ex,
       plan: t.exMinutes,
       done: t.exDone,
       goal: RULES.exerciseMinutes,
       val: workoutOff && !t.exMinutes ? "Off" : `${minutes(t.exMinutes)} / ${RULES.exerciseMinutes}m`,
     },
     {
+      k: "ment" as const,
+      name: PILLAR_NAME.ment,
+      plan: t.mentMinutes,
+      done: t.mentDone,
+      goal: RULES.mentalMinutes,
+      val: `${minutes(t.mentMinutes)} / ${RULES.mentalMinutes}m`,
+    },
+    {
       k: "work" as const,
-      name: "Work",
+      name: PILLAR_NAME.work,
       plan: t.workMinutes,
       done: t.workDone,
       goal: RULES.workHours * 60,
@@ -222,13 +224,13 @@ function Pillars({ t, workoutOff }: { t: PlanTotals; workoutOff: boolean }) {
     },
     {
       k: "grat" as const,
-      name: "Gratitude",
+      name: PILLAR_NAME.grat,
       plan: t.gratBlocks,
       done: t.gratDone,
       goal: RULES.gratitudeCount,
       val: `${t.gratBlocks} / ${RULES.gratitudeCount}`,
     },
-  ];
+  ].filter((r) => pillarsOn(date).includes(r.k));
   return (
     <div className="pcheck" role="group" aria-label="Does it win the day?">
       {rows.map((r) => {

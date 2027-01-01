@@ -1,5 +1,5 @@
 import { ArrowRight, Check } from "lucide-react";
-import { planClock, planFocus, planTotals } from "@stack/core";
+import { PILLAR_NAME, planClock, planFocus, planTotals } from "@stack/core";
 import { usePlan } from "../api.js";
 import { Ico } from "./Ideas.js";
 import { useTick } from "./Plan.js";
@@ -46,7 +46,7 @@ export function NowStrip({
     );
   const items = data.items;
   const f = planFocus(items, minute);
-  const t = planTotals(items);
+  const t = planTotals(items, today);
   const c = f.current;
   const n = f.next;
   return (
@@ -106,7 +106,7 @@ export function NowStrip({
             Your day · {t.doneBlocks} of {t.blocks} done
           </span>
           <span>
-            Work {hours(t.workDone)} of {hours(t.workMinutes)}h
+            {PILLAR_NAME.work} {hours(t.workDone)} of {hours(t.workMinutes)}h
           </span>
         </span>
         <DayMap items={items} minute={minute} />

@@ -118,7 +118,9 @@ export async function writeSummaries(
       source = "auto";
     } else {
       try {
-        bullets = await writer(summaryPrompt(log, isWon(log.entries, !!log.workoutOff) ? "won" : "lost"));
+        bullets = await writer(
+          summaryPrompt(log, isWon(log.date, log.entries, !!log.workoutOff) ? "won" : "lost"),
+        );
       } catch (e) {
         run.problem = (e as Error).message;
         bullets = factBullets(log);

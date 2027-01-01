@@ -11,7 +11,7 @@ const stats = (streak: number, today = "2026-12-20"): Stats => ({
   bestStreak: 4,
   month: { key: today.slice(0, 7), wins: 8, losses: 5 },
   winRate: 62,
-  pillarRates: { ex: 80, work: 60, grat: 90 },
+  pillarRates: { ex: 80, ment: null, work: 60, grat: 90 },
   perfectWeeks: 0,
 });
 

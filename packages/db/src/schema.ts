@@ -6,7 +6,7 @@ export const days = sqliteTable("days", {
   diary: text("diary").notNull().default(""),
   /** set for a rest day (sick, travel); the reason in a few words */
   rest: text("rest"),
-  /** set when a rest credit takes the workout off; the reason in a few words. Work and gratitude still count */
+  /** set when a rest credit takes the workout off; the reason in a few words. The other wins still count */
   workoutOff: text("workout_off"),
   /** when the day was changed after it locked */
   editedAt: text("edited_at"),
@@ -27,9 +27,9 @@ export const entries = sqliteTable(
     date: text("date")
       .notNull()
       .references(() => days.date, { onDelete: "cascade" }),
-    pillar: text("pillar", { enum: ["ex", "work", "grat"] }).notNull(),
+    pillar: text("pillar", { enum: ["ex", "ment", "work", "grat"] }).notNull(),
     label: text("label").notNull(),
-    /** minutes for exercise, hours for work, 0 for gratitude */
+    /** minutes for physical and mental, hours for financial, 0 for spiritual */
     amount: real("amount").notNull().default(0),
     position: integer("position").notNull().default(0),
   },
@@ -149,7 +149,7 @@ export const planBlocks = sqliteTable(
     start: integer("start").notNull(),
     end: integer("end").notNull(),
     title: text("title").notNull(),
-    kind: text("kind", { enum: ["work", "ex", "grat", "task", "free"] })
+    kind: text("kind", { enum: ["ex", "ment", "work", "grat", "task", "free"] })
       .notNull()
       .default("task"),
     /** 1-3 for the Top 3 */

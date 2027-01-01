@@ -7,7 +7,7 @@
  */
 import { addDays, dateOf } from "./dates.js";
 import { planTop, planItems, planTotals, planClock, type Plan } from "./plan.js";
-import { RULES, totals } from "./rules.js";
+import { RULES, totals, pillarsOn } from "./rules.js";
 import type { DayView, Stats } from "./stats.js";
 import type { DayResult } from "./types.js";
 import { challengeLine, type ChallengeView } from "./challenge.js";
@@ -74,15 +74,17 @@ export function weekendShield(views: readonly DayView[], today: string): Weekend
 const wl = (s: Split) => `${s.wins}–${s.losses}`;
 const hours = (n: number) => `${Math.round(n * 10) / 10} h`;
 
-/** Why a finished day was lost, from the rules: "work 2.5 h of 4, no gratitude". */
+/** Why a finished day was lost, from the rules: "financial 2.5 h of 4, no spiritual". */
 function whyLost(v: DayView): string {
   if (v.result === "nolog") return "nothing logged";
   const t = totals(v.log?.entries ?? []);
   const miss: string[] = [];
   if (!v.log?.workoutOff && t.exMinutes < RULES.exerciseMinutes)
-    miss.push(t.exMinutes ? `workout ${t.exMinutes} min` : "no workout");
-  if (t.workHours < RULES.workHours) miss.push(`work ${hours(t.workHours)} of ${RULES.workHours}`);
-  if (t.gratCount < RULES.gratitudeCount) miss.push("no gratitude");
+    miss.push(t.exMinutes ? `physical ${t.exMinutes} min` : "no physical");
+  if (pillarsOn(v.date).includes("ment") && t.mentMinutes < RULES.mentalMinutes)
+    miss.push(t.mentMinutes ? `mental ${t.mentMinutes} min` : "no mental");
+  if (t.workHours < RULES.workHours) miss.push(`financial ${hours(t.workHours)} of ${RULES.workHours}`);
+  if (t.gratCount < RULES.gratitudeCount) miss.push("no spiritual");
   return miss.join(", ");
 }
 
@@ -120,8 +122,8 @@ export function morningBrief({ today, views, stats, plan, restLeft, challenge }:
   const top = plan ? planTop(plan.blocks) : [];
   if (top.length) {
     lines.push("Top 3:", ...top.map((b) => `${b.priority}. ${b.title} (${planClock(b.start)})`));
-    if (!planTotals(planItems(plan!.blocks), !!byDate.get(today)?.log?.workoutOff).coversPillars)
-      lines.push("Heads up: today's plan doesn't cover all 3 pillars.");
+    if (!planTotals(planItems(plan!.blocks), today, !!byDate.get(today)?.log?.workoutOff).coversPillars)
+      lines.push(`Heads up: today's plan doesn't cover all ${pillarsOn(today).length} wins.`);
   } else {
     lines.push(plan ? "Today's plan has no Top 3 yet." : "No plan for today yet. Send Claude your list.");
   }

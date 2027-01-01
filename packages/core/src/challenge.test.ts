@@ -15,7 +15,8 @@ import type { DayLog, Entry } from "./types.js";
 const gym: Entry = { pillar: "ex", label: "Gym", amount: 45 };
 const prayer: Entry = { pillar: "grat", label: "Prayer", amount: 0 };
 const work = (amount: number, label = "Flow"): Entry => ({ pillar: "work", label, amount });
-const WON = [gym, prayer, work(4)];
+const read: Entry = { pillar: "ment", label: "Read", amount: 20 };
+const WON = [gym, read, prayer, work(4)];
 
 const log = (date: string, entries: Entry[], rest: string | null = null): DayLog => ({
   date,
